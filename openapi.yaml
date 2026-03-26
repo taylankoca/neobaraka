@@ -1,0 +1,371 @@
+openapi: 3.0.3
+info:
+  title: NeoBaraka API
+  description: ODTÜ topluluğu için dijital hafıza ve sözlük platformu API'sı.
+  version: 1.0.0
+servers:
+  - url: /api
+    description: Yerel geliştirme sunucusu
+
+paths:
+  /auth/login:
+    post:
+      summary: Kullanıcı girişi
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+              required: [email, password]
+      responses:
+        200:
+          description: Giriş başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        401:
+          description: Hatalı kimlik bilgileri
+
+  /auth/signup:
+    post:
+      summary: Yeni yazar kaydı
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+              required: [username, email, password]
+      responses:
+        201:
+          description: Kayıt başarılı
+        400:
+          description: Geçersiz veri veya kullanıcı zaten mevcut
+
+  /titles:
+    get:
+      summary: Başlıkları listele
+      tags: [Titles]
+      parameters:
+        - name: q
+          in: query
+          description: Başlık arama sorgusu
+          schema:
+            type: string
+      responses:
+        200:
+          description: Başlık listesi
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Title'
+
+  /titles/{titleId}:
+    get:
+      summary: Başlık detaylarını ve entry'leri getir
+      tags: [Titles]
+      parameters:
+        - name: titleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Başlık ve entry listesi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TitleDetail'
+
+  /titles/{titleId}/entries:
+    post:
+      summary: Başlığa yeni entry gir
+      tags: [Entries]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: titleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+              required: [content]
+      responses:
+        201:
+          description: Entry oluşturuldu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+
+  /entries/{entryId}/vote:
+    post:
+      summary: Entry oyla (up/down)
+      tags: [Entries]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                direction:
+                  type: string
+                  enum: [up, down]
+              required: [direction]
+      responses:
+        200:
+          description: Oy kaydedildi
+
+  /users/{username}:
+    get:
+      summary: Kullanıcı profili getir
+      tags: [Users]
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Kullanıcı bilgileri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /messages:
+    get:
+      summary: Mesaj kutusunu listele
+      tags: [Messages]
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Konuşma listesi
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Conversation'
+
+  /messages/{username}:
+    get:
+      summary: Belirli bir kullanıcıyla olan mesajları getir
+      tags: [Messages]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Mesaj geçmişi
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+    post:
+      summary: Mesaj gönder
+      tags: [Messages]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+              required: [content]
+      responses:
+        201:
+          description: Mesaj gönderildi
+
+  /notifications:
+    get:
+      summary: Bildirimleri listele
+      tags: [Notifications]
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Bildirim listesi
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        fullName:
+          type: string
+        dept:
+          type: string
+        gradYear:
+          type: string
+        bio:
+          type: string
+        entryCount:
+          type: integer
+        followerCount:
+          type: integer
+        followingCount:
+          type: integer
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+
+    Title:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        entryCount:
+          type: integer
+
+    Entry:
+      type: object
+      properties:
+        id:
+          type: integer
+        content:
+          type: string
+        author:
+          type: string
+        authorDept:
+          type: string
+        authorGradYear:
+          type: string
+        date:
+          type: string
+        votes:
+          type: integer
+
+    TitleDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        from:
+          type: string
+        to:
+          type: string
+        content:
+          type: string
+        date:
+          type: string
+
+    Conversation:
+      type: object
+      properties:
+        username:
+          type: string
+        lastMessage:
+          type: string
+        date:
+          type: string
+        unreadCount:
+          type: integer
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [vote, fav, mention, message]
+        user:
+          type: string
+        content:
+          type: string
+        date:
+          type: string
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

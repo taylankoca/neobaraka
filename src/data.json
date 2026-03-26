@@ -1,0 +1,10 @@
+[
+  {
+    "id": 1,
+    "title": "pazartesi",
+    "entries": [
+      { "id": 1, "content": "haftanın en zor günü. sendromu bitmez.", "author": "caylak", "date": "23.03.2024 09:00", "votes": 15 },
+      { "id": 2, "content": "aslında pazar akşamından başlar stresi.", "author": "yazar", "date": "23.03.2024 09:15", "votes": 10 }
+    ]
+  }
+]
