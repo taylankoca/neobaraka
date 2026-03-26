@@ -86,6 +86,7 @@ export default function App() {
   const [selectedTitleId, setSelectedTitleId] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [sidebarTab, setSidebarTab] = useState<'all' | 'popular'>('all');
   const [messageModal, setMessageModal] = useState<{ isOpen: boolean; entryId: number | null }>({ isOpen: false, entryId: null });
   const [selectedMessageUser, setSelectedMessageUser] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<{ username: string } | null>(null);
@@ -184,6 +185,17 @@ export default function App() {
     });
     return allEntries;
   }, [selectedUser, currentUser.username, data]);
+
+  const popularEntries = useMemo(() => {
+    const allEntries: any[] = [];
+    data.forEach(title => {
+      title.entries.forEach(entry => {
+        allEntries.push({ ...entry, titleName: title.title, titleId: title.id });
+      });
+    });
+    // Sort by votes and take top 25 for "popular"
+    return allEntries.sort((a, b) => b.votes - a.votes).slice(0, 25);
+  }, [data]);
 
   const handleCreateTitle = (e: FormEvent) => {
     e.preventDefault();
@@ -1046,27 +1058,61 @@ export default function App() {
           `}
         >
           <div className="h-full flex flex-col">
-            <div className="p-4 flex items-center justify-between border-b border-metu-border">
-              <h2 className="font-bold text-sm text-metu-red uppercase tracking-wider">gündem</h2>
-              <button onClick={() => navigateToView('home')} className="text-xs text-gray-400 hover:text-metu-red">tümü</button>
+            <div className="p-4 border-b border-metu-border">
+              <div className="flex gap-4">
+                <button 
+                  onClick={() => setSidebarTab('all')}
+                  className={`text-[10px] font-bold uppercase tracking-wider transition-colors ${sidebarTab === 'all' ? 'text-metu-red border-b-2 border-metu-red pb-1' : 'text-gray-400 hover:text-metu-red'}`}
+                >
+                  tümü
+                </button>
+                <button 
+                  onClick={() => setSidebarTab('popular')}
+                  className={`text-[10px] font-bold uppercase tracking-wider transition-colors ${sidebarTab === 'popular' ? 'text-metu-red border-b-2 border-metu-red pb-1' : 'text-gray-400 hover:text-metu-red'}`}
+                >
+                  beğenilenler
+                </button>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto py-2">
-              {filteredTitles.map((title) => (
-                <button
-                  key={title.id}
-                  onClick={() => {
-                    navigateToTitle(title.id);
-                    if (window.innerWidth < 1024) setIsSidebarOpen(false);
-                  }}
-                  className={`
-                    w-full text-left px-4 py-2 text-sm transition-colors flex items-center justify-between group
-                    ${view === 'home' && selectedTitleId === title.id && !searchQuery.startsWith('#') ? 'bg-metu-red/5 text-metu-red font-semibold' : 'hover:bg-gray-50 text-gray-700'}
-                  `}
-                >
-                  <span className="truncate">{title.title}</span>
-                  <span className="text-[10px] text-gray-400 group-hover:text-metu-red">{title.entries.length}</span>
-                </button>
-              ))}
+              {sidebarTab === 'all' ? (
+                filteredTitles.map((title) => (
+                  <button
+                    key={title.id}
+                    onClick={() => {
+                      navigateToTitle(title.id);
+                      if (window.innerWidth < 1024) setIsSidebarOpen(false);
+                    }}
+                    className={`
+                      w-full text-left px-4 py-2 text-sm transition-colors flex items-center justify-between group
+                      ${view === 'home' && selectedTitleId === title.id && !searchQuery.startsWith('#') ? 'bg-metu-red/5 text-metu-red font-semibold' : 'hover:bg-gray-50 text-gray-700'}
+                    `}
+                  >
+                    <span className="truncate">{title.title}</span>
+                    <span className="text-[10px] text-gray-400 group-hover:text-metu-red">{title.entries.length}</span>
+                  </button>
+                ))
+              ) : (
+                popularEntries.map((entry) => (
+                  <button
+                    key={entry.id}
+                    onClick={() => {
+                      navigateToEntry(entry.id);
+                      if (window.innerWidth < 1024) setIsSidebarOpen(false);
+                    }}
+                    className={`
+                      w-full text-left px-4 py-2 text-sm transition-colors flex items-center justify-between group
+                      ${searchQuery === `#${entry.id}` ? 'bg-metu-red/5 text-metu-red font-semibold' : 'hover:bg-gray-50 text-gray-700'}
+                    `}
+                  >
+                    <span className="truncate flex items-center gap-1">
+                      <span className="truncate">{entry.titleName}</span>
+                      <span className="text-gray-300 font-normal">/</span>
+                      <span className="text-gray-400 font-mono text-[10px] shrink-0">#{entry.id}</span>
+                    </span>
+                  </button>
+                ))
+              )}
             </div>
           </div>
         </aside>
