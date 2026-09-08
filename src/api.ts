@@ -118,11 +118,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const text = await res.text();
   let data: any = null;
-  if (text) {
+    if (text) {
     try {
       data = JSON.parse(text);
     } catch {
-      data = { error: text };
+      const looksHtml = /<!DOCTYPE|<html/i.test(text);
+      data = { error: looksHtml ? 'Sunucu hatası. Lütfen tekrar dene.' : text };
     }
   }
 
