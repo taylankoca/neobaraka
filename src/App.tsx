@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo, FormEvent } from 'react';
-import { Search, Menu, User, Bell, MessageSquare, ChevronRight, Share2, MessageCircle, ThumbsUp, ThumbsDown, MoreHorizontal, Star, Send, X, LogOut, ArrowLeft } from 'lucide-react';
+import { Search, Menu, User, Bell, MessageSquare, Share2, MoreHorizontal, X, ArrowLeft, Home } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import ProfilePage from './ProfilePage';
 import {
   api,
   clearSession,
@@ -28,7 +29,7 @@ export default function App() {
   const [user, setUser] = useState<NbUser | null>(getStoredUser());
   const [view, setView] = useState<View>('home');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'all' | 'popular'>('all');
   const [messageModal, setMessageModal] = useState<{ isOpen: boolean; username: string | null }>({ isOpen: false, username: null });
   const [selectedMessageUser, setSelectedMessageUser] = useState<string | null>(null);
@@ -196,6 +197,14 @@ export default function App() {
 
   const currentUser = user || { username: '', fullName: '' };
 
+  const submitSearch = () => {
+    const q = searchQuery.trim();
+    if (q.startsWith('@') && q.length > 1) {
+      navigateToUser(q.slice(1).toLowerCase());
+      setSearchQuery('');
+    }
+  };
+
   const handleCreateTitle = async (e: FormEvent) => {
     e.preventDefault();
     if (!newEntryContent.trim() || !searchQuery.trim() || !isLoggedIn) return;
@@ -355,49 +364,39 @@ export default function App() {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       key={entry.id}
-      className="group border-b border-gray-100 pb-8 last:border-0"
+      className="group border-b border-metu-border pb-5 last:border-0"
     >
-      <div className="text-[15px] leading-relaxed text-gray-800 mb-4 whitespace-pre-wrap">
-        {typeof idx === 'number' && <span className="font-bold mr-2 text-gray-400">{idx + 1}.</span>}
+      <div className="text-[15px] leading-relaxed text-metu-text mb-3 whitespace-pre-wrap entry-body">
+        {typeof idx === 'number' && <span className="mr-2 text-metu-gray">{idx + 1}.</span>}
         {entry.content}
       </div>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4 text-gray-400">
-          <div className="flex items-center bg-gray-50 rounded-lg p-1 border border-gray-100">
-            <button onClick={() => handleVote(entry.id, 'up')} className="p-1.5 hover:text-metu-red transition-colors" title="upvote">
-              <ThumbsUp size={14} />
-            </button>
-            <span className="text-[11px] font-bold px-1 text-gray-500 min-w-[20px] text-center">{entry.votes}</span>
-            <button onClick={() => handleVote(entry.id, 'down')} className="p-1.5 hover:text-red-500 transition-colors" title="downvote">
-              <ThumbsDown size={14} />
-            </button>
-          </div>
+      <div className="flex items-start justify-between gap-3 text-[12px] text-metu-gray">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1">
+            <button onClick={() => handleVote(entry.id, 'up')} className="hover:text-metu-red" title="upvote">+</button>
+            <span className="min-w-[1.2rem] text-center">{entry.votes}</span>
+            <button onClick={() => handleVote(entry.id, 'down')} className="hover:text-metu-red" title="downvote">−</button>
+          </span>
           {isLoggedIn && (
             <>
-              <button onClick={() => handleFavorite(entry.id)} className={`flex items-center gap-1 hover:text-yellow-500 transition-colors ${favorited[entry.id] ? 'text-yellow-500' : ''}`} title="favorilere ekle">
-                <Star size={14} fill={favorited[entry.id] ? 'currentColor' : 'none'} />
-                <span className="text-[10px]">fav</span>
+              <button onClick={() => handleFavorite(entry.id)} className={`hover:text-metu-red ${favorited[entry.id] ? 'text-metu-red' : ''}`} title="favorilere ekle">
+                {favorited[entry.id] ? '★ fav' : '☆ fav'}
               </button>
               {entry.author && (
-                <button onClick={() => handleMessageClick(entry.author)} className="flex items-center gap-1 hover:text-metu-red transition-colors" title="mesaj gönder">
-                  <MessageCircle size={14} />
-                  <span className="text-[10px]">mesaj</span>
-                </button>
+                <button onClick={() => handleMessageClick(entry.author)} className="hover:text-metu-red">mesaj</button>
               )}
             </>
           )}
         </div>
-        <div className="flex flex-col items-end">
+        <div className="text-right shrink-0">
           {entry.author && (
-            <button onClick={() => handleUserClick(entry.author)} className="text-metu-red text-sm font-semibold hover:underline">
+            <button onClick={() => handleUserClick(entry.author)} className="text-metu-red hover:underline">
               @{entry.author}
             </button>
           )}
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="text-[10px] text-gray-400">{formatDate(entry.date)}</span>
-            <button onClick={() => navigateToEntry(entry.id)} className="text-[10px] font-bold text-gray-300 hover:text-metu-red transition-colors">
-              #{entry.id}
-            </button>
+          <div className="mt-0.5">
+            <span>{formatDate(entry.date)}</span>
+            <button onClick={() => navigateToEntry(entry.id)} className="ml-1.5 hover:text-metu-red">#{entry.id}</button>
           </div>
         </div>
       </div>
@@ -407,34 +406,34 @@ export default function App() {
   const renderContent = () => {
     if (view === 'login') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-metu-border overflow-hidden">
+        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
-              <div className="flex flex-col items-center mb-8">
-                <div className="w-16 h-16 bg-metu-red rounded-2xl flex items-center justify-center text-white font-bold text-4xl mb-4 shadow-lg shadow-metu-red/20">n</div>
-                <h1 className="text-2xl font-bold text-gray-900">neobaraka'ya hoş geldin</h1>
-                <p className="text-gray-500 text-sm mt-1">dijital hafıza ve sözlük</p>
+              <div className="mb-8">
+                <p className="text-[11px] tracking-[0.25em] uppercase text-metu-gray">odtü sözlüğü</p>
+                <h1 className="text-3xl mt-1">neobaraka</h1>
+                <p className="text-metu-gray text-sm mt-1">dijital hafıza ve sözlük</p>
               </div>
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase mb-1 ml-1">e-posta</label>
-                  <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-metu-red outline-none transition-all" placeholder="hocam@metu.edu.tr" />
+                  <label className="block text-xs text-metu-gray mb-1">e-posta</label>
+                  <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="nb-input" placeholder="hocam@metu.edu.tr" />
                 </div>
                 <div>
-                  <div className="flex items-center justify-between mb-1 ml-1">
-                    <label className="block text-xs font-bold text-gray-400 uppercase">şifre</label>
-                    <button type="button" onClick={() => setView('forgot-password')} className="text-[10px] font-bold text-metu-red hover:underline">şifremi unuttum</button>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs text-metu-gray">şifre</label>
+                    <button type="button" onClick={() => setView('forgot-password')} className="text-[11px] text-metu-red hover:underline">şifremi unuttum</button>
                   </div>
-                  <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-metu-red outline-none transition-all" placeholder="••••••••" />
+                  <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required className="nb-input" placeholder="••••••••" />
                 </div>
                 {authError && <p className="text-sm text-metu-red">{authError}</p>}
-                <button type="submit" disabled={loading} className="w-full py-4 bg-metu-red text-white font-bold rounded-xl hover:bg-metu-dark-red transition-all shadow-lg shadow-metu-red/20 active:scale-[0.98] disabled:opacity-50">
+                <button type="submit" disabled={loading} className="nb-btn w-full">
                   {loading ? 'giriş yapılıyor...' : 'giriş yap'}
                 </button>
               </form>
-              <div className="mt-8 pt-6 border-t border-gray-100 text-center space-y-4">
-                <p className="text-sm text-gray-500">henüz yazar değil misin? <button onClick={() => setView('signup')} className="text-metu-red font-bold cursor-pointer hover:underline">kayıt ol</button></p>
-                <button onClick={() => navigate('/')} className="text-xs text-gray-400 hover:text-metu-red font-medium transition-colors">vazgeç, sadece okumak istiyorum</button>
+              <div className="mt-8 pt-5 border-t border-metu-border text-sm text-metu-gray space-y-3">
+                <p>henüz yazar değil misin? <button onClick={() => setView('signup')} className="text-metu-red hover:underline">kayıt ol</button></p>
+                <button onClick={() => navigate('/')} className="text-xs hover:text-metu-red">vazgeç, sadece okumak istiyorum</button>
               </div>
             </div>
           </motion.div>
@@ -444,25 +443,24 @@ export default function App() {
 
     if (view === 'forgot-password') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-metu-border overflow-hidden">
+        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
-              <div className="flex flex-col items-center mb-8">
-                <div className="w-16 h-16 bg-metu-red rounded-2xl flex items-center justify-center text-white font-bold text-4xl mb-4 shadow-lg shadow-metu-red/20">n</div>
-                <h1 className="text-2xl font-bold text-gray-900">şifremi unuttum</h1>
-                <p className="text-gray-500 text-sm mt-1 text-center px-4">e-posta ile sıfırlama şimdilik kapalı</p>
+              <div className="mb-8">
+                <h1 className="text-3xl">şifremi unuttum</h1>
+                <p className="text-metu-gray text-sm mt-1">e-posta ile sıfırlama şimdilik kapalı</p>
               </div>
               <form onSubmit={handleForgotPassword} className="space-y-4">
-                <p className="text-sm text-gray-600 bg-gray-50 border border-gray-100 rounded-xl p-4">
+                <p className="text-sm text-metu-gray border border-metu-border p-4">
                   kullanıcı hesabını october backend'den açıp şifresini oradan belirleyebilirsin. site kullanıcılarına e-posta gönderilmiyor.
                 </p>
                 {authError && <p className="text-sm text-metu-red">{authError}</p>}
-                <button type="submit" className="w-full py-4 bg-gray-200 text-gray-500 font-bold rounded-xl cursor-not-allowed" disabled>
+                <button type="submit" className="nb-btn w-full opacity-50 cursor-not-allowed" disabled>
                   bağlantı gönderilmiyor
                 </button>
               </form>
-              <div className="mt-8 pt-6 border-t border-gray-100 text-center">
-                <button onClick={() => setView('login')} className="text-sm text-metu-red font-bold hover:underline">giriş ekranına dön</button>
+              <div className="mt-8 pt-5 border-t border-metu-border">
+                <button onClick={() => setView('login')} className="text-sm text-metu-red hover:underline">giriş ekranına dön</button>
               </div>
             </div>
           </motion.div>
@@ -472,35 +470,35 @@ export default function App() {
 
     if (view === 'signup') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-metu-border overflow-hidden">
+        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
-              <div className="flex flex-col items-center mb-8">
-                <div className="w-16 h-16 bg-metu-red rounded-2xl flex items-center justify-center text-white font-bold text-4xl mb-4 shadow-lg shadow-metu-red/20">n</div>
-                <h1 className="text-2xl font-bold text-gray-900">yazar ol</h1>
-                <p className="text-gray-500 text-sm mt-1">neobaraka topluluğuna katıl</p>
+              <div className="mb-8">
+                <p className="text-[11px] tracking-[0.25em] uppercase text-metu-gray">odtü sözlüğü</p>
+                <h1 className="text-3xl mt-1">yazar ol</h1>
+                <p className="text-metu-gray text-sm mt-1">neobaraka topluluğuna katıl</p>
               </div>
               <form onSubmit={handleSignup} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase mb-1 ml-1">kullanıcı adı</label>
-                  <input type="text" value={signupUsername} onChange={(e) => setSignupUsername(e.target.value)} required className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-metu-red outline-none transition-all" placeholder="hocam..." />
+                  <label className="block text-xs text-metu-gray mb-1">kullanıcı adı</label>
+                  <input type="text" value={signupUsername} onChange={(e) => setSignupUsername(e.target.value)} required className="nb-input" placeholder="hocam..." />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase mb-1 ml-1">e-posta</label>
-                  <input type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-metu-red outline-none transition-all" placeholder="hocam@metu.edu.tr" />
+                  <label className="block text-xs text-metu-gray mb-1">e-posta</label>
+                  <input type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required className="nb-input" placeholder="hocam@metu.edu.tr" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase mb-1 ml-1">şifre</label>
-                  <input type="password" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required minLength={6} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-metu-red outline-none transition-all" placeholder="••••••••" />
+                  <label className="block text-xs text-metu-gray mb-1">şifre</label>
+                  <input type="password" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required minLength={6} className="nb-input" placeholder="••••••••" />
                 </div>
                 {authError && <p className="text-sm text-metu-red">{authError}</p>}
-                <button type="submit" disabled={loading} className="w-full py-4 bg-metu-red text-white font-bold rounded-xl hover:bg-metu-dark-red transition-all shadow-lg shadow-metu-red/20 active:scale-[0.98] disabled:opacity-50">
+                <button type="submit" disabled={loading} className="nb-btn w-full">
                   {loading ? 'kaydediliyor...' : 'kayıt ol'}
                 </button>
               </form>
-              <div className="mt-8 pt-6 border-t border-gray-100 text-center space-y-4">
-                <p className="text-sm text-gray-500">zaten yazar mısın? <button onClick={() => navigateToView('login')} className="text-metu-red font-bold cursor-pointer hover:underline">giriş yap</button></p>
-                <button onClick={() => navigateToView('home')} className="text-xs text-gray-400 hover:text-metu-red font-medium transition-colors">vazgeç, sadece okumak istiyorum</button>
+              <div className="mt-8 pt-5 border-t border-metu-border text-sm text-metu-gray space-y-3">
+                <p>zaten yazar mısın? <button onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button></p>
+                <button onClick={() => navigateToView('home')} className="text-xs hover:text-metu-red">vazgeç, sadece okumak istiyorum</button>
               </div>
             </div>
           </motion.div>
@@ -510,122 +508,86 @@ export default function App() {
 
     switch (view) {
       case 'profile': {
-        const displayUser = profileUser || selectedUser || currentUser;
-        const entries = profileEntries;
+        const isOwn = !selectedUser || selectedUser.username === user?.username;
         return (
-          <div className="max-w-4xl mx-auto px-4 py-8">
-            <div className="flex items-center gap-6 mb-8">
-              <div className="w-24 h-24 bg-metu-red rounded-full flex items-center justify-center text-white text-3xl font-bold shadow-lg shadow-metu-red/20">
-                {(displayUser.username || '?')[0].toUpperCase()}
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold">{displayUser.username}</h1>
-                <p className="text-gray-500">{(displayUser as NbUser).fullName || 'yazar'} • neobaraka üyesi</p>
-                <div className="flex gap-4 mt-2">
-                  <div className="text-center">
-                    <span className="block font-bold">{(displayUser as NbUser).entryCount ?? entries.length}</span>
-                    <span className="text-xs text-gray-400">entry</span>
-                  </div>
-                  <div className="text-center">
-                    <span className="block font-bold">{(displayUser as NbUser).followerCount ?? 0}</span>
-                    <span className="text-xs text-gray-400">takipçi</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="space-y-6">
-              {entries.length > 0 ? entries.map((entry, idx) => (
-                <div key={entry.id} className="p-4 bg-gray-50 rounded-xl border border-metu-border">
-                  <button onClick={() => entry.titleId && navigate(`/baslik/${entry.titleId}`)} className="font-bold text-metu-red hover:underline text-left">
-                    <span className="text-gray-400 mr-2">{idx + 1}.</span>
-                    {entry.title || 'başlık'}
-                  </button>
-                  <p className="text-sm text-gray-700 mt-2">{entry.content}</p>
-                  <div className="mt-3 flex items-center justify-between">
-                    <div className="text-[10px] text-gray-400">{formatDate(entry.date)}</div>
-                    <button onClick={() => navigateToEntry(entry.id)} className="text-[10px] font-bold text-gray-300 hover:text-metu-red">#{entry.id}</button>
-                  </div>
-                </div>
-              )) : (
-                <div className="text-center py-12 text-gray-400">henüz hiç entry girilmemiş.</div>
-              )}
-            </div>
-          </div>
+          <ProfilePage
+            profileUser={profileUser || (isOwn ? user : null)}
+            entries={profileEntries}
+            isOwn={!!isOwn && isLoggedIn}
+            isLoggedIn={isLoggedIn}
+            onNavigateTitle={(titleId) => titleId && navigate(`/baslik/${titleId}`)}
+            onNavigateEntry={navigateToEntry}
+            onNavigateUser={navigateToUser}
+            onUpdated={(updated) => {
+              setProfileUser(updated);
+              if (isOwn) {
+                setUser(updated);
+                const token = localStorage.getItem('nb_token');
+                if (token) setSession(token, updated);
+              }
+            }}
+            onFlash={showFlash}
+          />
         );
       }
       case 'messages':
         if (selectedMessageUser) {
           return (
-            <div className="max-w-4xl mx-auto px-4 py-8 h-full flex flex-col">
-              <div className="flex items-center gap-4 mb-6">
-                <button onClick={() => setSelectedMessageUser(null)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400">
-                  <ArrowLeft size={20} />
+            <div className="max-w-3xl mx-auto px-4 py-6 h-full flex flex-col pb-24">
+              <div className="flex items-center gap-3 mb-5 border-b border-metu-border pb-3">
+                <button onClick={() => setSelectedMessageUser(null)} className="text-metu-gray hover:text-metu-red">
+                  <ArrowLeft size={18} />
                 </button>
-                <div className="w-10 h-10 bg-metu-red rounded-full flex items-center justify-center text-white font-bold">
-                  {selectedMessageUser[0].toUpperCase()}
-                </div>
-                <h1 className="text-lg font-bold">@{selectedMessageUser}</h1>
+                <h1 className="text-xl">@{selectedMessageUser}</h1>
               </div>
-              <div className="flex-1 overflow-y-auto space-y-4 mb-6 min-h-[400px] p-4 bg-gray-50 rounded-2xl border border-metu-border">
-                {conversation.length === 0 && <p className="text-sm text-gray-400 text-center py-8">henüz mesaj yok.</p>}
+              <div className="flex-1 overflow-y-auto space-y-3 mb-4 min-h-[280px]">
+                {conversation.length === 0 && <p className="text-sm text-metu-gray py-8">henüz mesaj yok.</p>}
                 {conversation.map((msg) => {
                   const mine = msg.from === user?.username;
                   return (
-                    <div key={msg.id} className={`flex flex-col ${mine ? 'items-end max-w-[80%] ml-auto' : 'items-start max-w-[80%]'}`}>
-                      <div className={`p-3 rounded-2xl shadow-sm ${mine ? 'bg-metu-red text-white rounded-tr-none' : 'bg-white border border-metu-border rounded-tl-none'}`}>
-                        <p className="text-sm">{msg.content}</p>
-                        <span className={`text-[9px] mt-1 block ${mine ? 'text-white/70 text-right' : 'text-gray-400'}`}>{formatDate(msg.date)}</span>
-                      </div>
+                    <div key={msg.id} className={`max-w-[85%] ${mine ? 'ml-auto text-right' : ''}`}>
+                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                      <span className="text-[11px] text-metu-gray">{formatDate(msg.date)}</span>
                     </div>
                   );
                 })}
               </div>
               <div className="flex gap-2">
-                <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && sendConversationMessage()} placeholder="mesajını yaz..." className="flex-1 bg-gray-100 border-none rounded-xl py-3 px-4 focus:ring-2 focus:ring-metu-red outline-none text-sm" />
-                <button className="p-3 bg-metu-red text-white rounded-xl hover:bg-metu-dark-red" onClick={sendConversationMessage}>
-                  <Send size={20} />
-                </button>
+                <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && sendConversationMessage()} placeholder="mesajını yaz..." className="nb-input flex-1" />
+                <button className="nb-btn" onClick={sendConversationMessage}>gönder</button>
               </div>
             </div>
           );
         }
         return (
-          <div className="max-w-4xl mx-auto px-4 py-8">
-            <h1 className="text-2xl font-bold mb-6">mesajlar</h1>
+          <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+            <h1 className="text-2xl mb-5">mesajlar</h1>
             <div className="divide-y divide-metu-border">
-              {conversations.length === 0 && <p className="text-sm text-gray-400 py-8">henüz konuşma yok.</p>}
+              {conversations.length === 0 && <p className="text-sm text-metu-gray py-8">henüz konuşma yok.</p>}
               {conversations.map((conv) => (
-                <div key={conv.username} onClick={() => setSelectedMessageUser(conv.username)} className="py-4 flex items-center gap-4 hover:bg-gray-50 px-4 rounded-xl cursor-pointer group">
-                  <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center font-bold text-gray-500 group-hover:bg-metu-red group-hover:text-white">{conv.username[0].toUpperCase()}</div>
-                  <div className="flex-1">
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold text-sm text-metu-red">@{conv.username}</span>
-                      <span className="text-[10px] text-gray-400">{formatDate(conv.date)}</span>
-                    </div>
-                    <p className="text-sm text-gray-600 truncate">{conv.lastMessage}</p>
+                <button key={conv.username} onClick={() => setSelectedMessageUser(conv.username)} className="py-3 w-full text-left">
+                  <div className="flex justify-between items-baseline gap-3">
+                    <span className="text-metu-red">@{conv.username}</span>
+                    <span className="text-[11px] text-metu-gray">{formatDate(conv.date)}</span>
                   </div>
-                  {conv.unreadCount > 0 && <span className="text-[10px] bg-metu-red text-white rounded-full px-2 py-0.5">{conv.unreadCount}</span>}
-                </div>
+                  <p className="text-sm text-metu-gray truncate mt-0.5">{conv.lastMessage}</p>
+                  {conv.unreadCount > 0 && <span className="text-[11px] text-metu-red">{conv.unreadCount} okunmamış</span>}
+                </button>
               ))}
             </div>
           </div>
         );
       case 'notifications':
         return (
-          <div className="max-w-4xl mx-auto px-4 py-8">
-            <h1 className="text-2xl font-bold mb-6">bildirimler</h1>
-            <div className="space-y-4">
-              {notifications.length === 0 && <p className="text-sm text-gray-400 py-8">bildirim yok.</p>}
+          <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+            <h1 className="text-2xl mb-5">bildirimler</h1>
+            <div className="divide-y divide-metu-border">
+              {notifications.length === 0 && <p className="text-sm text-metu-gray py-8">bildirim yok.</p>}
               {notifications.map((n) => (
-                <div key={n.id} className="p-4 bg-white border border-metu-border rounded-xl flex items-center gap-4 shadow-sm">
-                  <div className={`p-2 rounded-full ${n.type === 'vote' ? 'bg-blue-50 text-blue-500' : n.type === 'fav' ? 'bg-yellow-50 text-yellow-500' : 'bg-metu-red/10 text-metu-red'}`}>
-                    {n.type === 'vote' ? <ThumbsUp size={16} /> : n.type === 'fav' ? <Star size={16} /> : <MessageCircle size={16} />}
-                  </div>
-                  <div className="text-sm">
-                    {n.user && <span className="font-bold text-metu-red">@{n.user} </span>}
-                    {n.content}
-                  </div>
-                  <span className="ml-auto text-[10px] text-gray-400">{formatDate(n.date)}</span>
+                <div key={n.id} className="py-3 text-sm">
+                  {n.user && <button onClick={() => navigateToUser(n.user!)} className="text-metu-red hover:underline">@{n.user}</button>}
+                  {' '}{n.content}
+                  <span className="block text-[11px] text-metu-gray mt-1">{formatDate(n.date)}</span>
                 </div>
               ))}
             </div>
@@ -638,10 +600,10 @@ export default function App() {
             || selectedTitle?.entries.find((e) => e.id === entryId);
           if (!isNaN(entryId) && found) {
             return (
-              <div className="max-w-4xl mx-auto px-4 py-6">
-                <div className="flex items-center gap-2 mb-8">
-                  <button onClick={() => setSearchQuery('')} className="p-2 hover:bg-gray-100 rounded-full text-gray-400"><ArrowLeft size={20} /></button>
-                  <h1 className="text-2xl font-bold">{found.title || selectedTitle?.title} <span className="text-gray-300 font-normal text-lg">#{found.id}</span></h1>
+              <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+                <div className="flex items-center gap-2 mb-6">
+                  <button onClick={() => setSearchQuery('')} className="text-metu-gray hover:text-metu-red"><ArrowLeft size={18} /></button>
+                  <h1 className="text-2xl">{found.title || selectedTitle?.title} <span className="text-metu-gray font-normal text-lg">#{found.id}</span></h1>
                 </div>
                 {renderEntry(found)}
               </div>
@@ -651,24 +613,23 @@ export default function App() {
 
         if (searchQuery && !searchQuery.startsWith('#') && filteredTitles.length === 0) {
           return (
-            <div className="max-w-4xl mx-auto px-4 py-12 text-center">
-              <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6 text-gray-300"><Search size={40} /></div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">"{searchQuery}"</h2>
-              <p className="text-gray-500 mb-8">böyle bir başlık henüz yok. ilk entry'yi sen girmek ister misin?</p>
+            <div className="max-w-3xl mx-auto px-4 py-10 pb-24 text-center">
+              <h2 className="text-2xl mb-2">“{searchQuery}”</h2>
+              <p className="text-metu-gray mb-8">böyle bir başlık henüz yok. ilk entry'yi sen girmek ister misin?</p>
               {isLoggedIn ? (
-                <div className="max-w-xl mx-auto bg-gray-50 rounded-2xl p-6 border border-metu-border text-left">
-                  <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">ilk entry'yi gir</h3>
+                <div className="max-w-xl mx-auto text-left border-t border-metu-border pt-5">
+                  <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">ilk entry'yi gir</h3>
                   <form onSubmit={handleCreateTitle}>
-                    <textarea value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="w-full bg-white border border-metu-border rounded-xl p-4 focus:ring-2 focus:ring-metu-red outline-none text-sm min-h-[150px] resize-none shadow-sm" />
-                    <div className="flex justify-end mt-4">
-                      <button type="submit" disabled={!newEntryContent.trim() || loading} className="px-8 py-3 bg-metu-red text-white font-bold rounded-xl disabled:opacity-50">başlığı oluştur</button>
+                    <textarea value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
+                    <div className="flex justify-end mt-3">
+                      <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">başlığı oluştur</button>
                     </div>
                   </form>
                 </div>
               ) : (
-                <div className="p-8 bg-gray-50 rounded-2xl border border-metu-border inline-block">
-                  <p className="text-gray-600 mb-4">bu başlığı oluşturmak için giriş yapmalısın.</p>
-                  <button onClick={() => setView('login')} className="px-6 py-2 bg-metu-red text-white font-bold rounded-xl">giriş yap</button>
+                <div className="inline-block text-left">
+                  <p className="text-metu-gray mb-3">bu başlığı oluşturmak için giriş yapmalısın.</p>
+                  <button onClick={() => setView('login')} className="nb-btn">giriş yap</button>
                 </div>
               )}
             </div>
@@ -677,41 +638,38 @@ export default function App() {
 
         if (!selectedTitle) {
           return (
-            <div className="max-w-4xl mx-auto px-4 py-12 text-center text-gray-400">
+            <div className="max-w-3xl mx-auto px-4 py-12 pb-24 text-metu-gray">
               henüz başlık yok. arama kutusundan ilk başlığı açabilirsin.
             </div>
           );
         }
 
         return (
-          <div className="max-w-4xl mx-auto px-4 py-6">
-            <div className="flex items-center justify-between mb-8">
-              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                {selectedTitle.title}
-                <ChevronRight size={20} className="text-gray-300" />
-              </h1>
-              <div className="flex items-center gap-2">
-                <button className="p-2 hover:bg-gray-100 rounded-full text-gray-400"><Share2 size={18} /></button>
-                <button className="p-2 hover:bg-gray-100 rounded-full text-gray-400"><MoreHorizontal size={18} /></button>
+          <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+            <div className="flex items-end justify-between mb-8 border-b border-metu-border pb-3">
+              <h1 className="text-2xl sm:text-3xl leading-tight">{selectedTitle.title}</h1>
+              <div className="flex items-center gap-2 text-metu-gray">
+                <button className="hover:text-metu-red" title="paylaş"><Share2 size={16} /></button>
+                <button className="hover:text-metu-red"><MoreHorizontal size={16} /></button>
               </div>
             </div>
-            <div className="space-y-8">
+            <div className="space-y-6">
               {selectedTitle.entries.map((entry, idx) => renderEntry(entry, idx))}
-              {selectedTitle.entries.length === 0 && <p className="text-sm text-gray-400">bu başlıkta henüz entry yok.</p>}
+              {selectedTitle.entries.length === 0 && <p className="text-sm text-metu-gray">bu başlıkta henüz entry yok.</p>}
             </div>
             {isLoggedIn ? (
-              <div className="mt-12 pt-8 border-t border-metu-border">
-                <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">entry gir</h3>
-                <form onSubmit={handleAddEntry} className="bg-gray-50 rounded-2xl p-4 border border-metu-border">
-                  <textarea value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="w-full bg-transparent border-none focus:ring-0 text-sm min-h-[120px] resize-none" />
-                  <div className="flex items-center justify-end mt-4">
-                    <button type="submit" disabled={!newEntryContent.trim() || loading} className="px-6 py-2 bg-metu-red text-white font-bold rounded-xl disabled:opacity-50">yolla</button>
+              <div className="mt-10 pt-6 border-t border-metu-border">
+                <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">entry gir</h3>
+                <form onSubmit={handleAddEntry}>
+                  <textarea value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
+                  <div className="flex items-center justify-end mt-3">
+                    <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">yolla</button>
                   </div>
                 </form>
               </div>
             ) : (
-              <div className="mt-12 pt-8 border-t border-metu-border text-center">
-                <p className="text-sm text-gray-500">bu başlığa entry girmek için <button onClick={() => navigateToView('login')} className="text-metu-red font-bold hover:underline">giriş yapmalısın</button>.</p>
+              <div className="mt-10 pt-6 border-t border-metu-border">
+                <p className="text-sm text-metu-gray">bu başlığa entry girmek için <button onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yapmalısın</button>.</p>
               </div>
             )}
           </div>
@@ -724,27 +682,24 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-white overflow-hidden">
+    <div className="flex flex-col h-screen bg-metu-bg overflow-hidden">
       {flash && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-sm px-4 py-2 rounded-full shadow-lg">{flash}</div>
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-metu-text text-metu-bg text-sm px-4 py-2">{flash}</div>
       )}
       <AnimatePresence>
         {messageModal.isOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-              <div className="p-6">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40">
+            <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }} className="bg-metu-bg border border-metu-border w-full sm:max-w-md">
+              <div className="p-5">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-gray-900">mesaj gönder</h3>
-                  <button onClick={() => setMessageModal({ isOpen: false, username: null })} className="text-gray-400 hover:text-gray-600 p-1 hover:bg-gray-100 rounded-full"><X size={20} /></button>
+                  <h3 className="text-lg">mesaj gönder</h3>
+                  <button onClick={() => setMessageModal({ isOpen: false, username: null })} className="text-metu-gray"><X size={18} /></button>
                 </div>
-                <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                  <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">kime:</span>
-                  <p className="text-sm font-medium text-metu-red">@{messageModal.username}</p>
-                </div>
-                <textarea autoFocus value={modalBody} onChange={(e) => setModalBody(e.target.value)} placeholder="mesajınızı buraya yazın..." className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-metu-red outline-none text-sm resize-none" />
-                <div className="mt-6 flex gap-3">
-                  <button onClick={() => setMessageModal({ isOpen: false, username: null })} className="flex-1 py-3 px-4 rounded-xl font-bold text-sm text-gray-500 hover:bg-gray-100">vazgeç</button>
-                  <button onClick={sendModalMessage} className="flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-metu-red text-white hover:bg-metu-dark-red">gönder</button>
+                <p className="text-sm mb-3">kime: <span className="text-metu-red">@{messageModal.username}</span></p>
+                <textarea autoFocus value={modalBody} onChange={(e) => setModalBody(e.target.value)} placeholder="mesajınızı buraya yazın..." className="nb-input h-32 resize-none" />
+                <div className="mt-4 flex gap-3">
+                  <button onClick={() => setMessageModal({ isOpen: false, username: null })} className="flex-1 py-2 text-sm text-metu-gray">vazgeç</button>
+                  <button onClick={sendModalMessage} className="nb-btn flex-1">gönder</button>
                 </div>
               </div>
             </motion.div>
@@ -752,56 +707,48 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <header className="flex items-center justify-between px-4 py-2 border-b border-metu-border bg-white z-20">
-        <div className="flex items-center gap-4">
-          <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 hover:bg-gray-100 rounded-full lg:hidden"><Menu size={20} /></button>
-          <div className="flex items-center gap-1 cursor-pointer" onClick={() => navigateToView('home')}>
-            <div className="w-8 h-8 bg-metu-red rounded-lg flex items-center justify-center text-white font-bold text-xl">n</div>
-            <span className="font-bold text-xl hidden sm:block tracking-tight">neobaraka</span>
-          </div>
+      <header className="flex items-center gap-3 px-3 sm:px-4 py-2.5 border-b border-metu-border bg-[#fbf8f1] z-20">
+        <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1 text-metu-gray lg:hidden" aria-label="başlıklar"><Menu size={20} /></button>
+        <button className="serif text-lg sm:text-xl tracking-tight shrink-0" onClick={() => navigateToView('home')}>neobaraka</button>
+        <div className="flex-1 relative min-w-0">
+          <input
+            type="text"
+            placeholder="başlık, #entry, @yazar"
+            className="w-full bg-transparent border-b border-metu-border py-1.5 pl-7 pr-2 text-sm outline-none focus:border-metu-red"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && submitSearch()}
+          />
+          <Search className="absolute left-0 top-2 text-metu-gray" size={14} />
         </div>
-        <div className="flex-1 max-w-2xl mx-4 relative">
-          <input type="text" placeholder="başlık, #entry, @yazar" className="w-full bg-gray-100 border-none rounded-full py-2 px-4 pl-10 focus:ring-2 focus:ring-metu-red outline-none text-sm" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          <Search className="absolute left-3 top-2.5 text-gray-400" size={16} />
-        </div>
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="hidden sm:flex items-center gap-3 text-sm shrink-0">
           {isLoggedIn ? (
             <>
-              <button onClick={() => navigateToView('messages')} className={`p-2 hover:bg-gray-100 rounded-full ${view === 'messages' ? 'text-metu-red bg-metu-red/5' : 'text-gray-600'}`}><MessageSquare size={20} /></button>
-              <button onClick={() => navigateToView('notifications')} className={`p-2 hover:bg-gray-100 rounded-full ${view === 'notifications' ? 'text-metu-red bg-metu-red/5' : 'text-gray-600'}`}><Bell size={20} /></button>
-              <div className="relative group">
-                <div onClick={() => navigateToView('profile')} className={`flex items-center gap-2 cursor-pointer hover:bg-gray-100 p-1 rounded-lg ${view === 'profile' && !selectedUser ? 'bg-metu-red/5' : ''}`}>
-                  <div className="w-8 h-8 bg-metu-red/10 rounded-full flex items-center justify-center"><User size={18} className="text-metu-red" /></div>
-                  <span className="text-sm font-medium hidden md:block">{currentUser.username}</span>
-                </div>
-                <div className="absolute right-0 mt-2 w-48 bg-white border border-metu-border rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 overflow-hidden">
-                  <button onClick={() => navigateToView('profile')} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center gap-2"><User size={14}/> profilim</button>
-                  <button onClick={() => navigateToView('messages')} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center gap-2"><MessageSquare size={14}/> mesajlarım</button>
-                  <button onClick={() => navigateToView('notifications')} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center gap-2"><Bell size={14}/> bildirimler</button>
-                  <div className="border-t border-metu-border my-1"></div>
-                  <button onClick={handleLogout} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-400"><LogOut size={14}/> çıkış yap</button>
-                </div>
-              </div>
+              <button onClick={() => navigateToView('messages')} className={view === 'messages' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>mesajlar</button>
+              <button onClick={() => navigateToView('notifications')} className={view === 'notifications' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>bildirim</button>
+              <button onClick={() => navigateToView('profile')} className={view === 'profile' && !selectedUser ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>@{currentUser.username}</button>
+              <button onClick={handleLogout} className="text-metu-gray hover:text-metu-red">çıkış</button>
             </>
           ) : (
-            <div className="flex items-center gap-2">
-              <button onClick={() => navigateToView('login')} className="px-4 py-2 text-sm font-bold text-gray-600 hover:text-metu-red">giriş yap</button>
-              <button onClick={() => navigateToView('signup')} className="px-4 py-2 text-sm font-bold bg-metu-red text-white rounded-xl hover:bg-metu-dark-red shadow-lg shadow-metu-red/20">kayıt ol</button>
-            </div>
+            <>
+              <button onClick={() => navigateToView('login')} className="text-metu-gray hover:text-metu-red">giriş</button>
+              <button onClick={() => navigateToView('signup')} className="text-metu-red">kayıt</button>
+            </>
           )}
         </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden relative">
-        <aside className={`fixed lg:relative z-10 h-full bg-white border-r border-metu-border transition-all duration-300 ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-0 -translate-x-full lg:w-72 lg:translate-x-0'}`}>
+        {isSidebarOpen && (
+          <button className="fixed inset-0 bg-black/25 z-[9] lg:hidden" aria-label="kapat" onClick={() => setIsSidebarOpen(false)} />
+        )}
+        <aside className={`fixed lg:relative z-10 h-full bg-[#fbf8f1] border-r border-metu-border transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-72 -translate-x-full lg:translate-x-0 lg:w-72'}`}>
           <div className="h-full flex flex-col">
-            <div className="p-4 border-b border-metu-border">
-              <div className="flex gap-4">
-                <button onClick={() => setSidebarTab('all')} className={`text-[10px] font-bold uppercase tracking-wider ${sidebarTab === 'all' ? 'text-metu-red border-b-2 border-metu-red pb-1' : 'text-gray-400 hover:text-metu-red'}`}>tümü</button>
-                <button onClick={() => setSidebarTab('popular')} className={`text-[10px] font-bold uppercase tracking-wider ${sidebarTab === 'popular' ? 'text-metu-red border-b-2 border-metu-red pb-1' : 'text-gray-400 hover:text-metu-red'}`}>beğenilenler</button>
-              </div>
+            <div className="px-4 py-3 border-b border-metu-border flex gap-5">
+              <button onClick={() => setSidebarTab('all')} className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'all' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}>tümü</button>
+              <button onClick={() => setSidebarTab('popular')} className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'popular' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}>beğenilenler</button>
             </div>
-            <div className="flex-1 overflow-y-auto py-2">
+            <div className="flex-1 overflow-y-auto py-1 pb-20 lg:pb-2">
               {sidebarTab === 'all' ? (
                 filteredTitles.map((title) => (
                   <button
@@ -810,10 +757,10 @@ export default function App() {
                       navigateToTitle(title);
                       if (window.innerWidth < 1024) setIsSidebarOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between group ${view === 'home' && selectedTitle?.id === title.id && !searchQuery.startsWith('#') ? 'bg-metu-red/5 text-metu-red font-semibold' : 'hover:bg-gray-50 text-gray-700'}`}
+                    className={`w-full text-left px-4 py-2 text-[13px] flex items-baseline justify-between gap-2 ${view === 'home' && selectedTitle?.id === title.id && !searchQuery.startsWith('#') ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
                   >
                     <span className="truncate">{title.title}</span>
-                    <span className="text-[10px] text-gray-400 group-hover:text-metu-red">{title.entryCount}</span>
+                    <span className="text-[11px] text-metu-gray shrink-0">{title.entryCount}</span>
                   </button>
                 ))
               ) : (
@@ -824,23 +771,34 @@ export default function App() {
                       navigateToEntry(entry.id);
                       if (window.innerWidth < 1024) setIsSidebarOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between group ${searchQuery === `#${entry.id}` ? 'bg-metu-red/5 text-metu-red font-semibold' : 'hover:bg-gray-50 text-gray-700'}`}
+                    className={`w-full text-left px-4 py-2 text-[13px] ${searchQuery === `#${entry.id}` ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
                   >
-                    <span className="truncate flex items-center gap-1">
-                      <span className="truncate">{entry.title}</span>
-                      <span className="text-gray-300 font-normal">/</span>
-                      <span className="text-gray-400 font-mono text-[10px] shrink-0">#{entry.id}</span>
-                    </span>
+                    <span className="truncate block">{entry.title} <span className="text-metu-gray">#{entry.id}</span></span>
                   </button>
                 ))
               )}
             </div>
           </div>
         </aside>
-        <main className="flex-1 overflow-y-auto bg-white">
+        <main className="flex-1 overflow-y-auto bg-metu-bg">
           {renderContent()}
         </main>
       </div>
+
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 border-t border-metu-border bg-[#fbf8f1] grid grid-cols-4 text-[11px]">
+        <button onClick={() => { setIsSidebarOpen(true); navigateToView('home'); }} className={`py-2.5 ${view === 'home' ? 'text-metu-red' : 'text-metu-gray'}`}>
+          <Home size={16} className="mx-auto mb-0.5" />başlıklar
+        </button>
+        <button onClick={() => isLoggedIn ? navigateToView('messages') : navigateToView('login')} className={`py-2.5 ${view === 'messages' ? 'text-metu-red' : 'text-metu-gray'}`}>
+          <MessageSquare size={16} className="mx-auto mb-0.5" />mesaj
+        </button>
+        <button onClick={() => isLoggedIn ? navigateToView('notifications') : navigateToView('login')} className={`py-2.5 ${view === 'notifications' ? 'text-metu-red' : 'text-metu-gray'}`}>
+          <Bell size={16} className="mx-auto mb-0.5" />bildirim
+        </button>
+        <button onClick={() => isLoggedIn ? navigateToView('profile') : navigateToView('login')} className={`py-2.5 ${view === 'profile' || view === 'login' ? 'text-metu-red' : 'text-metu-gray'}`}>
+          <User size={16} className="mx-auto mb-0.5" />{isLoggedIn ? 'profil' : 'giriş'}
+        </button>
+      </nav>
     </div>
   );
 }

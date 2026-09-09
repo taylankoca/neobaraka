@@ -11,9 +11,46 @@ export type NbUser = {
   gradYear?: string | null;
   bio?: string | null;
   email?: string;
+  relationshipStatus?: string | null;
+  lookingFor?: string | null;
+  hometown?: string | null;
+  dorm?: string | null;
+  courses?: string | null;
+  quote?: string | null;
+  activities?: string | null;
+  website?: string | null;
+  politicalViews?: string | null;
+  favoriteMusic?: string | null;
+  favoriteBooks?: string | null;
+  favoriteMovies?: string | null;
+  photoCount?: number;
   entryCount?: number;
   followerCount?: number;
   followingCount?: number;
+};
+
+export type NbPhotoComment = {
+  id: number;
+  content: string;
+  author: string | null;
+  date: string;
+};
+
+export type NbPhotoViewer = {
+  username: string | null;
+  date: string;
+};
+
+export type NbPhoto = {
+  id: number;
+  url: string;
+  caption?: string | null;
+  date: string;
+  commentCount: number;
+  viewCount: number;
+  author?: string | null;
+  comments?: NbPhotoComment[];
+  viewers?: NbPhotoViewer[];
 };
 
 export type NbTitle = {
@@ -188,6 +225,22 @@ export const api = {
     }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   me: () => request<NbUser>('/me'),
+  updateMe: (payload: Record<string, string | null>) =>
+    request<NbUser>('/me', { method: 'PATCH', body: JSON.stringify(payload) }),
+  getPhotos: (username: string) =>
+    request<{ items: NbPhoto[] }>(`/users/${encodeURIComponent(username)}/photos`),
+  uploadPhoto: (username: string, image: string, caption = '') =>
+    request<NbPhoto>(`/users/${encodeURIComponent(username)}/photos`, {
+      method: 'POST',
+      body: JSON.stringify({ image, caption }),
+    }),
+  getPhoto: (id: number) => request<NbPhoto>(`/photos/${id}`),
+  commentPhoto: (id: number, content: string) =>
+    request<NbPhotoComment>(`/photos/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    }),
+  deletePhoto: (id: number) => request<void>(`/photos/${id}`, { method: 'DELETE' }),
   getMessages: () => request<{ items: NbConversation[] }>('/messages'),
   getConversation: (username: string) =>
     request<{ items: NbMessage[] }>(`/messages/${encodeURIComponent(username)}`),

@@ -1,26 +1,100 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 
 @theme {
-  --color-metu-red: #BA0C2F;
-  --color-metu-dark-red: #8B0000;
-  --color-metu-gray: #666666;
-  --color-metu-bg: #f8f8f8;
-  --color-metu-text: #333333;
-  --color-metu-border: #e8e8e8;
+  --color-metu-red: #9b1c2c;
+  --color-metu-dark-red: #6e101c;
+  --color-metu-gray: #5c5854;
+  --color-metu-bg: #f4f0e6;
+  --color-metu-text: #241f1c;
+  --color-metu-border: #ddd4c4;
+  --font-serif: "Literata", "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+
+html, body, #root {
+  height: 100%;
 }
 
 body {
-  @apply bg-white text-metu-text font-sans;
+  @apply text-metu-text bg-metu-bg;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+h1, h2, .serif {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+
+a, button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.entry-body {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.info-row {
+  display: grid;
+  grid-template-columns: 8.2rem 1fr;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px dotted var(--color-metu-border);
+  font-size: 0.92rem;
+}
+
+.nb-input {
+  width: 100%;
+  border: 1px solid var(--color-metu-border);
+  background: #fffdf8;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.95rem;
+  outline: none;
+  border-radius: 0;
+}
+
+.nb-input:focus {
+  border-color: var(--color-metu-red);
+}
+
+.nb-btn {
+  background: var(--color-metu-red);
+  color: #fff;
+  padding: 0.7rem 1.15rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.nb-btn:disabled {
+  opacity: 0.5;
+}
+
+.nb-paper {
+  background: #fbf8f1;
+  border: 1px solid var(--color-metu-border);
+}
+
+.nb-link {
+  color: var(--color-metu-red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .info-row {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  @apply bg-transparent;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-300 rounded-full hover:bg-gray-400;
+  background: #cbbfaa;
 }
