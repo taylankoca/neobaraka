@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
 
 @theme {
   --color-metu-red: #9b1c2c;
@@ -8,8 +8,9 @@
   --color-metu-bg: #f4f0e6;
   --color-metu-text: #241f1c;
   --color-metu-border: #ddd4c4;
-  --font-serif: "Literata", "Iowan Old Style", "Palatino Linotype", Palatino, serif;
-  --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+  --font-sans: var(--font-mono);
+  --font-serif: var(--font-mono);
 }
 
 html, body, #root {
@@ -18,23 +19,28 @@ html, body, #root {
 
 body {
   @apply text-metu-text bg-metu-bg;
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.55;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 h1, h2, .serif {
-  font-family: var(--font-serif);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: 500;
 }
 
 a, button {
   -webkit-tap-highlight-color: transparent;
+  font-family: inherit;
+}
+
+input, textarea, select {
+  font-family: inherit;
 }
 
 .entry-body {
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
   line-height: 1.7;
 }
 
