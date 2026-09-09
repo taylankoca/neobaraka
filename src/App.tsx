@@ -233,6 +233,10 @@ export default function App() {
       await loadTitleDetail(selectedTitle.id);
       await loadTitles();
       setNewEntryContent('');
+      requestAnimationFrame(() => {
+        const main = document.querySelector('main');
+        if (main) main.scrollTo({ top: main.scrollHeight, behavior: 'smooth' });
+      });
     } catch (err: any) {
       showFlash(err.message || 'entry gönderilemedi');
     } finally {
@@ -600,7 +604,7 @@ export default function App() {
             || selectedTitle?.entries.find((e) => e.id === entryId);
           if (!isNaN(entryId) && found) {
             return (
-              <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+              <div className="max-w-3xl px-4 py-6 pb-24">
                 <div className="flex items-center gap-2 mb-6">
                   <button onClick={() => setSearchQuery('')} className="text-metu-gray hover:text-metu-red"><ArrowLeft size={18} /></button>
                   <h1 className="text-2xl">{found.title || selectedTitle?.title} <span className="text-metu-gray font-normal text-lg">#{found.id}</span></h1>
@@ -638,14 +642,14 @@ export default function App() {
 
         if (!selectedTitle) {
           return (
-            <div className="max-w-3xl mx-auto px-4 py-12 pb-24 text-metu-gray">
+            <div className="max-w-3xl px-4 py-12 pb-24 text-metu-gray">
               henüz başlık yok. arama kutusundan ilk başlığı açabilirsin.
             </div>
           );
         }
 
         return (
-          <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+          <div className="max-w-3xl px-4 py-6 pb-24 text-left">
             <div className="flex items-end justify-between mb-8 border-b border-metu-border pb-3">
               <h1 className="text-2xl sm:text-3xl leading-tight">{selectedTitle.title}</h1>
               <div className="flex items-center gap-2 text-metu-gray">
@@ -653,8 +657,8 @@ export default function App() {
                 <button className="hover:text-metu-red"><MoreHorizontal size={16} /></button>
               </div>
             </div>
-            <div className="space-y-6">
-              {selectedTitle.entries.map((entry, idx) => renderEntry(entry, idx))}
+            <div className="space-y-6 text-left">
+              {[...selectedTitle.entries].sort((a, b) => a.id - b.id).map((entry, idx) => renderEntry(entry, idx))}
               {selectedTitle.entries.length === 0 && <p className="text-sm text-metu-gray">bu başlıkta henüz entry yok.</p>}
             </div>
             {isLoggedIn ? (
@@ -662,7 +666,7 @@ export default function App() {
                 <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">entry gir</h3>
                 <form onSubmit={handleAddEntry}>
                   <textarea value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
-                  <div className="flex items-center justify-end mt-3">
+                  <div className="flex items-center justify-start mt-3">
                     <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">yolla</button>
                   </div>
                 </form>

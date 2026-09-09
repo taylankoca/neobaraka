@@ -177,7 +177,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const api = {
   getTitles: (q = '') =>
     request<{ items: NbTitle[] }>(`/titles${q ? `?q=${encodeURIComponent(q)}` : ''}`),
-  getTitle: (idOrSlug: string | number, sort: 'new' | 'old' = 'new') =>
+  getTitle: (idOrSlug: string | number, sort: 'new' | 'old' = 'old') =>
     request<NbTitleDetail>(`/titles/${encodeURIComponent(String(idOrSlug))}?sort=${sort}`),
   createTitle: (title: string) =>
     request<NbTitle>('/titles', { method: 'POST', body: JSON.stringify({ title }) }),
