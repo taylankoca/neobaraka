@@ -199,6 +199,7 @@ export const api = {
     request<{ favorited: boolean }>(`/entries/${entryId}/favorite`, { method: 'POST' }),
   unfavorite: (entryId: number) =>
     request<{ favorited: boolean }>(`/entries/${entryId}/favorite`, { method: 'DELETE' }),
+  getFavorites: () => request<{ items: NbEntry[] }>('/me/favorites'),
   getUser: (username: string, withEntries = false) =>
     request<NbUser & { entries?: NbEntry[] }>(
       `/users/${encodeURIComponent(username)}${withEntries ? '?with_entries=1' : ''}`

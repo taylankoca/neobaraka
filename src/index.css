@@ -13,6 +13,11 @@
   --font-serif: var(--font-mono);
 }
 
+html {
+  height: 100%;
+  font-size: var(--nb-base, 16px);
+}
+
 html, body, #root {
   height: 100%;
 }
@@ -20,7 +25,7 @@ html, body, #root {
 body {
   @apply text-metu-text bg-metu-bg;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 
@@ -40,7 +45,7 @@ input, textarea, select {
 
 .entry-body {
   font-family: var(--font-mono);
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.7;
   text-align: left;
 }

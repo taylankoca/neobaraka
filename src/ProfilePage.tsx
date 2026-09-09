@@ -29,6 +29,7 @@ type Props = {
   onNavigateUser: (username: string) => void;
   onUpdated: (user: NbUser) => void;
   onFlash: (msg: string) => void;
+  onFavChange?: (id: number, on: boolean) => void;
 };
 
 export default function ProfilePage({
@@ -41,11 +42,13 @@ export default function ProfilePage({
   onNavigateUser,
   onUpdated,
   onFlash,
+  onFavChange,
 }: Props) {
-  const [tab, setTab] = useState<'info' | 'photos' | 'entries'>('info');
+  const [tab, setTab] = useState<'info' | 'photos' | 'entries' | 'favs'>('info');
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<NbPhoto[]>([]);
+  const [favs, setFavs] = useState<NbEntry[]>([]);
   const [active, setActive] = useState<NbPhoto | null>(null);
   const [comment, setComment] = useState('');
   const [caption, setCaption] = useState('');
@@ -59,6 +62,16 @@ export default function ProfilePage({
     setEditing(false);
     setTab('info');
   }, [username]);
+
+  useEffect(() => {
+    if (!isOwn) {
+      setFavs([]);
+      if (tab === 'favs') setTab('info');
+      return;
+    }
+    if (tab !== 'favs') return;
+    api.getFavorites().then((r) => setFavs(r.items || [])).catch(() => setFavs([]));
+  }, [isOwn, username, tab]);
 
   useEffect(() => {
     if (!profileUser) return;
@@ -162,6 +175,17 @@ export default function ProfilePage({
     }
   };
 
+  const dropFav = async (id: number) => {
+    try {
+      await api.unfavorite(id);
+      setFavs((prev) => prev.filter((e) => e.id !== id));
+      onFavChange?.(id, false);
+      onFlash('favorilerden çıkarıldı');
+    } catch (err: any) {
+      onFlash(err.message || 'favori kaldırılamadı');
+    }
+  };
+
   const sendComment = async (e: FormEvent) => {
     e.preventDefault();
     if (!active || !comment.trim()) return;
@@ -190,14 +214,14 @@ export default function ProfilePage({
         {profileUser.bio && <p className="mt-3 text-sm leading-relaxed">{profileUser.bio}</p>}
       </header>
 
-      <nav className="flex gap-4 text-sm border-b border-metu-border mb-5">
-        {(['info', 'photos', 'entries'] as const).map((t) => (
+      <nav className="flex gap-4 text-sm border-b border-metu-border mb-5 overflow-x-auto">
+        {(isOwn ? (['info', 'photos', 'entries', 'favs'] as const) : (['info', 'photos', 'entries'] as const)).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`pb-2 ${tab === t ? 'text-metu-red border-b border-metu-red' : 'text-metu-gray'}`}
+            className={`pb-2 shrink-0 ${tab === t ? 'text-metu-red border-b border-metu-red' : 'text-metu-gray'}`}
           >
-            {t === 'info' ? 'künye' : t === 'photos' ? 'fotoğraflar' : "entry'ler"}
+            {t === 'info' ? 'künye' : t === 'photos' ? 'fotoğraflar' : t === 'favs' ? 'favoriler' : "entry'ler"}
           </button>
         ))}
       </nav>
@@ -293,6 +317,30 @@ export default function ProfilePage({
               </button>
             ))}
           </div>
+        </section>
+      )}
+
+      {tab === 'favs' && isOwn && (
+        <section className="space-y-6">
+          {favs.length === 0 && <p className="text-sm text-metu-gray">henüz favori entry yok. bir entry’nin altındaki ☆ fav ile ekleyebilirsin.</p>}
+          {favs.map((entry) => (
+            <article key={entry.id} className="border-b border-metu-border pb-4">
+              <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline text-left">
+                {entry.title || 'başlık'}
+              </button>
+              <p className="entry-body mt-1">{entry.content}</p>
+              <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
+                <span>
+                  {entry.author ? <button onClick={() => onNavigateUser(entry.author!)} className="text-metu-red">@{entry.author}</button> : null}
+                  {' '}{formatDate(entry.date)}
+                </span>
+                <span className="shrink-0">
+                  <button onClick={() => onNavigateEntry(entry.id)} className="hover:text-metu-red">#{entry.id}</button>
+                  <button onClick={() => dropFav(entry.id)} className="ml-3 text-metu-red">çıkar</button>
+                </span>
+              </div>
+            </article>
+          ))}
         </section>
       )}
 

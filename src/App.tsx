@@ -20,6 +20,20 @@ import {
 
 type View = 'home' | 'profile' | 'messages' | 'notifications' | 'login' | 'signup' | 'forgot-password';
 
+const FONT_KEY = 'nb_font';
+const FONT_MIN = 13;
+const FONT_MAX = 22;
+
+function readFontSize() {
+  try {
+    const n = parseInt(localStorage.getItem(FONT_KEY) || '16', 10);
+    if (Number.isFinite(n)) return Math.min(FONT_MAX, Math.max(FONT_MIN, n));
+  } catch {
+    /* ignore */
+  }
+  return 16;
+}
+
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,8 +65,23 @@ export default function App() {
   const [flash, setFlash] = useState('');
   const [favorited, setFavorited] = useState<Record<number, boolean>>({});
   const [modalBody, setModalBody] = useState('');
+  const [fontSize, setFontSize] = useState(readFontSize);
 
   const isLoggedIn = !!user;
+
+  const bumpFont = (dir: -1 | 1) => {
+    setFontSize((prev) => Math.min(FONT_MAX, Math.max(FONT_MIN, prev + dir)));
+  };
+
+  const loadFavorites = () => {
+    api.getFavorites()
+      .then((r) => {
+        const map: Record<number, boolean> = {};
+        (r.items || []).forEach((e) => { map[e.id] = true; });
+        setFavorited(map);
+      })
+      .catch(() => undefined);
+  };
 
   const showFlash = (msg: string) => {
     setFlash(msg);
@@ -77,6 +106,11 @@ export default function App() {
   };
 
   useEffect(() => {
+    document.documentElement.style.setProperty('--nb-base', `${fontSize}px`);
+    try { localStorage.setItem(FONT_KEY, String(fontSize)); } catch { /* ignore */ }
+  }, [fontSize]);
+
+  useEffect(() => {
     loadTitles().catch(() => showFlash('başlıklar yüklenemedi'));
     loadPopular().catch(() => undefined);
     if (getStoredUser()) {
@@ -85,6 +119,7 @@ export default function App() {
           setUser(me);
           const token = localStorage.getItem('nb_token');
           if (token) setSession(token, me);
+          loadFavorites();
         })
         .catch(() => {
           clearSession();
@@ -292,6 +327,7 @@ export default function App() {
     try { await api.logout(); } catch { /* token already invalid */ }
     clearSession();
     setUser(null);
+    setFavorited({});
     navigateToView('home');
     setSelectedMessageUser(null);
     setSelectedUser(null);
@@ -306,6 +342,7 @@ export default function App() {
       setSession(res.token, res.user);
       setUser(res.user);
       setLoginPassword('');
+      loadFavorites();
       navigate('/');
     } catch (err: any) {
       setAuthError(err.message || 'giriş başarısız');
@@ -327,6 +364,7 @@ export default function App() {
       setSession(res.token, res.user);
       setUser(res.user);
       setSignupPassword('');
+      loadFavorites();
       navigate('/');
     } catch (err: any) {
       setAuthError(err.message || 'kayıt başarısız');
@@ -531,6 +569,7 @@ export default function App() {
               }
             }}
             onFlash={showFlash}
+            onFavChange={(id, on) => setFavorited((prev) => ({ ...prev, [id]: on }))}
           />
         );
       }
@@ -725,7 +764,12 @@ export default function App() {
           />
           <Search className="absolute left-0 top-2 text-metu-gray" size={14} />
         </div>
-        <div className="hidden sm:flex items-center gap-3 text-sm shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 text-sm shrink-0">
+          <div className="flex items-baseline gap-1" title="yazı boyutu">
+            <button type="button" onClick={() => bumpFont(-1)} disabled={fontSize <= FONT_MIN} className="px-1 text-[11px] text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı küçült">A−</button>
+            <button type="button" onClick={() => bumpFont(1)} disabled={fontSize >= FONT_MAX} className="px-1 text-[16px] leading-none text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı büyüt">A+</button>
+          </div>
+          <div className="hidden sm:flex items-center gap-3">
           {isLoggedIn ? (
             <>
               <button onClick={() => navigateToView('messages')} className={view === 'messages' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>mesajlar</button>
@@ -739,6 +783,7 @@ export default function App() {
               <button onClick={() => navigateToView('signup')} className="text-metu-red">kayıt</button>
             </>
           )}
+          </div>
         </div>
       </header>
 
