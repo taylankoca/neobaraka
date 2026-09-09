@@ -16,6 +16,7 @@
 html {
   height: 100%;
   font-size: var(--nb-base, 16px);
+  hyphens: auto;
 }
 
 html, body, #root {
@@ -43,11 +44,23 @@ input, textarea, select {
   font-family: inherit;
 }
 
-.entry-body {
+.entry-body,
+.nb-justify {
   font-family: var(--font-mono);
   font-size: 1rem;
   line-height: 1.7;
-  text-align: left;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
+
+.nb-page {
+  width: 100%;
+  max-width: none;
+  padding: 1.25rem 1.25rem 6rem;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
 }
 
 .info-row {
@@ -57,6 +70,7 @@ input, textarea, select {
   padding: 0.45rem 0;
   border-bottom: 1px dotted var(--color-metu-border);
   font-size: 0.92rem;
+  text-align: justify;
 }
 
 .nb-input {

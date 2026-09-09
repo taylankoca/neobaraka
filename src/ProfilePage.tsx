@@ -203,7 +203,7 @@ export default function ProfilePage({
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+    <div className="nb-page">
       <header className="border-b border-metu-border pb-4 mb-5">
         <p className="text-[11px] tracking-[0.2em] uppercase text-metu-gray">yazar sayfası</p>
         <h1 className="text-3xl sm:text-4xl mt-1">@{profileUser.username}</h1>
@@ -211,7 +211,7 @@ export default function ProfilePage({
         <p className="text-sm text-metu-gray mt-2">
           {profileUser.entryCount ?? 0} entry · {profileUser.followerCount ?? 0} takipçi · {profileUser.photoCount ?? photos.length} fotoğraf
         </p>
-        {profileUser.bio && <p className="mt-3 text-sm leading-relaxed">{profileUser.bio}</p>}
+        {profileUser.bio && <p className="mt-3 nb-justify text-sm leading-relaxed">{profileUser.bio}</p>}
       </header>
 
       <nav className="flex gap-4 text-sm border-b border-metu-border mb-5 overflow-x-auto">
@@ -395,7 +395,7 @@ export default function ProfilePage({
                 <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-2">yorumlar</h3>
                 <div className="space-y-3">
                   {(active.comments || []).map((c) => (
-                    <p key={c.id} className="text-sm">
+                    <p key={c.id} className="text-sm nb-justify">
                       {c.author ? <button onClick={() => onNavigateUser(c.author!)} className="text-metu-red">@{c.author}</button> : 'anonim'}
                       <span className="mx-1 text-metu-gray">·</span>
                       {c.content}

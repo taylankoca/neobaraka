@@ -576,22 +576,27 @@ export default function App() {
       case 'messages':
         if (selectedMessageUser) {
           return (
-            <div className="max-w-3xl mx-auto px-4 py-6 h-full flex flex-col pb-24">
-              <div className="flex items-center gap-3 mb-5 border-b border-metu-border pb-3">
-                <button onClick={() => setSelectedMessageUser(null)} className="text-metu-gray hover:text-metu-red">
-                  <ArrowLeft size={18} />
-                </button>
-                <h1 className="text-xl">@{selectedMessageUser}</h1>
+            <div className="nb-page h-full flex flex-col">
+              <div className="flex items-center justify-between gap-3 mb-5 border-b border-metu-border pb-3">
+                <div className="flex items-center gap-3">
+                  <button onClick={() => setSelectedMessageUser(null)} className="text-metu-gray hover:text-metu-red">
+                    <ArrowLeft size={18} />
+                  </button>
+                  <h1 className="text-xl">@{selectedMessageUser}</h1>
+                </div>
               </div>
-              <div className="flex-1 overflow-y-auto space-y-3 mb-4 min-h-[280px]">
+              <div className="flex-1 overflow-y-auto space-y-5 mb-4 min-h-[280px]">
                 {conversation.length === 0 && <p className="text-sm text-metu-gray py-8">henüz mesaj yok.</p>}
                 {conversation.map((msg) => {
                   const mine = msg.from === user?.username;
                   return (
-                    <div key={msg.id} className={`max-w-[85%] ${mine ? 'ml-auto text-right' : ''}`}>
-                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                      <span className="text-[11px] text-metu-gray">{formatDate(msg.date)}</span>
-                    </div>
+                    <article key={msg.id} className="border-b border-metu-border pb-4">
+                      <div className="flex justify-between gap-3 text-[11px] text-metu-gray mb-1">
+                        <span className={mine ? 'text-metu-red' : ''}>{mine ? 'sen' : `@${msg.from}`}</span>
+                        <span>{formatDate(msg.date)}</span>
+                      </div>
+                      <p className="nb-justify whitespace-pre-wrap">{msg.content}</p>
+                    </article>
                   );
                 })}
               </div>
@@ -603,7 +608,7 @@ export default function App() {
           );
         }
         return (
-          <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+          <div className="nb-page">
             <h1 className="text-2xl mb-5">mesajlar</h1>
             <div className="divide-y divide-metu-border">
               {conversations.length === 0 && <p className="text-sm text-metu-gray py-8">henüz konuşma yok.</p>}
@@ -622,7 +627,7 @@ export default function App() {
         );
       case 'notifications':
         return (
-          <div className="max-w-3xl mx-auto px-4 py-6 pb-24">
+          <div className="nb-page">
             <h1 className="text-2xl mb-5">bildirimler</h1>
             <div className="divide-y divide-metu-border">
               {notifications.length === 0 && <p className="text-sm text-metu-gray py-8">bildirim yok.</p>}
@@ -643,7 +648,7 @@ export default function App() {
             || selectedTitle?.entries.find((e) => e.id === entryId);
           if (!isNaN(entryId) && found) {
             return (
-              <div className="max-w-3xl px-4 py-6 pb-24">
+              <div className="nb-page">
                 <div className="flex items-center gap-2 mb-6">
                   <button onClick={() => setSearchQuery('')} className="text-metu-gray hover:text-metu-red"><ArrowLeft size={18} /></button>
                   <h1 className="text-2xl">{found.title || selectedTitle?.title} <span className="text-metu-gray font-normal text-lg">#{found.id}</span></h1>
@@ -656,21 +661,21 @@ export default function App() {
 
         if (searchQuery && !searchQuery.startsWith('#') && filteredTitles.length === 0) {
           return (
-            <div className="max-w-3xl mx-auto px-4 py-10 pb-24 text-center">
+            <div className="nb-page">
               <h2 className="text-2xl mb-2">“{searchQuery}”</h2>
               <p className="text-metu-gray mb-8">böyle bir başlık henüz yok. ilk entry'yi sen girmek ister misin?</p>
               {isLoggedIn ? (
-                <div className="max-w-xl mx-auto text-left border-t border-metu-border pt-5">
+                <div className="border-t border-metu-border pt-5">
                   <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">ilk entry'yi gir</h3>
                   <form onSubmit={handleCreateTitle}>
                     <textarea value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
-                    <div className="flex justify-end mt-3">
+                    <div className="mt-3">
                       <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">başlığı oluştur</button>
                     </div>
                   </form>
                 </div>
               ) : (
-                <div className="inline-block text-left">
+                <div>
                   <p className="text-metu-gray mb-3">bu başlığı oluşturmak için giriş yapmalısın.</p>
                   <button onClick={() => setView('login')} className="nb-btn">giriş yap</button>
                 </div>
@@ -681,14 +686,14 @@ export default function App() {
 
         if (!selectedTitle) {
           return (
-            <div className="max-w-3xl px-4 py-12 pb-24 text-metu-gray">
+            <div className="nb-page text-metu-gray">
               henüz başlık yok. arama kutusundan ilk başlığı açabilirsin.
             </div>
           );
         }
 
         return (
-          <div className="max-w-3xl px-4 py-6 pb-24 text-left">
+          <div className="nb-page">
             <div className="flex items-end justify-between mb-8 border-b border-metu-border pb-3">
               <h1 className="text-2xl sm:text-3xl leading-tight">{selectedTitle.title}</h1>
               <div className="flex items-center gap-2 text-metu-gray">
@@ -696,7 +701,7 @@ export default function App() {
                 <button className="hover:text-metu-red"><MoreHorizontal size={16} /></button>
               </div>
             </div>
-            <div className="space-y-6 text-left">
+            <div className="space-y-6">
               {[...selectedTitle.entries].sort((a, b) => a.id - b.id).map((entry, idx) => renderEntry(entry, idx))}
               {selectedTitle.entries.length === 0 && <p className="text-sm text-metu-gray">bu başlıkta henüz entry yok.</p>}
             </div>
