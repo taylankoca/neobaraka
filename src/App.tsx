@@ -52,6 +52,8 @@ export default function App() {
   const [selectedMessageUser, setSelectedMessageUser] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<{ username: string } | null>(null);
   const [newMessage, setNewMessage] = useState('');
+  const [newMsgTo, setNewMsgTo] = useState('');
+  const [newMsgBody, setNewMsgBody] = useState('');
   const [newEntryContent, setNewEntryContent] = useState('');
   const [authError, setAuthError] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
@@ -173,7 +175,7 @@ export default function App() {
   }, [titles, location.pathname]);
 
   useEffect(() => {
-    if (view === 'messages' && isLoggedIn) {
+    if (view === 'messages' && isLoggedIn && !selectedMessageUser) {
       api.getMessages().then((r) => setConversations(r.items || [])).catch(() => setConversations([]));
     }
     if (view === 'notifications' && isLoggedIn) {
@@ -193,7 +195,7 @@ export default function App() {
           });
       }
     }
-  }, [view, selectedUser, isLoggedIn, user?.username]);
+  }, [view, selectedUser, selectedMessageUser, isLoggedIn, user?.username]);
 
   useEffect(() => {
     if (selectedMessageUser && isLoggedIn) {
@@ -436,6 +438,33 @@ export default function App() {
     }
   };
 
+  const startNewConversation = async (e: FormEvent) => {
+    e.preventDefault();
+    const to = decodeText(newMsgTo).trim().replace(/^@+/, '').toLowerCase();
+    if (!to) {
+      showFlash('kime yazacağını yaz');
+      return;
+    }
+    if (to === user?.username) {
+      showFlash('kendine mesaj atamazsın');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api.getUser(to);
+      if (newMsgBody.trim()) {
+        await api.sendMessage(to, newMsgBody.trim());
+      }
+      setNewMsgTo('');
+      setNewMsgBody('');
+      setSelectedMessageUser(to);
+    } catch (err: any) {
+      showFlash(err.message || 'kullanıcı bulunamadı');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const sendModalMessage = async () => {
     if (!messageModal.username || !modalBody.trim()) return;
     try {
@@ -617,6 +646,10 @@ export default function App() {
             }}
             onFlash={showFlash}
             onFavChange={(id, on) => setFavorited((prev) => ({ ...prev, [id]: on }))}
+            onMessage={(username) => {
+              setSelectedMessageUser(username);
+              navigate('/mesajlar');
+            }}
           />
         );
       }
@@ -657,8 +690,33 @@ export default function App() {
         return (
           <div className="nb-page">
             <h1 className="text-2xl mb-5">mesajlar</h1>
+            <form onSubmit={startNewConversation} className="mb-8 pb-6 border-b border-metu-border">
+              <h2 className="text-sm uppercase tracking-wider text-metu-gray mb-3">yeni mesaj</h2>
+              <label className="block text-sm mb-3">
+                <span className="text-metu-gray">kime</span>
+                <input
+                  value={newMsgTo}
+                  onChange={(e) => setNewMsgTo(e.target.value)}
+                  placeholder="@kullanıcıadı"
+                  className="nb-input mt-1"
+                  autoComplete="off"
+                />
+              </label>
+              <label className="block text-sm mb-3">
+                <span className="text-metu-gray">mesaj</span>
+                <textarea
+                  value={newMsgBody}
+                  onChange={(e) => setNewMsgBody(e.target.value)}
+                  placeholder="yazmak istediğin şey…"
+                  className="nb-input mt-1 min-h-[90px] resize-none"
+                />
+              </label>
+              <button type="submit" disabled={loading} className="nb-btn">
+                {newMsgBody.trim() ? 'gönder' : 'yazışmayı aç'}
+              </button>
+            </form>
             <div className="divide-y divide-metu-border">
-              {conversations.length === 0 && <p className="text-sm text-metu-gray py-8">henüz konuşma yok.</p>}
+              {conversations.length === 0 && <p className="text-sm text-metu-gray py-4">henüz konuşma yok. yukarıdan bir yazara mesaj atabilirsin.</p>}
               {conversations.map((conv) => (
                 <button key={conv.username} onClick={() => setSelectedMessageUser(conv.username)} className="py-3 w-full text-left">
                   <div className="flex justify-between items-baseline gap-3">

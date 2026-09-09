@@ -30,6 +30,7 @@ type Props = {
   onUpdated: (user: NbUser) => void;
   onFlash: (msg: string) => void;
   onFavChange?: (id: number, on: boolean) => void;
+  onMessage?: (username: string) => void;
 };
 
 export default function ProfilePage({
@@ -43,6 +44,7 @@ export default function ProfilePage({
   onUpdated,
   onFlash,
   onFavChange,
+  onMessage,
 }: Props) {
   const [tab, setTab] = useState<'info' | 'photos' | 'entries' | 'favs'>('info');
   const [editing, setEditing] = useState(false);
@@ -212,6 +214,15 @@ export default function ProfilePage({
           {profileUser.entryCount ?? 0} entry · {profileUser.followerCount ?? 0} takipçi · {profileUser.photoCount ?? photos.length} fotoğraf
         </p>
         {profileUser.bio && <p className="mt-3 nb-justify text-sm leading-relaxed">{profileUser.bio}</p>}
+        {isLoggedIn && !isOwn && onMessage && (
+          <button
+            type="button"
+            className="mt-4 nb-btn"
+            onClick={() => onMessage(profileUser.username)}
+          >
+            mesaj yaz
+          </button>
+        )}
       </header>
 
       <nav className="flex gap-4 text-sm border-b border-metu-border mb-5 overflow-x-auto">
