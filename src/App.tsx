@@ -117,6 +117,22 @@ export default function App() {
   }, [fontSize]);
 
   useEffect(() => {
+    const site = 'neobaraka';
+    let page = '';
+    if (view === 'login') page = 'giriş';
+    else if (view === 'signup') page = 'kayıt';
+    else if (view === 'forgot-password') page = 'şifre';
+    else if (view === 'messages') page = selectedMessageUser ? `@${decodeText(selectedMessageUser)}` : 'mesajlar';
+    else if (view === 'notifications') page = 'bildirimler';
+    else if (view === 'profile') {
+      const name = profileUser?.username || selectedUser?.username || user?.username;
+      page = name ? `@${decodeText(name)}` : 'profil';
+    } else if (searchQuery.startsWith('#')) page = searchQuery;
+    else if (selectedTitle?.title) page = decodeText(selectedTitle.title);
+    document.title = page ? `${page} - ${site}` : site;
+  }, [view, selectedTitle?.title, profileUser?.username, selectedUser?.username, user?.username, selectedMessageUser, searchQuery]);
+
+  useEffect(() => {
     loadTitles().catch(() => showFlash('başlıklar yüklenemedi'));
     loadPopular().catch(() => undefined);
     if (getStoredUser()) {
