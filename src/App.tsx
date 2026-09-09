@@ -43,6 +43,7 @@ export default function App() {
   const [popular, setPopular] = useState<NbEntry[]>([]);
   const [user, setUser] = useState<NbUser | null>(getStoredUser());
   const [view, setView] = useState<View>('home');
+  const [searchQuery, setSearchQuery] = useState('');
   const [searchFocus, setSearchFocus] = useState(false);
   const [suggestIndex, setSuggestIndex] = useState(0);
   const [remoteSuggest, setRemoteSuggest] = useState<NbTitle[]>([]);

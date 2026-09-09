@@ -122,7 +122,10 @@ export default function ProfilePage({
     e.preventDefault();
     try {
       const payload: Record<string, string | null> = {};
-      Object.entries(form).forEach(([k, v]) => { payload[k] = v.trim() === '' ? null : v.trim(); });
+      Object.entries(form).forEach(([k, v]) => {
+        const text = String(v ?? '').trim();
+        payload[k] = text === '' ? null : text;
+      });
       const updated = await api.updateMe(payload);
       onUpdated(updated);
       setEditing(false);
