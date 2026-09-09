@@ -3,6 +3,20 @@ const USER_KEY = 'nb_user';
 
 export const API_BASE = '/api/v1';
 
+export function decodeText(value: string | null | undefined): string {
+  if (!value) return '';
+  let s = String(value);
+  try {
+    for (let i = 0; i < 2; i++) {
+      if (!/%[0-9A-Fa-f]{2}/.test(s)) break;
+      s = decodeURIComponent(s.replace(/\+/g, ' '));
+    }
+  } catch {
+    /* ignore */
+  }
+  return s.replace(/%20/gi, ' ');
+}
+
 export type NbUser = {
   id: number;
   username: string;

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { api, formatDate, type NbEntry, type NbPhoto, type NbUser } from './api';
+import { api, formatDate, decodeText, type NbEntry, type NbPhoto, type NbUser } from './api';
 
 const REL: Record<string, string> = {
   single: 'bekar',
@@ -206,7 +206,7 @@ export default function ProfilePage({
     <div className="nb-page">
       <header className="border-b border-metu-border pb-4 mb-5">
         <p className="text-[11px] tracking-[0.2em] uppercase text-metu-gray">yazar sayfası</p>
-        <h1 className="text-3xl sm:text-4xl mt-1">@{profileUser.username}</h1>
+        <h1 className="text-3xl sm:text-4xl mt-1">@{decodeText(profileUser.username)}</h1>
         {profileUser.quote && <p className="serif italic text-[1.05rem] mt-2 text-metu-gray">“{profileUser.quote}”</p>}
         <p className="text-sm text-metu-gray mt-2">
           {profileUser.entryCount ?? 0} entry · {profileUser.followerCount ?? 0} takipçi · {profileUser.photoCount ?? photos.length} fotoğraf
@@ -326,7 +326,7 @@ export default function ProfilePage({
           {favs.map((entry) => (
             <article key={entry.id} className="border-b border-metu-border pb-4">
               <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline text-left">
-                {entry.title || 'başlık'}
+                {decodeText(entry.title) || 'başlık'}
               </button>
               <p className="entry-body mt-1">{entry.content}</p>
               <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
@@ -350,7 +350,7 @@ export default function ProfilePage({
           {entries.map((entry, idx) => (
             <article key={entry.id} className="border-b border-metu-border pb-4">
               <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline">
-                {idx + 1}. {entry.title || 'başlık'}
+                {idx + 1}. {decodeText(entry.title) || 'başlık'}
               </button>
               <p className="entry-body mt-1">{entry.content}</p>
               <div className="mt-2 text-[11px] text-metu-gray flex justify-between">

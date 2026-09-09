@@ -6,6 +6,7 @@ import ProfilePage from './ProfilePage';
 import {
   api,
   clearSession,
+  decodeText,
   formatDate,
   getStoredUser,
   setSession,
@@ -42,7 +43,9 @@ export default function App() {
   const [popular, setPopular] = useState<NbEntry[]>([]);
   const [user, setUser] = useState<NbUser | null>(getStoredUser());
   const [view, setView] = useState<View>('home');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocus, setSearchFocus] = useState(false);
+  const [suggestIndex, setSuggestIndex] = useState(0);
+  const [remoteSuggest, setRemoteSuggest] = useState<NbTitle[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'all' | 'popular'>('all');
   const [messageModal, setMessageModal] = useState<{ isOpen: boolean; username: string | null }>({ isOpen: false, username: null });
@@ -131,16 +134,16 @@ export default function App() {
   useEffect(() => {
     const path = location.pathname;
     if (path.startsWith('/baslik/')) {
-      const slug = path.replace('/baslik/', '');
+      const slug = decodeText(path.replace('/baslik/', '').split('/')[0]);
       setView('home');
       setSearchQuery('');
       loadTitleDetail(slug).catch(() => showFlash('başlık bulunamadı'));
     } else if (path.startsWith('/girdi/')) {
-      const id = path.replace('/girdi/', '');
+      const id = path.replace('/girdi/', '').split('/')[0];
       setSearchQuery(`#${id}`);
       setView('home');
     } else if (path.startsWith('/yazar/')) {
-      const username = path.replace('/yazar/', '');
+      const username = decodeText(path.replace('/yazar/', '').split('/')[0]);
       setSelectedUser({ username });
       setView('profile');
     } else if (path === '/mesajlar') {
@@ -201,7 +204,8 @@ export default function App() {
   }, [selectedMessageUser, isLoggedIn]);
 
   const navigateToTitle = (title: NbTitle | NbTitleDetail) => {
-    navigate(`/baslik/${title.slug || title.id}`);
+    const key = title.slug || String(title.id);
+    navigate(`/baslik/${encodeURIComponent(key)}`);
   };
 
   const navigateToEntry = (id: number) => {
@@ -209,7 +213,7 @@ export default function App() {
   };
 
   const navigateToUser = (username: string) => {
-    navigate(`/yazar/${username}`);
+    navigate(`/yazar/${encodeURIComponent(decodeText(username))}`);
   };
 
   const navigateToView = (v: View) => {
@@ -225,18 +229,61 @@ export default function App() {
   };
 
   const filteredTitles = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = decodeText(searchQuery).toLowerCase().trim();
     if (!q || q.startsWith('#') || q.startsWith('@')) return titles;
-    return titles.filter((t) => t.title.toLowerCase().includes(q));
+    return titles.filter((t) => decodeText(t.title).toLowerCase().includes(q));
   }, [searchQuery, titles]);
+
+  const suggestions = useMemo(() => {
+    const q = decodeText(searchQuery).toLowerCase().trim();
+    if (!q || q.startsWith('#') || q.startsWith('@')) return [];
+    const seen = new Set<number>();
+    const out: NbTitle[] = [];
+    const hyphen = q.replace(/\s+/g, '-');
+    for (const t of [...remoteSuggest, ...titles]) {
+      const label = decodeText(t.title).toLowerCase();
+      const slug = (t.slug || '').toLowerCase();
+      if (!label.includes(q) && !slug.includes(hyphen)) continue;
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      out.push({ ...t, title: decodeText(t.title) });
+      if (out.length >= 8) break;
+    }
+    return out;
+  }, [searchQuery, titles, remoteSuggest]);
 
   const currentUser = user || { username: '', fullName: '' };
 
+  useEffect(() => {
+    setSuggestIndex(0);
+    const q = decodeText(searchQuery).trim();
+    if (!q || q.startsWith('#') || q.startsWith('@')) {
+      setRemoteSuggest([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      api.getTitles(q).then((r) => setRemoteSuggest(r.items || [])).catch(() => setRemoteSuggest([]));
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const pickTitle = (title: NbTitle) => {
+    setSearchQuery('');
+    setSearchFocus(false);
+    setRemoteSuggest([]);
+    navigateToTitle(title);
+  };
+
   const submitSearch = () => {
-    const q = searchQuery.trim();
+    const q = decodeText(searchQuery).trim();
     if (q.startsWith('@') && q.length > 1) {
       navigateToUser(q.slice(1).toLowerCase());
       setSearchQuery('');
+      setSearchFocus(false);
+      return;
+    }
+    if (suggestions.length) {
+      pickTitle(suggestions[suggestIndex] || suggestions[0]);
     }
   };
 
@@ -245,7 +292,7 @@ export default function App() {
     if (!newEntryContent.trim() || !searchQuery.trim() || !isLoggedIn) return;
     setLoading(true);
     try {
-      const created = await api.createTitle(searchQuery.toLowerCase().trim());
+      const created = await api.createTitle(decodeText(searchQuery).toLowerCase().trim());
       await api.createEntry(created.id, newEntryContent.trim());
       await loadTitles();
       await loadPopular();
@@ -433,7 +480,7 @@ export default function App() {
         <div className="text-right shrink-0">
           {entry.author && (
             <button onClick={() => handleUserClick(entry.author)} className="text-metu-red hover:underline">
-              @{entry.author}
+              @{decodeText(entry.author)}
             </button>
           )}
           <div className="mt-0.5">
@@ -651,7 +698,7 @@ export default function App() {
               <div className="nb-page">
                 <div className="flex items-center gap-2 mb-6">
                   <button onClick={() => setSearchQuery('')} className="text-metu-gray hover:text-metu-red"><ArrowLeft size={18} /></button>
-                  <h1 className="text-2xl">{found.title || selectedTitle?.title} <span className="text-metu-gray font-normal text-lg">#{found.id}</span></h1>
+              <h1 className="text-2xl">{decodeText(found.title || selectedTitle?.title || '')} <span className="text-metu-gray font-normal text-lg">#{found.id}</span></h1>
                 </div>
                 {renderEntry(found)}
               </div>
@@ -662,7 +709,7 @@ export default function App() {
         if (searchQuery && !searchQuery.startsWith('#') && filteredTitles.length === 0) {
           return (
             <div className="nb-page">
-              <h2 className="text-2xl mb-2">“{searchQuery}”</h2>
+              <h2 className="text-2xl mb-2">“{decodeText(searchQuery)}”</h2>
               <p className="text-metu-gray mb-8">böyle bir başlık henüz yok. ilk entry'yi sen girmek ister misin?</p>
               {isLoggedIn ? (
                 <div className="border-t border-metu-border pt-5">
@@ -695,7 +742,7 @@ export default function App() {
         return (
           <div className="nb-page">
             <div className="flex items-end justify-between mb-8 border-b border-metu-border pb-3">
-              <h1 className="text-2xl sm:text-3xl leading-tight">{selectedTitle.title}</h1>
+              <h1 className="text-2xl sm:text-3xl leading-tight">{decodeText(selectedTitle.title)}</h1>
               <div className="flex items-center gap-2 text-metu-gray">
                 <button className="hover:text-metu-red" title="paylaş"><Share2 size={16} /></button>
                 <button className="hover:text-metu-red"><MoreHorizontal size={16} /></button>
@@ -764,10 +811,43 @@ export default function App() {
             placeholder="başlık, #entry, @yazar"
             className="w-full bg-transparent border-b border-metu-border py-1.5 pl-7 pr-2 text-sm outline-none focus:border-metu-red"
             value={searchQuery}
+            autoComplete="off"
             onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submitSearch()}
+            onFocus={() => setSearchFocus(true)}
+            onBlur={() => window.setTimeout(() => setSearchFocus(false), 180)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' && suggestions.length) {
+                e.preventDefault();
+                setSuggestIndex((i) => Math.min(suggestions.length - 1, i + 1));
+              } else if (e.key === 'ArrowUp' && suggestions.length) {
+                e.preventDefault();
+                setSuggestIndex((i) => Math.max(0, i - 1));
+              } else if (e.key === 'Escape') {
+                setSearchFocus(false);
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                submitSearch();
+              }
+            }}
           />
           <Search className="absolute left-0 top-2 text-metu-gray" size={14} />
+          {searchFocus && suggestions.length > 0 && (
+            <ul className="absolute left-0 right-0 top-full mt-1 z-30 bg-[#fbf8f1] border border-metu-border max-h-72 overflow-y-auto">
+              {suggestions.map((t, i) => (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    className={`w-full text-left px-3 py-2 text-sm flex justify-between gap-3 ${i === suggestIndex ? 'bg-metu-red/10 text-metu-red' : 'hover:bg-metu-red/5'}`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => pickTitle(t)}
+                  >
+                    <span className="truncate">{t.title}</span>
+                    <span className="text-[11px] text-metu-gray shrink-0">{t.entryCount}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="flex items-center gap-2 sm:gap-3 text-sm shrink-0">
           <div className="flex items-baseline gap-1" title="yazı boyutu">
@@ -779,7 +859,7 @@ export default function App() {
             <>
               <button onClick={() => navigateToView('messages')} className={view === 'messages' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>mesajlar</button>
               <button onClick={() => navigateToView('notifications')} className={view === 'notifications' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>bildirim</button>
-              <button onClick={() => navigateToView('profile')} className={view === 'profile' && !selectedUser ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>@{currentUser.username}</button>
+              <button onClick={() => navigateToView('profile')} className={view === 'profile' && !selectedUser ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>@{decodeText(currentUser.username)}</button>
               <button onClick={handleLogout} className="text-metu-gray hover:text-metu-red">çıkış</button>
             </>
           ) : (
@@ -813,7 +893,7 @@ export default function App() {
                     }}
                     className={`w-full text-left px-4 py-2 text-[13px] flex items-baseline justify-between gap-2 ${view === 'home' && selectedTitle?.id === title.id && !searchQuery.startsWith('#') ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
                   >
-                    <span className="truncate">{title.title}</span>
+                    <span className="truncate">{decodeText(title.title)}</span>
                     <span className="text-[11px] text-metu-gray shrink-0">{title.entryCount}</span>
                   </button>
                 ))
@@ -827,7 +907,7 @@ export default function App() {
                     }}
                     className={`w-full text-left px-4 py-2 text-[13px] ${searchQuery === `#${entry.id}` ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
                   >
-                    <span className="truncate block">{entry.title} <span className="text-metu-gray">#{entry.id}</span></span>
+                    <span className="truncate block">{decodeText(entry.title || '')} <span className="text-metu-gray">#{entry.id}</span></span>
                   </button>
                 ))
               )}
