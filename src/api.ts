@@ -193,7 +193,7 @@ export function formatDate(value: string | Date | null | undefined): string {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  });
+  }).replace(/\s+/g, '\u00a0');
 }
 
 function pad2(n: number) {
@@ -225,9 +225,9 @@ export function formatEditRange(
     && start.getMonth() === end.getMonth()
     && start.getDate() === end.getDate();
   const sameMinute = sameDay && start.getHours() === end.getHours() && start.getMinutes() === end.getMinutes();
-  if (sameMinute) return `${formatDay(start)} ${formatClock(start)}`;
-  if (sameDay) return `${formatDay(start)} ${formatClock(start)} ~ ${formatClock(end)}`;
-  return `${formatDay(start)} ${formatClock(start)} ~ ${formatDay(end)} ${formatClock(end)}`;
+  if (sameMinute) return `${formatDay(start)}\u00a0${formatClock(start)}`;
+  if (sameDay) return `${formatDay(start)}\u00a0${formatClock(start)}\u00a0~\u00a0${formatClock(end)}`;
+  return `${formatDay(start)}\u00a0${formatClock(start)}\u00a0~\u00a0${formatDay(end)}\u00a0${formatClock(end)}`;
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

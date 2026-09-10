@@ -432,10 +432,11 @@ export default function ProfilePage({
                 onFlash={onFlash}
               />
               <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
-                <span>
+                <span className="min-w-0">
                   {entry.author ? <button onClick={() => onNavigateUser(entry.author!)} className="text-metu-red">@{entry.author}</button> : null}
-                  {' '}{formatDate(entry.date)}
-                  {editRange ? <span className="block mt-1">{editRange}</span> : null}
+                  {' '}
+                  <span className="whitespace-nowrap">{formatDate(entry.date)}</span>
+                  {editRange ? <span className="block mt-1 whitespace-nowrap">{editRange}</span> : null}
                 </span>
                 <span className="shrink-0">
                   <button onClick={() => onNavigateEntry(entry.id)} className="hover:text-metu-red">#{entry.id}</button>
@@ -510,8 +511,8 @@ export default function ProfilePage({
                   />
                 )}
                 <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
-                  <span>
-                    {formatDate(entry.date)}
+                  <span className="min-w-0">
+                    <span className="whitespace-nowrap">{formatDate(entry.date)}</span>
                     {isOwn && !editingThis && (
                       <button
                         type="button"
@@ -526,7 +527,7 @@ export default function ProfilePage({
                         {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
                       </button>
                     )}
-                    {editRange ? <span className="block mt-1">{editRange}</span> : null}
+                    {editRange ? <span className="block mt-1 whitespace-nowrap">{editRange}</span> : null}
                   </span>
                   <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
                 </div>

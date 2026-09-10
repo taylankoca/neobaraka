@@ -770,7 +770,7 @@ export default function App() {
               </>
             )}
             </div>
-            {editRange && <div className="mt-1.5 text-left">{editRange}</div>}
+            {editRange && <div className="mt-1.5 text-left whitespace-nowrap">{editRange}</div>}
           </div>
           <div className="text-right shrink-0">
             {entry.author && (
@@ -778,7 +778,7 @@ export default function App() {
                 @{decodeText(entry.author)}
               </button>
             )}
-            <div className="mt-0.5">
+            <div className="mt-0.5 whitespace-nowrap">
               <span>{formatDate(entry.date)}</span>
               <button onClick={() => navigateToEntry(entry.id)} className="ml-1.5 hover:text-metu-red">#{entry.id}</button>
             </div>
