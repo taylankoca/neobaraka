@@ -1,15 +1,18 @@
 import { RefObject, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { MathJax } from 'better-react-mathjax';
 import { insertSnippet, insertText } from './markup';
+import Modal from './Modal';
 
 type Props = {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   value: string;
   onChange: (value: string) => void;
   ekCount?: number;
+  pendingCount?: number;
   onOpenEk?: () => void;
 };
+
+type PromptKind = 'bkz' | 'smart' | 'star' | 'url' | 'mention';
 
 const MATH_CHIPS: { label: string; snippet: string; cursor?: number }[] = [
   { label: 'kesir', snippet: '\\frac{}{}', cursor: 6 },
@@ -29,23 +32,29 @@ const MATH_CHIPS: { label: string; snippet: string; cursor?: number }[] = [
   { label: '→', snippet: '\\rightarrow' },
 ];
 
-function applyToTextarea(
+function selectionOf(el: HTMLTextAreaElement | null, value: string) {
+  const start = el?.selectionStart ?? value.length;
+  const end = el?.selectionEnd ?? value.length;
+  return { start, end, selected: value.slice(start, end) };
+}
+
+function applyInsert(
   textareaRef: RefObject<HTMLTextAreaElement | null>,
   value: string,
   onChange: (value: string) => void,
-  before: string,
-  after: string,
+  start: number,
+  end: number,
+  text: string,
+  cursorAt?: number,
 ) {
-  const el = textareaRef.current;
-  const start = el?.selectionStart ?? value.length;
-  const end = el?.selectionEnd ?? value.length;
-  const { next, cursor } = insertSnippet(value, start, end, before, after);
+  const { next, cursor } = insertText(value, start, end, text);
   onChange(next);
   requestAnimationFrame(() => {
     const box = textareaRef.current;
     if (!box) return;
     box.focus();
-    box.setSelectionRange(cursor, cursor);
+    const pos = cursorAt ?? cursor;
+    box.setSelectionRange(pos, pos);
   });
 }
 
@@ -55,35 +64,72 @@ export function insertAtCaret(
   onChange: (value: string) => void,
   text: string,
 ) {
-  const el = textareaRef.current;
-  const start = el?.selectionStart ?? value.length;
-  const end = el?.selectionEnd ?? value.length;
-  const { next, cursor } = insertText(value, start, end, text);
-  onChange(next);
-  requestAnimationFrame(() => {
-    const box = textareaRef.current;
-    if (!box) return;
-    box.focus();
-    box.setSelectionRange(cursor, cursor);
-  });
+  const { start, end } = selectionOf(textareaRef.current, value);
+  applyInsert(textareaRef, value, onChange, start, end, text);
 }
 
-export default function ComposerTools({ textareaRef, value, onChange, ekCount = 0, onOpenEk }: Props) {
+export default function ComposerTools({
+  textareaRef,
+  value,
+  onChange,
+  ekCount = 0,
+  pendingCount = 0,
+  onOpenEk,
+}: Props) {
+  const [prompt, setPrompt] = useState<PromptKind | null>(null);
+  const [range, setRange] = useState({ start: 0, end: 0 });
+  const [fieldA, setFieldA] = useState('');
+  const [fieldB, setFieldB] = useState('');
   const [mathOpen, setMathOpen] = useState(false);
   const [latex, setLatex] = useState('');
   const [display, setDisplay] = useState(true);
 
-  const insertWrap = (before: string, after: string) => {
-    applyToTextarea(textareaRef, value, onChange, before, after);
+  const openPrompt = (kind: PromptKind) => {
+    const { start, end, selected } = selectionOf(textareaRef.current, value);
+    setRange({ start, end });
+    const text = selected.trim();
+    setPrompt(kind);
+    if (kind === 'url') {
+      if (/^https?:\/\//i.test(text)) {
+        setFieldA('');
+        setFieldB(text);
+      } else {
+        setFieldA(text);
+        setFieldB('https://');
+      }
+      return;
+    }
+    if (kind === 'mention') {
+      setFieldA(text.replace(/^@/, '').toLowerCase());
+      setFieldB('');
+      return;
+    }
+    setFieldA(text);
+    setFieldB('');
   };
 
-  const insertEk = () => {
-    const el = textareaRef.current;
-    const start = el?.selectionStart ?? value.length;
-    const end = el?.selectionEnd ?? value.length;
-    const selected = value.slice(start, end).trim();
-    const n = /^\d+$/.test(selected) ? selected : String(Math.max(1, ekCount || 1));
-    insertAtCaret(textareaRef, value, onChange, `(ek: ${n})`);
+  const commitPrompt = () => {
+    const { start, end } = range;
+    const a = fieldA.trim();
+    const b = fieldB.trim();
+    let snippet = '';
+    if (prompt === 'bkz' && a) snippet = `(bkz: ${a})`;
+    else if (prompt === 'smart' && a) snippet = `\`${a}\``;
+    else if (prompt === 'star' && a) snippet = `(*${a})`;
+    else if (prompt === 'mention') {
+      const user = a.toLowerCase().replace(/^@/, '');
+      if (!/^[a-z0-9_]{3,30}$/.test(user)) return;
+      snippet = `@${user}`;
+    } else if (prompt === 'url') {
+      const href = b;
+      if (!/^https?:\/\/\S+$/i.test(href)) return;
+      snippet = a ? `[${a}](${href})` : href;
+    }
+    if (!snippet) return;
+    applyInsert(textareaRef, value, onChange, start, end, snippet);
+    setPrompt(null);
+    setFieldA('');
+    setFieldB('');
   };
 
   const insertChip = (snippet: string, cursorOffset?: number) => {
@@ -103,9 +149,8 @@ export default function ComposerTools({ textareaRef, value, onChange, ekCount = 
     const tex = latex.trim();
     if (!tex) return;
     const wrapped = display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
-    const el = textareaRef.current;
-    const start = el?.selectionStart ?? value.length;
-    const end = el?.selectionEnd ?? value.length;
+    const start = range.start;
+    const end = range.end;
     const pad = display && start > 0 && value[start - 1] !== '\n' ? '\n' : '';
     const { next, cursor } = insertSnippet(value, start, end, pad + wrapped, display ? '\n' : '');
     onChange(next);
@@ -119,146 +164,223 @@ export default function ComposerTools({ textareaRef, value, onChange, ekCount = 
     });
   };
 
+  const ekLabel = pendingCount > 0 ? `ek ${pendingCount}` : 'ek';
+  const promptTitle =
+    prompt === 'bkz' ? 'bakınız'
+      : prompt === 'smart' ? 'akıllı bakınız'
+        : prompt === 'star' ? 'gizli bakınız'
+          : prompt === 'url' ? 'bağlantı'
+            : prompt === 'mention' ? 'yazar' : '';
+
+  const promptReady =
+    prompt === 'url' ? /^https?:\/\/\S+$/i.test(fieldB.trim())
+      : prompt === 'mention' ? /^[a-z0-9_]{3,30}$/i.test(fieldA.trim().replace(/^@/, ''))
+        : fieldA.trim().length > 0;
+
   return (
     <>
-      <div className="nb-tools">
-        <button type="button" title="bakınız: (bkz: başlık)" onClick={() => insertWrap('(bkz: ', ')')}>
-          bkz
+      <div
+        className="nb-tools"
+        role="toolbar"
+        aria-label="entry araçları"
+        onMouseDown={(e) => {
+          if ((e.target as HTMLElement).closest('button')) e.preventDefault();
+        }}
+      >
+        <button type="button" title="başka bir başlığa bakınız" onClick={() => openPrompt('bkz')}>
+          bakınız
         </button>
-        <button type="button" title="akıllı bakınız: `başlık`" onClick={() => insertWrap('`', '`')}>
+        <button type="button" title="yazıda başlık adı görünsün, tıklanınca o başlığa gitsin" onClick={() => openPrompt('smart')}>
           akıllı
         </button>
-        <button type="button" title="yıldızlı bakınız: (*başlık)" onClick={() => insertWrap('(*', ')')}>
-          *bkz
+        <button type="button" title="önce * görünsün, tıklayınca başlık açılsın" onClick={() => openPrompt('star')}>
+          gizli
+        </button>
+        <button type="button" title="görünen yazı ve http(s) adresi" onClick={() => openPrompt('url')}>
+          bağlantı
+        </button>
+        <button type="button" title="yazara gitmek için @kullanıcı" onClick={() => openPrompt('mention')}>
+          yazar
         </button>
         <button
           type="button"
-          title="ekler: dosya veya bağlantı"
-          onClick={() => (onOpenEk ? onOpenEk() : insertEk())}
-        >
-          ek
-        </button>
-        <button
-          type="button"
-          title="bağlantı: [isim](https://…)"
+          title="dosya, görsel veya harici ek"
+          className={pendingCount > 0 ? 'is-on' : undefined}
           onClick={() => {
-            const el = textareaRef.current;
-            const start = el?.selectionStart ?? value.length;
-            const end = el?.selectionEnd ?? value.length;
-            const selected = value.slice(start, end);
-            if (selected) {
-              const wrapped = `[${selected}](https://)`;
-              const next = value.slice(0, start) + wrapped + value.slice(end);
-              onChange(next);
-              requestAnimationFrame(() => {
-                const box = textareaRef.current;
-                if (!box) return;
-                box.focus();
-                const pos = start + wrapped.length - 1;
-                box.setSelectionRange(pos, pos);
-              });
-              return;
-            }
-            const wrapped = '[isim](https://)';
-            const next = value.slice(0, start) + wrapped + value.slice(end);
-            onChange(next);
-            requestAnimationFrame(() => {
-              const box = textareaRef.current;
-              if (!box) return;
-              box.focus();
-              box.setSelectionRange(start + 1, start + 5);
-            });
+            const sel = selectionOf(textareaRef.current, value);
+            setRange({ start: sel.start, end: sel.end });
+            if (onOpenEk) onOpenEk();
+            else applyInsert(textareaRef, value, onChange, sel.start, sel.end, `(ek: ${Math.max(1, ekCount || 1)})`);
           }}
         >
-          url
-        </button>
-        <button type="button" title="yazar: @kullanıcı" onClick={() => insertAtCaret(textareaRef, value, onChange, '@')}>
-          @
+          {ekLabel}
         </button>
         <button
           type="button"
           title="mathjax denklem"
           onClick={() => {
+            const { start, end, selected } = selectionOf(textareaRef.current, value);
+            setRange({ start, end });
             setMathOpen(true);
-            const el = textareaRef.current;
-            const selected = el ? value.slice(el.selectionStart, el.selectionEnd).trim() : '';
-            if (selected) setLatex(selected.replace(/^\\\[|\\\]$/g, '').replace(/^\\\(|\\\)$/g, ''));
+            const text = selected.trim();
+            if (text) setLatex(text.replace(/^\\\[|\\\]$/g, '').replace(/^\\\(|\\\)$/g, ''));
           }}
         >
-          math
+          denklem
         </button>
       </div>
-      {mathOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40" onClick={() => setMathOpen(false)}>
-          <div
-            className="bg-metu-bg border border-metu-border w-full sm:max-w-lg p-5"
-            onClick={(e) => e.stopPropagation()}
+
+      {prompt && (
+        <Modal title={promptTitle} onClose={() => setPrompt(null)}>
+          {prompt === 'bkz' && (
+            <>
+              <p className="nb-modal-lead">Başlık adını yaz. Entry’de bakınız olarak görünür, tıklanınca o başlığa gider.</p>
+              <label className="nb-field">
+                <span>başlık</span>
+                <input
+                  autoFocus
+                  value={fieldA}
+                  onChange={(e) => setFieldA(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitPrompt(); } }}
+                  className="nb-input"
+                  placeholder="ör. ceng 140"
+                />
+              </label>
+            </>
+          )}
+          {prompt === 'smart' && (
+            <>
+              <p className="nb-modal-lead">Başlık adı yazıda olduğu gibi görünür. Tıklanınca o başlığa gider.</p>
+              <label className="nb-field">
+                <span>başlık</span>
+                <input
+                  autoFocus
+                  value={fieldA}
+                  onChange={(e) => setFieldA(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitPrompt(); } }}
+                  className="nb-input"
+                  placeholder="ör. odtü"
+                />
+              </label>
+            </>
+          )}
+          {prompt === 'star' && (
+            <>
+              <p className="nb-modal-lead">Önce yalnızca * görünür. Okuyan tıklayınca başlık açılır.</p>
+              <label className="nb-field">
+                <span>gizlenecek başlık</span>
+                <input
+                  autoFocus
+                  value={fieldA}
+                  onChange={(e) => setFieldA(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitPrompt(); } }}
+                  className="nb-input"
+                  placeholder="ör. spoiler"
+                />
+              </label>
+            </>
+          )}
+          {prompt === 'url' && (
+            <>
+              <p className="nb-modal-lead">Görünen yazıyı ve gideceği adresi ayrı yaz. Adres http veya https ile başlamalı.</p>
+              <label className="nb-field">
+                <span>görünen yazı</span>
+                <input
+                  autoFocus
+                  value={fieldA}
+                  onChange={(e) => setFieldA(e.target.value)}
+                  className="nb-input"
+                  placeholder="örnek yazsın"
+                />
+              </label>
+              <label className="nb-field">
+                <span>adres</span>
+                <input
+                  value={fieldB}
+                  onChange={(e) => setFieldB(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitPrompt(); } }}
+                  className="nb-input"
+                  placeholder="https://www.ornek.com"
+                />
+              </label>
+            </>
+          )}
+          {prompt === 'mention' && (
+            <>
+              <p className="nb-modal-lead">Yazarın kullanıcı adını yaz. Tıklanınca yazarlık sayfasına gider. @ koymana gerek yok.</p>
+              <label className="nb-field">
+                <span>kullanıcı adı</span>
+                <input
+                  autoFocus
+                  value={fieldA}
+                  onChange={(e) => setFieldA(e.target.value.replace(/^@/, '').toLowerCase())}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitPrompt(); } }}
+                  className="nb-input"
+                  placeholder="buura"
+                  maxLength={30}
+                />
+              </label>
+            </>
+          )}
+          <div className="nb-modal-actions">
+            <button type="button" className="nb-ghost" onClick={() => setPrompt(null)}>vazgeç</button>
+            <button type="button" className="nb-btn" disabled={!promptReady} onClick={commitPrompt}>ekle</button>
+          </div>
+        </Modal>
+      )}
+
+      {mathOpen && (
+        <Modal title="denklem" onClose={() => setMathOpen(false)}>
+          <p className="nb-modal-lead">LaTeX yaz, önizle, entry’ye ekle. MathJax ile görünür.</p>
+          <div className="nb-chips">
+            {MATH_CHIPS.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={() => insertChip(chip.snippet, chip.cursor)}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+          <textarea
+            id="nb-math-latex"
+            autoFocus
+            value={latex}
+            onChange={(e) => setLatex(e.target.value)}
+            placeholder="ör. e^{i\pi}+1=0"
+            className="nb-input min-h-[88px] resize-none"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
                 insertMath();
               }
             }}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-lg">denklem</h3>
-              <button type="button" className="text-metu-gray hover:text-metu-red" onClick={() => setMathOpen(false)}>
-                kapat
-              </button>
-            </div>
-            <p className="text-[12px] text-metu-gray mb-3">
-              latex yaz, önizle, entry’ye ekle. mathjax ile görünür.
-            </p>
-            <div className="flex flex-wrap gap-2 mb-3 text-[12px]">
-              {MATH_CHIPS.map((chip) => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  className="border border-metu-border px-2 py-0.5 hover:text-metu-red"
-                  onClick={() => insertChip(chip.snippet, chip.cursor)}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-            <textarea
-              id="nb-math-latex"
-              autoFocus
-              value={latex}
-              onChange={(e) => setLatex(e.target.value)}
-              placeholder="ör. e^{i\pi}+1=0"
-              className="nb-input min-h-[88px] resize-none font-mono"
-            />
-            <div className="flex gap-4 mt-2 text-[12px] text-metu-gray">
-              <label className="flex items-center gap-1.5">
-                <input type="radio" checked={display} onChange={() => setDisplay(true)} />
-                satır ayrı
-              </label>
-              <label className="flex items-center gap-1.5">
-                <input type="radio" checked={!display} onChange={() => setDisplay(false)} />
-                satır içi
-              </label>
-            </div>
-            <div className="mt-3 min-h-[3.5rem] border border-metu-border bg-white px-3 py-2 overflow-x-auto">
-              {latex.trim() ? (
-                <MathJax dynamic inline={!display}>
-                  {display ? `\\[${latex}\\]` : `\\(${latex}\\)`}
-                </MathJax>
-              ) : (
-                <span className="text-[12px] text-metu-gray">önizleme</span>
-              )}
-            </div>
-            <div className="mt-4 flex gap-3">
-              <button type="button" className="flex-1 py-2 text-sm text-metu-gray" onClick={() => setMathOpen(false)}>
-                vazgeç
-              </button>
-              <button type="button" disabled={!latex.trim()} className="nb-btn flex-1" onClick={insertMath}>
-                ekle
-              </button>
-            </div>
+          />
+          <div className="flex gap-4 mt-2 text-[12px] text-metu-gray">
+            <label className="flex items-center gap-1.5">
+              <input type="radio" checked={display} onChange={() => setDisplay(true)} />
+              satır ayrı
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input type="radio" checked={!display} onChange={() => setDisplay(false)} />
+              satır içi
+            </label>
           </div>
-        </div>,
-        document.body,
+          <div className="mt-3 min-h-[3.5rem] border border-metu-border bg-white px-3 py-2 overflow-x-auto">
+            {latex.trim() ? (
+              <MathJax dynamic inline={!display}>
+                {display ? `\\[${latex}\\]` : `\\(${latex}\\)`}
+              </MathJax>
+            ) : (
+              <span className="text-[12px] text-metu-gray">önizleme</span>
+            )}
+          </div>
+          <div className="nb-modal-actions">
+            <button type="button" className="nb-ghost" onClick={() => setMathOpen(false)}>vazgeç</button>
+            <button type="button" disabled={!latex.trim()} className="nb-btn" onClick={insertMath}>ekle</button>
+          </div>
+        </Modal>
       )}
     </>
   );

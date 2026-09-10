@@ -502,12 +502,13 @@ export default function ProfilePage({
                   {idx + 1}. {decodeText(entry.title) || 'başlık'}
                 </button>
                 {editingThis ? (
-                  <div className="mt-1">
+                  <div className="nb-compose mt-1">
                     <ComposerTools
                       textareaRef={editRef}
                       value={editDraft}
                       onChange={setEditDraft}
                       ekCount={(entry.attachments?.length || 0) + editPendingAtts.length}
+                      pendingCount={editPendingAtts.length}
                       onOpenEk={() => editEkRef.current?.()}
                     />
                     <textarea
@@ -525,7 +526,7 @@ export default function ProfilePage({
                       onFlash={onFlash}
                       openRef={editEkRef}
                     />
-                    <div className="mt-2 flex gap-3 text-[12px]">
+                    <div className="nb-compose-actions text-[12px]">
                       <button
                         type="button"
                         disabled={savingEntry || !editDraft.trim()}

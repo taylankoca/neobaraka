@@ -1,6 +1,6 @@
 import { MutableRefObject, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { api, type NbAttachment } from './api';
+import Modal from './Modal';
 
 export const MAX_ATTACHMENTS = 8;
 export const ATTACH_MAX_BYTES = 2.4 * 1024 * 1024;
@@ -128,6 +128,7 @@ export default function AttachmentComposer({
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'file' | 'link'>('file');
   const [linkUrl, setLinkUrl] = useState('');
   const [caption, setCaption] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -136,7 +137,10 @@ export default function AttachmentComposer({
 
   useEffect(() => {
     if (!openRef) return;
-    openRef.current = () => setOpen(true);
+    openRef.current = () => {
+      setTab('file');
+      setOpen(true);
+    };
     return () => {
       openRef.current = null;
     };
@@ -152,8 +156,10 @@ export default function AttachmentComposer({
       const next: PendingAttachment = mime.startsWith('image/')
         ? { localId: newId(), kind: 'image', dataUrl, caption: caption.trim(), name: file.name }
         : { localId: newId(), kind: 'file', dataUrl, caption: caption.trim(), name: file.name, mime };
-      onChange([...items, next]);
+      const nextItems = [...items, next];
+      onChange(nextItems);
       setCaption('');
+      onInsertRef?.(existingCount + nextItems.length);
     } catch (err: any) {
       onFlash?.(err.message || 'yüklenemedi');
     }
@@ -169,154 +175,150 @@ export default function AttachmentComposer({
       onFlash?.('geçerli bir http(s) bağlantısı gir');
       return;
     }
-    onChange([...items, { localId: newId(), kind: 'link', url, caption: caption.trim() }]);
+    const nextItems = [...items, { localId: newId(), kind: 'link' as const, url, caption: caption.trim() }];
+    onChange(nextItems);
     setLinkUrl('');
     setCaption('');
+    onInsertRef?.(existingCount + nextItems.length);
   };
 
-  const preview = (
-    <ul className="flex flex-wrap gap-2">
-      {items.map((item, i) => {
-        const n = existingCount + i + 1;
-        return (
-          <li key={item.localId} className="nb-att-chip">
-            {item.kind === 'image' ? (
-              <img src={item.dataUrl} alt="" className="nb-att-thumb" />
-            ) : (
-              <span className="nb-att-linkbox">
-                {item.kind === 'link' ? hostLabel(item.url) : fileLabel(item.name, item.mime)}
-              </span>
-            )}
-            <span className="nb-att-n">{n}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
+  if (!open) return null;
 
   return (
-    <>
-      {items.length > 0 && (
-        <button type="button" className="nb-att-compose text-left w-full" onClick={() => setOpen(true)}>
-          {preview}
+    <Modal title={`ekler  ${total}/${MAX_ATTACHMENTS}`} onClose={() => setOpen(false)}>
+      <p className="nb-modal-lead">
+        Dosya, görsel veya harici bağlantı ekle. Entry’de <code>(ek: 1)</code> olarak görünür.
+      </p>
+      <div className="nb-tabs">
+        <button type="button" className={tab === 'file' ? 'is-on' : ''} onClick={() => setTab('file')}>
+          dosya
         </button>
-      )}
-      {open && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40" onClick={() => setOpen(false)}>
-          <div
-            className="bg-metu-bg border border-metu-border w-full sm:max-w-lg max-h-[92vh] overflow-y-auto p-5"
-            onClick={(e) => e.stopPropagation()}
+        <button type="button" className={tab === 'link' ? 'is-on' : ''} onClick={() => setTab('link')}>
+          bağlantı
+        </button>
+      </div>
+
+      {tab === 'file' ? (
+        <div
+          className={`nb-drop ${dragging ? 'is-on' : ''}`}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) void addFile(file);
+          }}
+        >
+          <p className="mb-2">dosyayı buraya bırak veya</p>
+          <button
+            type="button"
+            disabled={full}
+            className="nb-link disabled:opacity-40"
+            onClick={() => fileRef.current?.click()}
           >
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-lg">ekler {total}/{MAX_ATTACHMENTS}</h3>
-              <button type="button" className="text-metu-gray hover:text-metu-red" onClick={() => setOpen(false)}>
-                kapat
-              </button>
-            </div>
-            <p className="text-[12px] text-metu-gray mb-4">
-              dosya yükle veya bağlantı ekle. yazıda <code>(ek: 1)</code> ile alta bağlanır.
-            </p>
-
-            <div
-              className={`border border-dashed px-4 py-6 text-center text-sm mb-4 ${dragging ? 'border-metu-red bg-white' : 'border-metu-border'}`}
-              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragging(false);
-                const file = e.dataTransfer.files?.[0];
-                if (file) void addFile(file);
+            bilgisayardan seç
+          </button>
+          <p className="text-[11px] text-metu-gray mt-2">JPEG, PNG, WebP, GIF, PDF, TXT, ZIP, Word, Excel · 2.5MB</p>
+          <label className="nb-field mt-3">
+            <span>not (isteğe bağlı)</span>
+            <input
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              className="nb-input"
+              maxLength={255}
+              placeholder="kısa açıklama"
+            />
+          </label>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={ATTACH_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void addFile(file);
+              e.target.value = '';
+            }}
+          />
+        </div>
+      ) : (
+        <div>
+          <label className="nb-field">
+            <span>adres</span>
+            <input
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addLink();
+                }
               }}
-            >
-              <p className="mb-2">dosyayı buraya bırak veya</p>
-              <button
-                type="button"
-                disabled={full}
-                className="text-metu-red hover:underline disabled:opacity-40"
-                onClick={() => fileRef.current?.click()}
-              >
-                bilgisayardan seç
-              </button>
-              <p className="text-[11px] text-metu-gray mt-2">JPEG, PNG, WebP, GIF, PDF, TXT, ZIP, Word, Excel · 2.5MB</p>
-              <input
-                ref={fileRef}
-                type="file"
-                accept={ATTACH_ACCEPT}
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void addFile(file);
-                  e.target.value = '';
-                }}
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2 mb-4">
-              <input
-                value={linkUrl}
-                onChange={(e) => setLinkUrl(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addLink();
-                  }
-                }}
-                placeholder="https:// bağlantı"
-                className="nb-input flex-1 min-w-[12rem] py-1.5 text-[12px]"
-              />
-              <input
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                placeholder="not (isteğe bağlı)"
-                className="nb-input w-36 py-1.5 text-[12px]"
-                maxLength={255}
-              />
-              <button type="button" disabled={full || !linkUrl.trim()} onClick={addLink} className="text-[12px] text-metu-red hover:underline disabled:opacity-40">
-                bağla
-              </button>
-            </div>
-
-            {items.length > 0 && (
-              <ul className="flex flex-wrap gap-2 mb-4">
-                {items.map((item, i) => {
-                  const n = existingCount + i + 1;
-                  return (
-                    <li key={item.localId} className="nb-att-chip">
-                      {item.kind === 'image' ? (
-                        <img src={item.dataUrl} alt="" className="nb-att-thumb" />
-                      ) : (
-                        <span className="nb-att-linkbox">
-                          {item.kind === 'link' ? hostLabel(item.url) : fileLabel(item.name, item.mime)}
-                        </span>
-                      )}
-                      <span className="nb-att-n">{n}</span>
-                      <div className="flex gap-2 mt-1 text-[11px]">
-                        {onInsertRef && (
-                          <button type="button" className="hover:text-metu-red" onClick={() => onInsertRef(n)}>
-                            metne
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="hover:text-metu-red"
-                          onClick={() => onChange(items.filter((x) => x.localId !== item.localId))}
-                        >
-                          çıkar
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-
-            <button type="button" className="nb-btn w-full" onClick={() => setOpen(false)}>
-              tamam
-            </button>
-          </div>
-        </div>,
-        document.body,
+              placeholder="https://…"
+              className="nb-input"
+            />
+          </label>
+          <label className="nb-field">
+            <span>not (isteğe bağlı)</span>
+            <input
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder="kısa açıklama"
+              className="nb-input"
+              maxLength={255}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={full || !linkUrl.trim()}
+            className="nb-btn w-full mt-1"
+            onClick={addLink}
+          >
+            ekle
+          </button>
+        </div>
       )}
-    </>
+
+      {items.length > 0 && (
+        <ul className="nb-att-pending">
+          {items.map((item, i) => {
+            const n = existingCount + i + 1;
+            return (
+              <li key={item.localId} className="nb-att-chip">
+                {item.kind === 'image' ? (
+                  <img src={item.dataUrl} alt="" className="nb-att-thumb" />
+                ) : (
+                  <span className="nb-att-linkbox">
+                    {item.kind === 'link' ? hostLabel(item.url) : fileLabel(item.name, item.mime)}
+                  </span>
+                )}
+                <span className="nb-att-n">ek {n}</span>
+                <div className="flex gap-2 mt-1 text-[11px]">
+                  {onInsertRef && (
+                    <button type="button" className="hover:text-metu-red" onClick={() => onInsertRef(n)}>
+                      metne koy
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="hover:text-metu-red"
+                    onClick={() => onChange(items.filter((x) => x.localId !== item.localId))}
+                  >
+                    çıkar
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="nb-modal-actions">
+        <button type="button" className="nb-btn w-full" onClick={() => setOpen(false)}>
+          tamam
+        </button>
+      </div>
+    </Modal>
   );
 }

@@ -51,6 +51,7 @@ export default function App() {
   const [selectedTitle, setSelectedTitle] = useState<NbTitleDetail | null>(null);
   const [popular, setPopular] = useState<NbEntry[]>([]);
   const [badi, setBadi] = useState<NbEntry[]>([]);
+  const [soloEntry, setSoloEntry] = useState<NbEntry | null>(null);
   const [user, setUser] = useState<NbUser | null>(getStoredUser());
   const [view, setView] = useState<View>('home');
   const [searchQuery, setSearchQuery] = useState('');
@@ -168,7 +169,9 @@ export default function App() {
     if (path.startsWith('/girdi/')) {
       const id = path.replace('/girdi/', '').split('/')[0];
       const found = popular.find((e) => String(e.id) === id)
-        || selectedTitle?.entries.find((e) => String(e.id) === id);
+        || badi.find((e) => String(e.id) === id)
+        || selectedTitle?.entries.find((e) => String(e.id) === id)
+        || (soloEntry && String(soloEntry.id) === id ? soloEntry : null);
       applySeo({
         title: found ? decodeText(found.title || selectedTitle?.title || `#${id}`) : `#${id}`,
         description: found ? stripEntryText(found.content) : DEFAULT_DESCRIPTION,
@@ -202,7 +205,7 @@ export default function App() {
       description: DEFAULT_DESCRIPTION,
       path,
     });
-  }, [view, location.pathname, selectedTitle, profileUser, selectedUser?.username, user?.username, selectedMessageUser, searchQuery, popular]);
+  }, [view, location.pathname, selectedTitle, profileUser, selectedUser?.username, user?.username, selectedMessageUser, searchQuery, popular, badi, soloEntry]);
 
   useEffect(() => {
     loadTitles().catch(() => showFlash('başlıklar yüklenemedi'));
@@ -256,6 +259,37 @@ export default function App() {
       }
     }
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!searchQuery.startsWith('#')) {
+      setSoloEntry(null);
+      return;
+    }
+    const entryId = parseInt(searchQuery.slice(1), 10);
+    if (!Number.isFinite(entryId)) {
+      setSoloEntry(null);
+      return;
+    }
+    const existing = popular.find((e) => e.id === entryId)
+      || badi.find((e) => e.id === entryId)
+      || selectedTitle?.entries.find((e) => e.id === entryId)
+      || null;
+    if (existing) {
+      setSoloEntry(existing);
+      return;
+    }
+    let cancelled = false;
+    api.getEntry(entryId)
+      .then((entry) => {
+        if (!cancelled) setSoloEntry(entry);
+      })
+      .catch(() => {
+        if (!cancelled) setSoloEntry(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [searchQuery]);
 
   useEffect(() => {
     if (location.pathname === '/' && titles.length && !selectedTitle) {
@@ -504,6 +538,8 @@ export default function App() {
         : prev
     );
     setPopular((prev) => prev.map((en) => (en.id === updated.id ? { ...en, ...updated } : en)));
+    setBadi((prev) => prev.map((en) => (en.id === updated.id ? { ...en, ...updated } : en)));
+    setSoloEntry((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
     setProfileEntries((prev) => prev.map((en) => (en.id === updated.id ? { ...en, ...updated } : en)));
   };
 
@@ -513,6 +549,8 @@ export default function App() {
       prev ? { ...prev, entries: prev.entries.map(patch) } : prev,
     );
     setPopular((prev) => prev.map(patch));
+    setBadi((prev) => prev.map(patch));
+    setSoloEntry((prev) => (prev ? patch(prev) : prev));
     setProfileEntries((prev) => prev.map(patch));
   };
 
@@ -751,20 +789,21 @@ export default function App() {
         className="group border-b border-metu-border pb-5 last:border-0"
       >
         {editing ? (
-          <div className="mb-3">
+          <div className="nb-compose mb-3">
             {typeof idx === 'number' && <span className="mr-2 text-metu-gray text-[15px]">{idx + 1}.</span>}
             <ComposerTools
               textareaRef={editRef}
               value={editDraft}
               onChange={setEditDraft}
               ekCount={(entry.attachments?.length || 0) + editPendingAtts.length}
+              pendingCount={editPendingAtts.length}
               onOpenEk={() => editEkRef.current?.()}
             />
             <textarea
               ref={editRef}
               value={editDraft}
               onChange={(e) => setEditDraft(e.target.value)}
-              className="nb-input min-h-[120px] resize-none mt-1"
+              className="nb-input min-h-[120px] resize-none"
               maxLength={10000}
             />
             <AttachmentComposer
@@ -775,7 +814,7 @@ export default function App() {
               onFlash={showFlash}
               openRef={editEkRef}
             />
-            <div className="mt-2 flex gap-3 text-[12px]">
+            <div className="nb-compose-actions text-[12px]">
               <button
                 type="button"
                 disabled={savingEntry || !editDraft.trim()}
@@ -1093,7 +1132,9 @@ export default function App() {
         if (searchQuery.startsWith('#')) {
           const entryId = parseInt(searchQuery.slice(1), 10);
           const found = popular.find((e) => e.id === entryId)
-            || selectedTitle?.entries.find((e) => e.id === entryId);
+            || badi.find((e) => e.id === entryId)
+            || selectedTitle?.entries.find((e) => e.id === entryId)
+            || (soloEntry?.id === entryId ? soloEntry : null);
           if (!isNaN(entryId) && found) {
             return (
               <div className="nb-page">
@@ -1118,11 +1159,13 @@ export default function App() {
                 <div className="border-t border-metu-border pt-5">
                   <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">ilk entry'yi gir</h3>
                   <form onSubmit={handleCreateTitle}>
+                    <div className="nb-compose">
                     <ComposerTools
                       textareaRef={composeRef}
                       value={newEntryContent}
                       onChange={setNewEntryContent}
                       ekCount={pendingAtts.length}
+                      pendingCount={pendingAtts.length}
                       onOpenEk={() => composeEkRef.current?.()}
                     />
                     <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
@@ -1133,8 +1176,9 @@ export default function App() {
                       onFlash={showFlash}
                       openRef={composeEkRef}
                     />
-                    <div className="mt-3">
+                    <div className="nb-compose-actions">
                       <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">başlığı oluştur</button>
+                    </div>
                     </div>
                   </form>
                 </div>
@@ -1191,11 +1235,13 @@ export default function App() {
               <div className="mt-10 pt-6 border-t border-metu-border">
                 <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">entry gir</h3>
                 <form onSubmit={handleAddEntry}>
+                  <div className="nb-compose">
                   <ComposerTools
                     textareaRef={composeRef}
                     value={newEntryContent}
                     onChange={setNewEntryContent}
                     ekCount={pendingAtts.length}
+                    pendingCount={pendingAtts.length}
                     onOpenEk={() => composeEkRef.current?.()}
                   />
                   <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
@@ -1206,8 +1252,9 @@ export default function App() {
                     onFlash={showFlash}
                     openRef={composeEkRef}
                   />
-                  <div className="flex items-center justify-start mt-3">
+                  <div className="nb-compose-actions">
                     <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">yolla</button>
+                  </div>
                   </div>
                 </form>
               </div>
@@ -1381,15 +1428,15 @@ export default function App() {
                   <button
                     key={entry.id}
                     onClick={() => {
-                      if (entry.titleId) navigate(`/baslik/${entry.titleId}`);
-                      else navigateToEntry(entry.id);
+                      navigateToEntry(entry.id);
                       if (window.innerWidth < 1024) setIsSidebarOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2 text-[13px] ${view === 'home' && selectedTitle?.id === entry.titleId ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
+                    className={`w-full text-left px-4 py-2 text-[13px] ${searchQuery === `#${entry.id}` ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
                   >
                     <span className="truncate block">{decodeText(entry.title || '')}</span>
                     <span className="text-[11px] text-metu-gray">
                       {entry.author ? `@${decodeText(entry.author)}` : ''}
+                      {' · '}#{entry.id}
                     </span>
                   </button>
                 ))

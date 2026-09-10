@@ -124,11 +124,11 @@ export default function EntryAttachments({
       )}
       {active && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-6"
+          className="nb-modal-backdrop"
           onClick={() => setActive(null)}
         >
           <div
-            className="bg-metu-bg w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto border border-metu-border"
+            className="nb-modal nb-modal-wide"
             onClick={(e) => e.stopPropagation()}
           >
             {active.kind === 'image' ? (
@@ -145,7 +145,7 @@ export default function EntryAttachments({
                 </a>
               </div>
             )}
-            <div className="p-4">
+            <div className="px-0">
               <div className="flex justify-between gap-3">
                 <p className="serif">
                   ek {active.n}

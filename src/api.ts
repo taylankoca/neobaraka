@@ -277,6 +277,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ content }),
     }),
+  getEntry: (entryId: number) => request<NbEntry>(`/entries/${entryId}`),
   updateEntry: (entryId: number, content: string) =>
     request<NbEntry>(`/entries/${entryId}`, {
       method: 'PATCH',
