@@ -74,6 +74,31 @@ export type NbTitle = {
   entryCount: number;
 };
 
+export type NbAttachmentComment = {
+  id: number;
+  content: string;
+  author: string | null;
+  date: string;
+};
+
+export type NbAttachmentViewer = {
+  username: string | null;
+  date: string;
+};
+
+export type NbAttachment = {
+  id: number;
+  n: number;
+  kind: 'image' | 'link';
+  url: string;
+  caption?: string | null;
+  date: string;
+  commentCount: number;
+  viewCount: number;
+  comments?: NbAttachmentComment[];
+  viewers?: NbAttachmentViewer[];
+};
+
 export type NbEntry = {
   id: number;
   content: string;
@@ -88,6 +113,7 @@ export type NbEntry = {
   revisionCount?: number;
   title?: string | null;
   titleId?: number | null;
+  attachments?: NbAttachment[];
 };
 
 export type NbRevision = {
@@ -254,6 +280,21 @@ export const api = {
     }),
   getRevisions: (entryId: number) =>
     request<{ items: NbRevision[] }>(`/entries/${entryId}/revisions`),
+  addAttachment: (
+    entryId: number,
+    payload: { kind: 'image'; image: string; caption?: string } | { kind: 'link'; url: string; caption?: string },
+  ) =>
+    request<NbAttachment>(`/entries/${entryId}/attachments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getAttachment: (id: number) => request<NbAttachment>(`/attachments/${id}`),
+  commentAttachment: (id: number, content: string) =>
+    request<NbAttachmentComment>(`/attachments/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    }),
+  deleteAttachment: (id: number) => request<void>(`/attachments/${id}`, { method: 'DELETE' }),
   getPopular: (limit = 25) =>
     request<{ items: NbEntry[] }>(`/entries/popular?limit=${limit}`),
   vote: (entryId: number, direction: 'up' | 'down') =>

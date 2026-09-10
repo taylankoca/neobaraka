@@ -1,12 +1,13 @@
 import { RefObject, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MathJax } from 'better-react-mathjax';
-import { insertSnippet } from './markup';
+import { insertSnippet, insertText } from './markup';
 
 type Props = {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   value: string;
   onChange: (value: string) => void;
+  ekCount?: number;
 };
 
 const MATH_CHIPS: { label: string; snippet: string; cursor?: number }[] = [
@@ -47,13 +48,41 @@ function applyToTextarea(
   });
 }
 
-export default function ComposerTools({ textareaRef, value, onChange }: Props) {
+export function insertAtCaret(
+  textareaRef: RefObject<HTMLTextAreaElement | null>,
+  value: string,
+  onChange: (value: string) => void,
+  text: string,
+) {
+  const el = textareaRef.current;
+  const start = el?.selectionStart ?? value.length;
+  const end = el?.selectionEnd ?? value.length;
+  const { next, cursor } = insertText(value, start, end, text);
+  onChange(next);
+  requestAnimationFrame(() => {
+    const box = textareaRef.current;
+    if (!box) return;
+    box.focus();
+    box.setSelectionRange(cursor, cursor);
+  });
+}
+
+export default function ComposerTools({ textareaRef, value, onChange, ekCount = 0 }: Props) {
   const [mathOpen, setMathOpen] = useState(false);
   const [latex, setLatex] = useState('');
   const [display, setDisplay] = useState(true);
 
   const insertWrap = (before: string, after: string) => {
     applyToTextarea(textareaRef, value, onChange, before, after);
+  };
+
+  const insertEk = () => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    const selected = value.slice(start, end).trim();
+    const n = /^\d+$/.test(selected) ? selected : String(Math.max(1, ekCount || 1));
+    insertAtCaret(textareaRef, value, onChange, `(ek: ${n})`);
   };
 
   const insertChip = (snippet: string, cursorOffset?: number) => {
@@ -100,6 +129,9 @@ export default function ComposerTools({ textareaRef, value, onChange }: Props) {
         </button>
         <button type="button" title="yıldızlı bakınız: (*başlık)" onClick={() => insertWrap('(*', ')')}>
           *bkz
+        </button>
+        <button type="button" title="ek: (ek: 1) — yazıdan alta bağlar" onClick={insertEk}>
+          ek
         </button>
         <button
           type="button"

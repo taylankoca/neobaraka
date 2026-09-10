@@ -1,8 +1,10 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { api, formatDate, formatEditRange, decodeText, type NbEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
+import { api, formatDate, formatEditRange, decodeText, type NbAttachment, type NbEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
-import ComposerTools from './ComposerTools';
+import ComposerTools, { insertAtCaret } from './ComposerTools';
+import AttachmentComposer, { uploadPending, type PendingAttachment } from './AttachmentComposer';
+import EntryAttachments from './EntryAttachments';
 
 const REL: Record<string, string> = {
   single: 'bekar',
@@ -61,6 +63,8 @@ export default function ProfilePage({
   const [historyEntryId, setHistoryEntryId] = useState<number | null>(null);
   const [revisions, setRevisions] = useState<NbRevision[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [editPendingAtts, setEditPendingAtts] = useState<PendingAttachment[]>([]);
+  const [attOpen, setAttOpen] = useState<{ entryId: number; n: number; token: number } | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<NbPhoto[]>([]);
   const [favs, setFavs] = useState<NbEntry[]>([]);
@@ -79,6 +83,8 @@ export default function ProfilePage({
     setEditing(false);
     setEditingEntryId(null);
     setHistoryEntryId(null);
+    setEditPendingAtts([]);
+    setAttOpen(null);
     setTab('info');
   }, [username]);
 
@@ -114,14 +120,27 @@ export default function ProfilePage({
     });
   }, [profileUser]);
 
+  const patchAttachments = (entry: NbEntry, attachments: NbAttachment[]) => {
+    const next = { ...entry, attachments };
+    onEntryUpdated?.(next);
+    setFavs((prev) => prev.map((e) => (e.id === entry.id ? next : e)));
+  };
+
   const saveOwnEntry = async (entryId: number) => {
     const content = editDraft.trim();
     if (!content || content.length > 10000) return;
     setSavingEntry(true);
     try {
-      const updated = await api.updateEntry(entryId, content);
+      let updated = await api.updateEntry(entryId, content);
+      if (editPendingAtts.length) {
+        const added = await uploadPending(entryId, editPendingAtts);
+        const attachments = [...(updated.attachments || []), ...added].map((a, i) => ({ ...a, n: i + 1 }));
+        updated = { ...updated, attachments };
+      }
       onEntryUpdated?.(updated);
+      setFavs((prev) => prev.map((e) => (e.id === entryId ? updated : e)));
       setEditingEntryId(null);
+      setEditPendingAtts([]);
       onFlash('entry güncellendi');
     } catch (err: any) {
       onFlash(err.message || 'entry güncellenemedi');
@@ -398,7 +417,20 @@ export default function ProfilePage({
               <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline text-left">
                 {decodeText(entry.title) || 'başlık'}
               </button>
-              <EntryBody content={entry.content} onOpenTitle={openTitle} />
+              <EntryBody
+                content={entry.content}
+                onOpenTitle={openTitle}
+                onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
+              />
+              <EntryAttachments
+                entry={entry}
+                isOwn={isOwn}
+                isLoggedIn={isLoggedIn}
+                openRequest={attOpen?.entryId === entry.id ? attOpen : null}
+                onAttachmentsChange={(attachments) => patchAttachments(entry, attachments)}
+                onNavigateUser={onNavigateUser}
+                onFlash={onFlash}
+              />
               <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
                 <span>
                   {entry.author ? <button onClick={() => onNavigateUser(entry.author!)} className="text-metu-red">@{entry.author}</button> : null}
@@ -432,13 +464,25 @@ export default function ProfilePage({
                 </button>
                 {editingThis ? (
                   <div className="mt-1">
-                    <ComposerTools textareaRef={editRef} value={editDraft} onChange={setEditDraft} />
+                    <ComposerTools
+                      textareaRef={editRef}
+                      value={editDraft}
+                      onChange={setEditDraft}
+                      ekCount={(entry.attachments?.length || 0) + editPendingAtts.length}
+                    />
                     <textarea
                       ref={editRef}
                       value={editDraft}
                       onChange={(e) => setEditDraft(e.target.value)}
                       className="nb-input min-h-[120px] resize-none"
                       maxLength={10000}
+                    />
+                    <AttachmentComposer
+                      items={editPendingAtts}
+                      onChange={setEditPendingAtts}
+                      existingCount={entry.attachments?.length || 0}
+                      onInsertRef={(n) => insertAtCaret(editRef, editDraft, setEditDraft, `(ek: ${n})`)}
+                      onFlash={onFlash}
                     />
                     <div className="mt-2 flex gap-3 text-[12px]">
                       <button
@@ -449,13 +493,21 @@ export default function ProfilePage({
                       >
                         {savingEntry ? 'kaydediliyor…' : 'kaydet'}
                       </button>
-                      <button type="button" onClick={() => setEditingEntryId(null)} className="text-metu-gray hover:text-metu-red">
+                      <button
+                        type="button"
+                        onClick={() => { setEditingEntryId(null); setEditPendingAtts([]); }}
+                        className="text-metu-gray hover:text-metu-red"
+                      >
                         vazgeç
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <EntryBody content={entry.content} onOpenTitle={openTitle} />
+                  <EntryBody
+                    content={entry.content}
+                    onOpenTitle={openTitle}
+                    onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
+                  />
                 )}
                 <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
                   <span>
@@ -463,7 +515,7 @@ export default function ProfilePage({
                     {isOwn && !editingThis && (
                       <button
                         type="button"
-                        onClick={() => { setEditingEntryId(entry.id); setEditDraft(entry.content); setHistoryEntryId(null); }}
+                        onClick={() => { setEditingEntryId(entry.id); setEditDraft(entry.content); setHistoryEntryId(null); setEditPendingAtts([]); }}
                         className="ml-3 hover:text-metu-red"
                       >
                         düzenle
@@ -478,6 +530,15 @@ export default function ProfilePage({
                   </span>
                   <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
                 </div>
+                <EntryAttachments
+                  entry={entry}
+                  isOwn={isOwn}
+                  isLoggedIn={isLoggedIn}
+                  openRequest={attOpen?.entryId === entry.id ? attOpen : null}
+                  onAttachmentsChange={(attachments) => patchAttachments(entry, attachments)}
+                  onNavigateUser={onNavigateUser}
+                  onFlash={onFlash}
+                />
                 {isOwn && historyEntryId === entry.id && (
                   <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} />
                 )}

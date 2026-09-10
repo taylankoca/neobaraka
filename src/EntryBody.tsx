@@ -26,11 +26,13 @@ function StarBkz({ title, onOpen }: { title: string; onOpen: (title: string) => 
 export default function EntryBody({
   content,
   onOpenTitle,
+  onOpenAttachment,
   className = '',
   prefix,
 }: {
   content: string;
   onOpenTitle: (title: string) => void;
+  onOpenAttachment?: (n: number) => void;
   className?: string;
   prefix?: string;
 }) {
@@ -40,6 +42,19 @@ export default function EntryBody({
       {prefix ? <span className="mr-2 text-metu-gray">{prefix}</span> : null}
       {tokens.map((token, i) => {
         if (token.kind === 'text') return <span key={i}>{token.value}</span>;
+        if (token.kind === 'ek') {
+          return (
+            <button
+              key={i}
+              type="button"
+              className="nb-link"
+              title={`ek ${token.n}`}
+              onClick={() => onOpenAttachment?.(token.n)}
+            >
+              (ek: {token.n})
+            </button>
+          );
+        }
         if (token.kind === 'bkz') {
           return (
             <span key={i}>

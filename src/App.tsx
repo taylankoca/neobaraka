@@ -5,7 +5,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
-import ComposerTools from './ComposerTools';
+import ComposerTools, { insertAtCaret } from './ComposerTools';
+import AttachmentComposer, { uploadPending, type PendingAttachment } from './AttachmentComposer';
+import EntryAttachments from './EntryAttachments';
 import {
   api,
   clearSession,
@@ -14,6 +16,7 @@ import {
   formatEditRange,
   getStoredUser,
   setSession,
+  type NbAttachment,
   type NbConversation,
   type NbEntry,
   type NbMessage,
@@ -85,6 +88,9 @@ export default function App() {
   const [historyEntryId, setHistoryEntryId] = useState<number | null>(null);
   const [revisions, setRevisions] = useState<NbRevision[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [pendingAtts, setPendingAtts] = useState<PendingAttachment[]>([]);
+  const [editPendingAtts, setEditPendingAtts] = useState<PendingAttachment[]>([]);
+  const [attOpen, setAttOpen] = useState<{ entryId: number; n: number; token: number } | null>(null);
 
   const isLoggedIn = !!user;
 
@@ -382,10 +388,18 @@ export default function App() {
     setLoading(true);
     try {
       const created = await api.createTitle(decodeText(searchQuery).toLowerCase().trim());
-      await api.createEntry(created.id, newEntryContent.trim());
+      const entry = await api.createEntry(created.id, newEntryContent.trim());
+      if (pendingAtts.length) {
+        try {
+          await uploadPending(entry.id, pendingAtts);
+        } catch (err: any) {
+          showFlash(err.message || 'ekler yüklenemedi');
+        }
+      }
       await loadTitles();
       await loadPopular();
       setNewEntryContent('');
+      setPendingAtts([]);
       setSearchQuery('');
       navigateToTitle(created);
     } catch (err: any) {
@@ -400,10 +414,18 @@ export default function App() {
     if (!newEntryContent.trim() || !selectedTitle || !isLoggedIn) return;
     setLoading(true);
     try {
-      await api.createEntry(selectedTitle.id, newEntryContent.trim());
+      const entry = await api.createEntry(selectedTitle.id, newEntryContent.trim());
+      if (pendingAtts.length) {
+        try {
+          await uploadPending(entry.id, pendingAtts);
+        } catch (err: any) {
+          showFlash(err.message || 'ekler yüklenemedi');
+        }
+      }
       await loadTitleDetail(selectedTitle.id);
       await loadTitles();
       setNewEntryContent('');
+      setPendingAtts([]);
       requestAnimationFrame(() => {
         const main = document.querySelector('main');
         if (main) main.scrollTo({ top: main.scrollHeight, behavior: 'smooth' });
@@ -431,9 +453,19 @@ export default function App() {
     setProfileEntries((prev) => prev.map((en) => (en.id === updated.id ? { ...en, ...updated } : en)));
   };
 
+  const patchEntryAttachments = (entryId: number, attachments: NbAttachment[]) => {
+    const patch = (en: NbEntry) => (en.id === entryId ? { ...en, attachments } : en);
+    setSelectedTitle((prev) =>
+      prev ? { ...prev, entries: prev.entries.map(patch) } : prev,
+    );
+    setPopular((prev) => prev.map(patch));
+    setProfileEntries((prev) => prev.map(patch));
+  };
+
   const startEditEntry = (entry: NbEntry) => {
     setEditingEntryId(entry.id);
     setEditDraft(entry.content);
+    setEditPendingAtts([]);
     setHistoryEntryId(null);
   };
 
@@ -442,9 +474,15 @@ export default function App() {
     if (!content || content.length > 10000) return;
     setSavingEntry(true);
     try {
-      const updated = await api.updateEntry(entryId, content);
+      let updated = await api.updateEntry(entryId, content);
+      if (editPendingAtts.length) {
+        const added = await uploadPending(entryId, editPendingAtts);
+        const attachments = [...(updated.attachments || []), ...added].map((a, i) => ({ ...a, n: i + 1 }));
+        updated = { ...updated, attachments };
+      }
       patchEntryInLists(updated);
       setEditingEntryId(null);
+      setEditPendingAtts([]);
       showFlash('entry güncellendi');
     } catch (err: any) {
       showFlash(err.message || 'entry güncellenemedi');
@@ -657,13 +695,25 @@ export default function App() {
         {editing ? (
           <div className="mb-3">
             {typeof idx === 'number' && <span className="mr-2 text-metu-gray text-[15px]">{idx + 1}.</span>}
-            <ComposerTools textareaRef={editRef} value={editDraft} onChange={setEditDraft} />
+            <ComposerTools
+              textareaRef={editRef}
+              value={editDraft}
+              onChange={setEditDraft}
+              ekCount={(entry.attachments?.length || 0) + editPendingAtts.length}
+            />
             <textarea
               ref={editRef}
               value={editDraft}
               onChange={(e) => setEditDraft(e.target.value)}
               className="nb-input min-h-[120px] resize-none mt-1"
               maxLength={10000}
+            />
+            <AttachmentComposer
+              items={editPendingAtts}
+              onChange={setEditPendingAtts}
+              existingCount={entry.attachments?.length || 0}
+              onInsertRef={(n) => insertAtCaret(editRef, editDraft, setEditDraft, `(ek: ${n})`)}
+              onFlash={showFlash}
             />
             <div className="mt-2 flex gap-3 text-[12px]">
               <button
@@ -674,7 +724,11 @@ export default function App() {
               >
                 {savingEntry ? 'kaydediliyor…' : 'kaydet'}
               </button>
-              <button type="button" onClick={() => setEditingEntryId(null)} className="hover:text-metu-red">
+              <button
+                type="button"
+                onClick={() => { setEditingEntryId(null); setEditPendingAtts([]); }}
+                className="hover:text-metu-red"
+              >
                 vazgeç
               </button>
             </div>
@@ -685,6 +739,7 @@ export default function App() {
               prefix={typeof idx === 'number' ? `${idx + 1}.` : undefined}
               content={entry.content}
               onOpenTitle={openTitleByName}
+              onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
             />
           </div>
         )}
@@ -729,6 +784,15 @@ export default function App() {
             </div>
           </div>
         </div>
+        <EntryAttachments
+          entry={entry}
+          isOwn={own}
+          isLoggedIn={isLoggedIn}
+          openRequest={attOpen?.entryId === entry.id ? attOpen : null}
+          onAttachmentsChange={(attachments) => patchEntryAttachments(entry.id, attachments)}
+          onNavigateUser={(username) => handleUserClick(username)}
+          onFlash={showFlash}
+        />
         {own && historyEntryId === entry.id && (
           <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} />
         )}
@@ -992,8 +1056,19 @@ export default function App() {
                 <div className="border-t border-metu-border pt-5">
                   <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">ilk entry'yi gir</h3>
                   <form onSubmit={handleCreateTitle}>
-                    <ComposerTools textareaRef={composeRef} value={newEntryContent} onChange={setNewEntryContent} />
+                    <ComposerTools
+                      textareaRef={composeRef}
+                      value={newEntryContent}
+                      onChange={setNewEntryContent}
+                      ekCount={pendingAtts.length}
+                    />
                     <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
+                    <AttachmentComposer
+                      items={pendingAtts}
+                      onChange={setPendingAtts}
+                      onInsertRef={(n) => insertAtCaret(composeRef, newEntryContent, setNewEntryContent, `(ek: ${n})`)}
+                      onFlash={showFlash}
+                    />
                     <div className="mt-3">
                       <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">başlığı oluştur</button>
                     </div>
@@ -1052,8 +1127,19 @@ export default function App() {
               <div className="mt-10 pt-6 border-t border-metu-border">
                 <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">entry gir</h3>
                 <form onSubmit={handleAddEntry}>
-                  <ComposerTools textareaRef={composeRef} value={newEntryContent} onChange={setNewEntryContent} />
+                  <ComposerTools
+                    textareaRef={composeRef}
+                    value={newEntryContent}
+                    onChange={setNewEntryContent}
+                    ekCount={pendingAtts.length}
+                  />
                   <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
+                  <AttachmentComposer
+                    items={pendingAtts}
+                    onChange={setPendingAtts}
+                    onInsertRef={(n) => insertAtCaret(composeRef, newEntryContent, setNewEntryContent, `(ek: ${n})`)}
+                    onFlash={showFlash}
+                  />
                   <div className="flex items-center justify-start mt-3">
                     <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">yolla</button>
                   </div>
