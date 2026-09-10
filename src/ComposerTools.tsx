@@ -1,4 +1,5 @@
-import { FormEvent, RefObject, useState } from 'react';
+import { RefObject, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MathJax } from 'better-react-mathjax';
 import { insertSnippet } from './markup';
 
@@ -68,8 +69,7 @@ export default function ComposerTools({ textareaRef, value, onChange }: Props) {
     });
   };
 
-  const insertMath = (e: FormEvent) => {
-    e.preventDefault();
+  const insertMath = () => {
     const tex = latex.trim();
     if (!tex) return;
     const wrapped = display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
@@ -114,12 +114,17 @@ export default function ComposerTools({ textareaRef, value, onChange }: Props) {
           math
         </button>
       </div>
-      {mathOpen && (
+      {mathOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40" onClick={() => setMathOpen(false)}>
-          <form
-            onSubmit={insertMath}
+          <div
             className="bg-metu-bg border border-metu-border w-full sm:max-w-lg p-5"
             onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                insertMath();
+              }
+            }}
           >
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-lg">denklem</h3>
@@ -173,12 +178,13 @@ export default function ComposerTools({ textareaRef, value, onChange }: Props) {
               <button type="button" className="flex-1 py-2 text-sm text-metu-gray" onClick={() => setMathOpen(false)}>
                 vazgeç
               </button>
-              <button type="submit" disabled={!latex.trim()} className="nb-btn flex-1">
+              <button type="button" disabled={!latex.trim()} className="nb-btn flex-1" onClick={insertMath}>
                 ekle
               </button>
             </div>
-          </form>
-        </div>
+          </div>
+        </div>,
+        document.body,
       )}
     </>
   );
