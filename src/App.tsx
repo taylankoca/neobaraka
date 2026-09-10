@@ -9,6 +9,7 @@ import {
   clearSession,
   decodeText,
   formatDate,
+  formatEditRange,
   getStoredUser,
   setSession,
   type NbConversation,
@@ -47,7 +48,7 @@ export default function App() {
   const [view, setView] = useState<View>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocus, setSearchFocus] = useState(false);
-  const [suggestIndex, setSuggestIndex] = useState(0);
+  const [suggestIndex, setSuggestIndex] = useState(-1);
   const [remoteSuggest, setRemoteSuggest] = useState<NbTitle[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'all' | 'popular'>('all');
@@ -186,7 +187,6 @@ export default function App() {
       setView('signup');
     } else if (path === '/') {
       setView('home');
-      setSearchQuery('');
       if (titles.length && !selectedTitle) {
         loadTitleDetail(titles[0].id).catch(() => undefined);
       }
@@ -245,7 +245,11 @@ export default function App() {
 
   const navigateToView = (v: View) => {
     switch (v) {
-      case 'home': navigate('/'); break;
+      case 'home':
+        setSearchQuery('');
+        setSearchFocus(false);
+        navigate('/');
+        break;
       case 'profile': navigate('/profil'); break;
       case 'messages': navigate('/mesajlar'); break;
       case 'notifications': navigate('/bildirimler'); break;
@@ -274,15 +278,35 @@ export default function App() {
       if (seen.has(t.id)) continue;
       seen.add(t.id);
       out.push({ ...t, title: decodeText(t.title) });
-      if (out.length >= 8) break;
     }
-    return out;
+    out.sort((a, b) => {
+      const al = decodeText(a.title).toLowerCase();
+      const bl = decodeText(b.title).toLowerCase();
+      const rank = (s: string) => (s === q ? 0 : s.startsWith(q) ? 1 : 2);
+      const d = rank(al) - rank(bl);
+      if (d !== 0) return d;
+      if (al.length !== bl.length) return al.length - bl.length;
+      return al.localeCompare(bl, 'tr');
+    });
+    return out.slice(0, 8);
   }, [searchQuery, titles, remoteSuggest]);
+
+  const exactTitle = useMemo(() => {
+    const q = decodeText(searchQuery).toLowerCase().trim();
+    if (!q || q.startsWith('#') || q.startsWith('@')) return null;
+    const match = (t: NbTitle) => decodeText(t.title).toLowerCase() === q;
+    return suggestions.find(match) || titles.find(match) || remoteSuggest.find(match) || null;
+  }, [searchQuery, suggestions, titles, remoteSuggest]);
+
+  const canCreateFromQuery = !!decodeText(searchQuery).trim()
+    && !searchQuery.startsWith('#')
+    && !searchQuery.startsWith('@')
+    && !exactTitle;
 
   const currentUser = user || { username: '', fullName: '' };
 
   useEffect(() => {
-    setSuggestIndex(0);
+    setSuggestIndex(-1);
     const q = decodeText(searchQuery).trim();
     if (!q || q.startsWith('#') || q.startsWith('@')) {
       setRemoteSuggest([]);
@@ -309,9 +333,20 @@ export default function App() {
       setSearchFocus(false);
       return;
     }
-    if (suggestions.length) {
-      pickTitle(suggestions[suggestIndex] || suggestions[0]);
+    if (q.startsWith('#')) {
+      setSearchFocus(false);
+      return;
     }
+    if (suggestIndex >= 0 && suggestions[suggestIndex]) {
+      pickTitle(suggestions[suggestIndex]);
+      return;
+    }
+    if (exactTitle) {
+      pickTitle(exactTitle);
+      return;
+    }
+    setSearchFocus(false);
+    if (location.pathname !== '/') navigate('/');
   };
 
   const handleCreateTitle = async (e: FormEvent) => {
@@ -582,6 +617,9 @@ export default function App() {
     const own = isOwnEntry(entry);
     const editing = editingEntryId === entry.id;
     const edited = (entry.revisionCount ?? 0) > 0;
+    const editRange = edited
+      ? formatEditRange(entry.firstEditedAt || entry.updatedAt, entry.lastEditedAt || entry.updatedAt)
+      : '';
     return (
       <motion.article
         initial={{ opacity: 0, y: 10 }}
@@ -619,7 +657,8 @@ export default function App() {
           </div>
         )}
         <div className="flex items-start justify-between gap-3 text-[12px] text-metu-gray">
-          <div className="flex flex-wrap items-center gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <button onClick={() => handleVote(entry.id, 'up')} className="hover:text-metu-red" title="upvote">+</button>
               <span className="min-w-[1.2rem] text-center">{entry.votes}</span>
@@ -648,6 +687,8 @@ export default function App() {
                 {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
               </button>
             )}
+            </div>
+            {editRange && <div className="mt-1.5 text-left">{editRange}</div>}
           </div>
           <div className="text-right shrink-0">
             {entry.author && (
@@ -657,9 +698,6 @@ export default function App() {
             )}
             <div className="mt-0.5">
               <span>{formatDate(entry.date)}</span>
-              {edited && entry.updatedAt && (
-                <span className="ml-1.5" title={formatDate(entry.updatedAt)}>düzenlendi</span>
-              )}
               <button onClick={() => navigateToEntry(entry.id)} className="ml-1.5 hover:text-metu-red">#{entry.id}</button>
             </div>
           </div>
@@ -915,11 +953,13 @@ export default function App() {
           }
         }
 
-        if (searchQuery && !searchQuery.startsWith('#') && filteredTitles.length === 0) {
+        if (canCreateFromQuery) {
+          const related = filteredTitles;
+          const qLabel = decodeText(searchQuery).trim();
           return (
             <div className="nb-page">
-              <h2 className="text-2xl mb-2">“{decodeText(searchQuery)}”</h2>
-              <p className="text-metu-gray mb-8">böyle bir başlık henüz yok. ilk entry'yi sen girmek ister misin?</p>
+              <h2 className="text-2xl mb-2">“{qLabel}”</h2>
+              <p className="text-metu-gray mb-8">bu isimde bir başlık henüz yok. ilk entry'yi sen girmek ister misin?</p>
               {isLoggedIn ? (
                 <div className="border-t border-metu-border pt-5">
                   <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">ilk entry'yi gir</h3>
@@ -934,6 +974,25 @@ export default function App() {
                 <div>
                   <p className="text-metu-gray mb-3">bu başlığı oluşturmak için giriş yapmalısın.</p>
                   <button onClick={() => setView('login')} className="nb-btn">giriş yap</button>
+                </div>
+              )}
+              {related.length > 0 && (
+                <div className="mt-10 pt-5 border-t border-metu-border">
+                  <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">benzer başlıklar</h3>
+                  <ul className="space-y-1">
+                    {related.map((t) => (
+                      <li key={t.id}>
+                        <button
+                          type="button"
+                          onClick={() => navigateToTitle(t)}
+                          className="text-sm text-metu-text hover:text-metu-red text-left"
+                        >
+                          {decodeText(t.title)}
+                          <span className="ml-2 text-[11px] text-metu-gray">{t.entryCount}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>
@@ -1029,7 +1088,7 @@ export default function App() {
                 setSuggestIndex((i) => Math.min(suggestions.length - 1, i + 1));
               } else if (e.key === 'ArrowUp' && suggestions.length) {
                 e.preventDefault();
-                setSuggestIndex((i) => Math.max(0, i - 1));
+                setSuggestIndex((i) => Math.max(-1, i - 1));
               } else if (e.key === 'Escape') {
                 setSearchFocus(false);
               } else if (e.key === 'Enter') {
@@ -1039,8 +1098,23 @@ export default function App() {
             }}
           />
           <Search className="absolute left-0 top-2 text-metu-gray" size={14} />
-          {searchFocus && suggestions.length > 0 && (
+          {searchFocus && (suggestions.length > 0 || canCreateFromQuery) && (
             <ul className="absolute left-0 right-0 top-full mt-1 z-30 bg-[#fbf8f1] border border-metu-border max-h-72 overflow-y-auto">
+              {canCreateFromQuery && (
+                <li>
+                  <button
+                    type="button"
+                    className={`w-full text-left px-3 py-2 text-sm ${suggestIndex < 0 ? 'bg-metu-red/10 text-metu-red' : 'hover:bg-metu-red/5'}`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setSearchFocus(false);
+                      if (location.pathname !== '/') navigate('/');
+                    }}
+                  >
+                    “{decodeText(searchQuery).trim()}” başlığını aç
+                  </button>
+                </li>
+              )}
               {suggestions.map((t, i) => (
                 <li key={t.id}>
                   <button

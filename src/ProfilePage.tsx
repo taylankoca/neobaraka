@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { api, formatDate, decodeText, type NbEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
+import { api, formatDate, formatEditRange, decodeText, type NbEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
 import EntryHistory from './EntryHistory';
 
 const REL: Record<string, string> = {
@@ -382,7 +382,12 @@ export default function ProfilePage({
       {tab === 'favs' && isOwn && (
         <section className="space-y-6">
           {favs.length === 0 && <p className="text-sm text-metu-gray">henüz favori entry yok. bir entry’nin altındaki ☆ fav ile ekleyebilirsin.</p>}
-          {favs.map((entry) => (
+          {favs.map((entry) => {
+            const edited = (entry.revisionCount ?? 0) > 0;
+            const editRange = edited
+              ? formatEditRange(entry.firstEditedAt || entry.updatedAt, entry.lastEditedAt || entry.updatedAt)
+              : '';
+            return (
             <article key={entry.id} className="border-b border-metu-border pb-4">
               <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline text-left">
                 {decodeText(entry.title) || 'başlık'}
@@ -392,6 +397,7 @@ export default function ProfilePage({
                 <span>
                   {entry.author ? <button onClick={() => onNavigateUser(entry.author!)} className="text-metu-red">@{entry.author}</button> : null}
                   {' '}{formatDate(entry.date)}
+                  {editRange ? <span className="block mt-1">{editRange}</span> : null}
                 </span>
                 <span className="shrink-0">
                   <button onClick={() => onNavigateEntry(entry.id)} className="hover:text-metu-red">#{entry.id}</button>
@@ -399,7 +405,8 @@ export default function ProfilePage({
                 </span>
               </div>
             </article>
-          ))}
+            );
+          })}
         </section>
       )}
 
@@ -409,6 +416,9 @@ export default function ProfilePage({
           {entries.map((entry, idx) => {
             const editingThis = editingEntryId === entry.id;
             const edited = (entry.revisionCount ?? 0) > 0;
+            const editRange = edited
+              ? formatEditRange(entry.firstEditedAt || entry.updatedAt, entry.lastEditedAt || entry.updatedAt)
+              : '';
             return (
               <article key={entry.id} className="border-b border-metu-border pb-4">
                 <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline">
@@ -442,7 +452,6 @@ export default function ProfilePage({
                 <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
                   <span>
                     {formatDate(entry.date)}
-                    {edited && entry.updatedAt ? ` · düzenlendi` : ''}
                     {isOwn && !editingThis && (
                       <button
                         type="button"
@@ -457,6 +466,7 @@ export default function ProfilePage({
                         {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
                       </button>
                     )}
+                    {editRange ? <span className="block mt-1">{editRange}</span> : null}
                   </span>
                   <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
                 </div>

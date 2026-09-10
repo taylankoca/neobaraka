@@ -82,6 +82,8 @@ export type NbEntry = {
   authorGradYear?: string | null;
   date: string;
   updatedAt?: string | null;
+  firstEditedAt?: string | null;
+  lastEditedAt?: string | null;
   votes: number;
   revisionCount?: number;
   title?: string | null;
@@ -166,6 +168,40 @@ export function formatDate(value: string | Date | null | undefined): string {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+function pad2(n: number) {
+  return String(n).padStart(2, '0');
+}
+
+function formatDay(dt: Date) {
+  return `${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}.${dt.getFullYear()}`;
+}
+
+function formatClock(dt: Date) {
+  return `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+}
+
+export function formatEditRange(
+  first?: string | Date | null,
+  last?: string | Date | null,
+): string {
+  const parse = (value: string | Date | null | undefined) => {
+    if (!value) return null;
+    const dt = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  };
+  const start = parse(first);
+  const end = parse(last) || start;
+  if (!start || !end) return '';
+  const sameDay =
+    start.getFullYear() === end.getFullYear()
+    && start.getMonth() === end.getMonth()
+    && start.getDate() === end.getDate();
+  const sameMinute = sameDay && start.getHours() === end.getHours() && start.getMinutes() === end.getMinutes();
+  if (sameMinute) return `${formatDay(start)} ${formatClock(start)}`;
+  if (sameDay) return `${formatDay(start)} ${formatClock(start)} ~ ${formatClock(end)}`;
+  return `${formatDay(start)} ${formatClock(start)} ~ ${formatDay(end)} ${formatClock(end)}`;
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
