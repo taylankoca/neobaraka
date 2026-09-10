@@ -81,9 +81,20 @@ export type NbEntry = {
   authorDept?: string | null;
   authorGradYear?: string | null;
   date: string;
+  updatedAt?: string | null;
   votes: number;
+  revisionCount?: number;
   title?: string | null;
   titleId?: number | null;
+};
+
+export type NbRevision = {
+  id: number;
+  field: string;
+  oldValue: string | null;
+  newValue: string | null;
+  date: string;
+  username: string | null;
 };
 
 export type NbTitleDetail = {
@@ -200,6 +211,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ content }),
     }),
+  updateEntry: (entryId: number, content: string) =>
+    request<NbEntry>(`/entries/${entryId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ content }),
+    }),
+  getRevisions: (entryId: number) =>
+    request<{ items: NbRevision[] }>(`/entries/${entryId}/revisions`),
   getPopular: (limit = 25) =>
     request<{ items: NbEntry[] }>(`/entries/popular?limit=${limit}`),
   vote: (entryId: number, direction: 'up' | 'down') =>

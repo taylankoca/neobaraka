@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo, FormEvent } from 'react';
-import { Search, Menu, User, Bell, MessageSquare, Share2, MoreHorizontal, X, ArrowLeft, Home } from 'lucide-react';
+import { Search, Menu, User, Bell, MessageSquare, X, ArrowLeft, Home } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
+import EntryHistory from './EntryHistory';
 import {
   api,
   clearSession,
@@ -14,6 +15,7 @@ import {
   type NbEntry,
   type NbMessage,
   type NbNotification,
+  type NbRevision,
   type NbTitle,
   type NbTitleDetail,
   type NbUser,
@@ -72,6 +74,12 @@ export default function App() {
   const [favorited, setFavorited] = useState<Record<number, boolean>>({});
   const [modalBody, setModalBody] = useState('');
   const [fontSize, setFontSize] = useState(readFontSize);
+  const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [savingEntry, setSavingEntry] = useState(false);
+  const [historyEntryId, setHistoryEntryId] = useState<number | null>(null);
+  const [revisions, setRevisions] = useState<NbRevision[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   const isLoggedIn = !!user;
 
@@ -345,6 +353,62 @@ export default function App() {
     }
   };
 
+  const isOwnEntry = (entry: NbEntry) =>
+    !!user && decodeText(user.username) === decodeText(entry.author);
+
+  const patchEntryInLists = (updated: NbEntry) => {
+    setSelectedTitle((prev) =>
+      prev
+        ? {
+            ...prev,
+            entries: prev.entries.map((en) => (en.id === updated.id ? { ...en, ...updated } : en)),
+          }
+        : prev
+    );
+    setPopular((prev) => prev.map((en) => (en.id === updated.id ? { ...en, ...updated } : en)));
+    setProfileEntries((prev) => prev.map((en) => (en.id === updated.id ? { ...en, ...updated } : en)));
+  };
+
+  const startEditEntry = (entry: NbEntry) => {
+    setEditingEntryId(entry.id);
+    setEditDraft(entry.content);
+    setHistoryEntryId(null);
+  };
+
+  const saveEditEntry = async (entryId: number) => {
+    const content = editDraft.trim();
+    if (!content || content.length > 10000) return;
+    setSavingEntry(true);
+    try {
+      const updated = await api.updateEntry(entryId, content);
+      patchEntryInLists(updated);
+      setEditingEntryId(null);
+      showFlash('entry güncellendi');
+    } catch (err: any) {
+      showFlash(err.message || 'entry güncellenemedi');
+    } finally {
+      setSavingEntry(false);
+    }
+  };
+
+  const toggleHistory = async (entryId: number) => {
+    if (historyEntryId === entryId) {
+      setHistoryEntryId(null);
+      return;
+    }
+    setHistoryEntryId(entryId);
+    setHistoryLoading(true);
+    try {
+      const res = await api.getRevisions(entryId);
+      setRevisions(res.items || []);
+    } catch (err: any) {
+      showFlash(err.message || 'geçmiş yüklenemedi');
+      setHistoryEntryId(null);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   const handleVote = async (entryId: number, direction: 'up' | 'down') => {
     if (!isLoggedIn) {
       navigateToView('login');
@@ -494,49 +558,118 @@ export default function App() {
     }
   };
 
-  const renderEntry = (entry: NbEntry, idx?: number) => (
-    <motion.article
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      key={entry.id}
-      className="group border-b border-metu-border pb-5 last:border-0"
-    >
-      <div className="text-[15px] leading-relaxed text-metu-text mb-3 whitespace-pre-wrap entry-body">
-        {typeof idx === 'number' && <span className="mr-2 text-metu-gray">{idx + 1}.</span>}
-        {entry.content}
-      </div>
-      <div className="flex items-start justify-between gap-3 text-[12px] text-metu-gray">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1">
-            <button onClick={() => handleVote(entry.id, 'up')} className="hover:text-metu-red" title="upvote">+</button>
-            <span className="min-w-[1.2rem] text-center">{entry.votes}</span>
-            <button onClick={() => handleVote(entry.id, 'down')} className="hover:text-metu-red" title="downvote">−</button>
-          </span>
-          {isLoggedIn && (
-            <>
-              <button onClick={() => handleFavorite(entry.id)} className={`hover:text-metu-red ${favorited[entry.id] ? 'text-metu-red' : ''}`} title="favorilere ekle">
-                {favorited[entry.id] ? '★ fav' : '☆ fav'}
+  const shareTitle = async () => {
+    if (!selectedTitle) return;
+    const title = decodeText(selectedTitle.title);
+    const url = `${window.location.origin}/baslik/${encodeURIComponent(selectedTitle.slug || String(selectedTitle.id))}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${title} - neobaraka`, text: title, url });
+        return;
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showFlash('bağlantı kopyalandı');
+    } catch {
+      showFlash(url);
+    }
+  };
+
+  const renderEntry = (entry: NbEntry, idx?: number) => {
+    const own = isOwnEntry(entry);
+    const editing = editingEntryId === entry.id;
+    const edited = (entry.revisionCount ?? 0) > 0;
+    return (
+      <motion.article
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        key={entry.id}
+        className="group border-b border-metu-border pb-5 last:border-0"
+      >
+        {editing ? (
+          <div className="mb-3">
+            {typeof idx === 'number' && <span className="mr-2 text-metu-gray text-[15px]">{idx + 1}.</span>}
+            <textarea
+              value={editDraft}
+              onChange={(e) => setEditDraft(e.target.value)}
+              className="nb-input min-h-[120px] resize-none mt-1"
+              maxLength={10000}
+            />
+            <div className="mt-2 flex gap-3 text-[12px]">
+              <button
+                type="button"
+                disabled={savingEntry || !editDraft.trim()}
+                onClick={() => saveEditEntry(entry.id)}
+                className="text-metu-red hover:underline disabled:opacity-40"
+              >
+                {savingEntry ? 'kaydediliyor…' : 'kaydet'}
               </button>
-              {entry.author && (
-                <button onClick={() => handleMessageClick(entry.author)} className="hover:text-metu-red">mesaj</button>
+              <button type="button" onClick={() => setEditingEntryId(null)} className="hover:text-metu-red">
+                vazgeç
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="text-[15px] leading-relaxed text-metu-text mb-3 whitespace-pre-wrap entry-body">
+            {typeof idx === 'number' && <span className="mr-2 text-metu-gray">{idx + 1}.</span>}
+            {entry.content}
+          </div>
+        )}
+        <div className="flex items-start justify-between gap-3 text-[12px] text-metu-gray">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <button onClick={() => handleVote(entry.id, 'up')} className="hover:text-metu-red" title="upvote">+</button>
+              <span className="min-w-[1.2rem] text-center">{entry.votes}</span>
+              <button onClick={() => handleVote(entry.id, 'down')} className="hover:text-metu-red" title="downvote">−</button>
+            </span>
+            {isLoggedIn && (
+              <>
+                <button onClick={() => handleFavorite(entry.id)} className={`hover:text-metu-red ${favorited[entry.id] ? 'text-metu-red' : ''}`} title="favorilere ekle">
+                  {favorited[entry.id] ? '★ fav' : '☆ fav'}
+                </button>
+                {entry.author && !own && (
+                  <button onClick={() => handleMessageClick(entry.author)} className="hover:text-metu-red">mesaj</button>
+                )}
+                {own && !editing && (
+                  <button onClick={() => startEditEntry(entry)} className="hover:text-metu-red">düzenle</button>
+                )}
+                {(edited || historyEntryId === entry.id) && (
+                  <button onClick={() => toggleHistory(entry.id)} className="hover:text-metu-red">
+                    {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
+                  </button>
+                )}
+              </>
+            )}
+            {!isLoggedIn && edited && (
+              <button onClick={() => toggleHistory(entry.id)} className="hover:text-metu-red">
+                {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
+              </button>
+            )}
+          </div>
+          <div className="text-right shrink-0">
+            {entry.author && (
+              <button onClick={() => handleUserClick(entry.author)} className="text-metu-red hover:underline">
+                @{decodeText(entry.author)}
+              </button>
+            )}
+            <div className="mt-0.5">
+              <span>{formatDate(entry.date)}</span>
+              {edited && entry.updatedAt && (
+                <span className="ml-1.5" title={formatDate(entry.updatedAt)}>düzenlendi</span>
               )}
-            </>
-          )}
-        </div>
-        <div className="text-right shrink-0">
-          {entry.author && (
-            <button onClick={() => handleUserClick(entry.author)} className="text-metu-red hover:underline">
-              @{decodeText(entry.author)}
-            </button>
-          )}
-          <div className="mt-0.5">
-            <span>{formatDate(entry.date)}</span>
-            <button onClick={() => navigateToEntry(entry.id)} className="ml-1.5 hover:text-metu-red">#{entry.id}</button>
+              <button onClick={() => navigateToEntry(entry.id)} className="ml-1.5 hover:text-metu-red">#{entry.id}</button>
+            </div>
           </div>
         </div>
-      </div>
-    </motion.article>
-  );
+        {historyEntryId === entry.id && (
+          <EntryHistory items={revisions} loading={historyLoading} />
+        )}
+      </motion.article>
+    );
+  };
 
   const renderContent = () => {
     if (view === 'login') {
@@ -662,6 +795,7 @@ export default function App() {
               }
             }}
             onFlash={showFlash}
+            onEntryUpdated={patchEntryInLists}
             onFavChange={(id, on) => setFavorited((prev) => ({ ...prev, [id]: on }))}
             onMessage={(username) => {
               setSelectedMessageUser(username);
@@ -818,9 +952,8 @@ export default function App() {
           <div className="nb-page">
             <div className="flex items-end justify-between mb-8 border-b border-metu-border pb-3">
               <h1 className="text-2xl sm:text-3xl leading-tight">{decodeText(selectedTitle.title)}</h1>
-              <div className="flex items-center gap-2 text-metu-gray">
-                <button className="hover:text-metu-red" title="paylaş"><Share2 size={16} /></button>
-                <button className="hover:text-metu-red"><MoreHorizontal size={16} /></button>
+              <div className="flex items-center gap-3 text-metu-gray shrink-0 ml-4">
+                <button type="button" onClick={shareTitle} className="hover:text-metu-red text-sm" title="paylaş">paylaş</button>
               </div>
             </div>
             <div className="space-y-6">

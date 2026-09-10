@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { api, formatDate, decodeText, type NbEntry, type NbPhoto, type NbUser } from './api';
+import { api, formatDate, decodeText, type NbEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
+import EntryHistory from './EntryHistory';
 
 const REL: Record<string, string> = {
   single: 'bekar',
@@ -29,6 +30,7 @@ type Props = {
   onNavigateUser: (username: string) => void;
   onUpdated: (user: NbUser) => void;
   onFlash: (msg: string) => void;
+  onEntryUpdated?: (entry: NbEntry) => void;
   onFavChange?: (id: number, on: boolean) => void;
   onMessage?: (username: string) => void;
 };
@@ -43,11 +45,18 @@ export default function ProfilePage({
   onNavigateUser,
   onUpdated,
   onFlash,
+  onEntryUpdated,
   onFavChange,
   onMessage,
 }: Props) {
   const [tab, setTab] = useState<'info' | 'photos' | 'entries' | 'favs'>('info');
   const [editing, setEditing] = useState(false);
+  const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [savingEntry, setSavingEntry] = useState(false);
+  const [historyEntryId, setHistoryEntryId] = useState<number | null>(null);
+  const [revisions, setRevisions] = useState<NbRevision[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<NbPhoto[]>([]);
   const [favs, setFavs] = useState<NbEntry[]>([]);
@@ -62,6 +71,8 @@ export default function ProfilePage({
     if (!username) return;
     api.getPhotos(username).then((r) => setPhotos(r.items || [])).catch(() => setPhotos([]));
     setEditing(false);
+    setEditingEntryId(null);
+    setHistoryEntryId(null);
     setTab('info');
   }, [username]);
 
@@ -96,6 +107,40 @@ export default function ProfilePage({
       favorite_movies: profileUser.favoriteMovies || '',
     });
   }, [profileUser]);
+
+  const saveOwnEntry = async (entryId: number) => {
+    const content = editDraft.trim();
+    if (!content || content.length > 10000) return;
+    setSavingEntry(true);
+    try {
+      const updated = await api.updateEntry(entryId, content);
+      onEntryUpdated?.(updated);
+      setEditingEntryId(null);
+      onFlash('entry güncellendi');
+    } catch (err: any) {
+      onFlash(err.message || 'entry güncellenemedi');
+    } finally {
+      setSavingEntry(false);
+    }
+  };
+
+  const toggleEntryHistory = async (entryId: number) => {
+    if (historyEntryId === entryId) {
+      setHistoryEntryId(null);
+      return;
+    }
+    setHistoryEntryId(entryId);
+    setHistoryLoading(true);
+    try {
+      const res = await api.getRevisions(entryId);
+      setRevisions(res.items || []);
+    } catch (err: any) {
+      onFlash(err.message || 'geçmiş yüklenemedi');
+      setHistoryEntryId(null);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   if (!profileUser) {
     return <div className="px-4 py-10 text-sm text-metu-gray">profil yükleniyor…</div>;
@@ -361,18 +406,66 @@ export default function ProfilePage({
       {tab === 'entries' && (
         <section className="space-y-6">
           {entries.length === 0 && <p className="text-sm text-metu-gray">henüz hiç entry girilmemiş.</p>}
-          {entries.map((entry, idx) => (
-            <article key={entry.id} className="border-b border-metu-border pb-4">
-              <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline">
-                {idx + 1}. {decodeText(entry.title) || 'başlık'}
-              </button>
-              <p className="entry-body mt-1">{entry.content}</p>
-              <div className="mt-2 text-[11px] text-metu-gray flex justify-between">
-                <span>{formatDate(entry.date)}</span>
-                <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
-              </div>
-            </article>
-          ))}
+          {entries.map((entry, idx) => {
+            const editingThis = editingEntryId === entry.id;
+            const edited = (entry.revisionCount ?? 0) > 0;
+            return (
+              <article key={entry.id} className="border-b border-metu-border pb-4">
+                <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline">
+                  {idx + 1}. {decodeText(entry.title) || 'başlık'}
+                </button>
+                {editingThis ? (
+                  <div className="mt-1">
+                    <textarea
+                      value={editDraft}
+                      onChange={(e) => setEditDraft(e.target.value)}
+                      className="nb-input min-h-[120px] resize-none"
+                      maxLength={10000}
+                    />
+                    <div className="mt-2 flex gap-3 text-[12px]">
+                      <button
+                        type="button"
+                        disabled={savingEntry || !editDraft.trim()}
+                        onClick={() => saveOwnEntry(entry.id)}
+                        className="text-metu-red hover:underline disabled:opacity-40"
+                      >
+                        {savingEntry ? 'kaydediliyor…' : 'kaydet'}
+                      </button>
+                      <button type="button" onClick={() => setEditingEntryId(null)} className="text-metu-gray hover:text-metu-red">
+                        vazgeç
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="entry-body mt-1">{entry.content}</p>
+                )}
+                <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
+                  <span>
+                    {formatDate(entry.date)}
+                    {edited && entry.updatedAt ? ` · düzenlendi` : ''}
+                    {isOwn && !editingThis && (
+                      <button
+                        type="button"
+                        onClick={() => { setEditingEntryId(entry.id); setEditDraft(entry.content); setHistoryEntryId(null); }}
+                        className="ml-3 hover:text-metu-red"
+                      >
+                        düzenle
+                      </button>
+                    )}
+                    {(edited || historyEntryId === entry.id) && (
+                      <button type="button" onClick={() => toggleEntryHistory(entry.id)} className="ml-3 hover:text-metu-red">
+                        {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
+                      </button>
+                    )}
+                  </span>
+                  <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
+                </div>
+                {historyEntryId === entry.id && (
+                  <EntryHistory items={revisions} loading={historyLoading} />
+                )}
+              </article>
+            );
+          })}
         </section>
       )}
 

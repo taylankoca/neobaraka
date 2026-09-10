@@ -128,6 +128,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/Entry'
 
+  /entries/{entryId}:
+    patch:
+      summary: Kendi entry'sini düzenle
+      tags: [Entries]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+              required: [content]
+      responses:
+        200:
+          description: Entry güncellendi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+
+  /entries/{entryId}/revisions:
+    get:
+      summary: Entry revizyon geçmişi
+      tags: [Entries]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Revizyon listesi
+
   /entries/{entryId}/vote:
     post:
       summary: Entry oyla (up/down)
@@ -308,7 +352,11 @@ components:
           type: string
         date:
           type: string
+        updatedAt:
+          type: string
         votes:
+          type: integer
+        revisionCount:
           type: integer
 
     TitleDetail:
