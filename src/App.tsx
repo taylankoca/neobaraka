@@ -28,7 +28,25 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'messages' | 'notifications' | 'login' | 'signup' | 'forgot-password';
+type View = 'home' | 'profile' | 'messages' | 'notifications' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset';
+
+const startedVerify = new Set<string>();
+
+function metuEmailReason(email: string): string | null {
+  const value = email.trim().toLowerCase();
+  const at = value.lastIndexOf('@');
+  if (at < 0) return 'geçerli bir e-posta gir';
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  if (domain !== 'metu.edu.tr') return 'kayıt yalnızca @metu.edu.tr ile açık';
+  if (/^e\d{5,9}$/.test(local)) return 'öğrenci numaralı kutu (e123456) kabul edilmez; ad.soyad adresini kullan';
+  if (/\d/.test(local)) return 'e-postada rakam olamaz';
+  if (!local.includes('.')) return 'ad.soyad@metu.edu.tr biçiminde gir';
+  if (!/^[a-z]{2,}(?:-[a-z]{2,})*(?:\.[a-z]{2,}(?:-[a-z]{2,})*)+$/.test(local)) {
+    return 'ad.soyad@metu.edu.tr biçiminde, yalnızca harf ve nokta';
+  }
+  return null;
+}
 
 const FONT_KEY = 'nb_font';
 const FONT_MIN = 13;
@@ -73,6 +91,12 @@ export default function App() {
   const [signupUsername, setSignupUsername] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
+  const [signupDone, setSignupDone] = useState('');
+  const [forgotDone, setForgotDone] = useState('');
+  const [verifyNote, setVerifyNote] = useState('doğrulanıyor…');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetDone, setResetDone] = useState('');
+  const [unverifiedEmail, setUnverifiedEmail] = useState('');
   const [conversations, setConversations] = useState<NbConversation[]>([]);
   const [conversation, setConversation] = useState<NbMessage[]>([]);
   const [notifications, setNotifications] = useState<NbNotification[]>([]);
@@ -194,6 +218,8 @@ export default function App() {
     if (view === 'login') page = 'giriş';
     else if (view === 'signup') page = 'kayıt';
     else if (view === 'forgot-password') page = 'şifre';
+    else if (view === 'verify') page = 'doğrulama';
+    else if (view === 'reset') page = 'şifre';
     else if (view === 'messages') page = selectedMessageUser ? `@${decodeText(selectedMessageUser)}` : 'mesajlar';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'profile') {
@@ -248,6 +274,10 @@ export default function App() {
     } else if (path === '/profil') {
       setView('profile');
       setSelectedUser(null);
+    } else if (path.startsWith('/dogrula/')) {
+      setView('verify');
+    } else if (path.startsWith('/sifre/')) {
+      setView('reset');
     } else if (path === '/giris') {
       setView('login');
     } else if (path === '/kayit') {
@@ -258,6 +288,32 @@ export default function App() {
         loadTitleDetail(titles[0].id).catch(() => undefined);
       }
     }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const path = location.pathname;
+    if (!path.startsWith('/dogrula/')) return;
+    const token = decodeURIComponent(path.replace('/dogrula/', '').split('/')[0] || '');
+    if (!token) {
+      setVerifyNote('bağlantı eksik.');
+      return;
+    }
+    if (startedVerify.has(token)) return;
+    startedVerify.add(token);
+    setVerifyNote('doğrulanıyor…');
+    api.verifyEmail(token)
+      .then((res) => {
+        setSession(res.token, res.user);
+        setUser(res.user);
+        loadFavorites();
+        loadBadi();
+        setVerifyNote('e-posta doğrulandı.');
+        window.setTimeout(() => navigate('/'), 700);
+      })
+      .catch((err: any) => {
+        startedVerify.delete(token);
+        setVerifyNote(err.message || 'doğrulama başarısız');
+      });
   }, [location.pathname]);
 
   useEffect(() => {
@@ -666,10 +722,14 @@ export default function App() {
       setSession(res.token, res.user);
       setUser(res.user);
       setLoginPassword('');
+      setUnverifiedEmail('');
       loadFavorites();
       loadBadi();
       navigate('/');
     } catch (err: any) {
+      if (err.code === 'email_unverified') {
+        setUnverifiedEmail(loginEmail.trim().toLowerCase());
+      }
       setAuthError(err.message || 'giriş başarısız');
     } finally {
       setLoading(false);
@@ -679,6 +739,16 @@ export default function App() {
   const handleSignup = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setSignupDone('');
+    const mailReason = metuEmailReason(signupEmail);
+    if (mailReason) {
+      setAuthError(mailReason);
+      return;
+    }
+    if (signupPassword.length < 8) {
+      setAuthError('şifre en az 8 karakter olmalı');
+      return;
+    }
     setLoading(true);
     try {
       const res = await api.signup({
@@ -686,12 +756,8 @@ export default function App() {
         email: signupEmail.trim().toLowerCase(),
         password: signupPassword,
       });
-      setSession(res.token, res.user);
-      setUser(res.user);
       setSignupPassword('');
-      loadFavorites();
-      loadBadi();
-      navigate('/');
+      setSignupDone(res.message || 'doğrulama maili gönderildi');
     } catch (err: any) {
       setAuthError(err.message || 'kayıt başarısız');
     } finally {
@@ -699,9 +765,59 @@ export default function App() {
     }
   };
 
-  const handleForgotPassword = (e: FormEvent) => {
+  const handleForgotPassword = async (e: FormEvent) => {
     e.preventDefault();
-    setAuthError('e-posta gönderimi şimdilik kapalı. şifreni october backend kullanıcı kaydından güncelleyebilirsin.');
+    setAuthError('');
+    setForgotDone('');
+    const email = loginEmail.trim().toLowerCase();
+    if (!email) {
+      setAuthError('e-posta gir');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await api.forgotPassword(email);
+      setForgotDone(res.message || 'adres kayıtlıysa mail gönderildi');
+    } catch (err: any) {
+      setAuthError(err.message || 'gönderilemedi');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setResetDone('');
+    if (resetPassword.length < 8) {
+      setAuthError('şifre en az 8 karakter olmalı');
+      return;
+    }
+    const token = decodeURIComponent(location.pathname.replace('/sifre/', '').split('/')[0] || '');
+    if (!token) {
+      setAuthError('bağlantı eksik');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await api.resetPassword(token, resetPassword);
+      setResetPassword('');
+      setResetDone(res.message || 'şifre güncellendi');
+    } catch (err: any) {
+      setAuthError(err.message || 'sıfırlama başarısız');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async (email: string) => {
+    setAuthError('');
+    try {
+      const res = await api.resendVerification(email);
+      showFlash(res.message || 'mail gönderildi');
+    } catch (err: any) {
+      setAuthError(err.message || 'gönderilemedi');
+    }
   };
 
   const sendConversationMessage = async () => {
@@ -914,7 +1030,7 @@ export default function App() {
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="block text-xs text-metu-gray mb-1">e-posta</label>
-                  <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="nb-input" placeholder="hocam@metu.edu.tr" />
+                  <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="nb-input" placeholder="ad.soyad@metu.edu.tr" />
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -924,6 +1040,11 @@ export default function App() {
                   <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required className="nb-input" placeholder="••••••••" />
                 </div>
                 {authError && <p className="text-sm text-metu-red">{authError}</p>}
+                {unverifiedEmail && (
+                  <button type="button" className="text-sm text-metu-red hover:underline" onClick={() => handleResend(unverifiedEmail)}>
+                    doğrulama mailini yeniden gönder
+                  </button>
+                )}
                 <button type="submit" disabled={loading} className="nb-btn w-full">
                   {loading ? 'giriş yapılıyor...' : 'giriş yap'}
                 </button>
@@ -945,20 +1066,63 @@ export default function App() {
             <div className="p-8">
               <div className="mb-8">
                 <h1 className="text-3xl">şifremi unuttum</h1>
-                <p className="text-metu-gray text-sm mt-1">e-posta ile sıfırlama şimdilik kapalı</p>
+                <p className="text-metu-gray text-sm mt-1">ad.soyad@metu.edu.tr adresine bağlantı gider</p>
               </div>
-              <form onSubmit={handleForgotPassword} className="space-y-4">
-                <p className="text-sm text-metu-gray border border-metu-border p-4">
-                  kullanıcı hesabını october backend'den açıp şifresini oradan belirleyebilirsin. site kullanıcılarına e-posta gönderilmiyor.
-                </p>
-                {authError && <p className="text-sm text-metu-red">{authError}</p>}
-                <button type="submit" className="nb-btn w-full opacity-50 cursor-not-allowed" disabled>
-                  bağlantı gönderilmiyor
-                </button>
-              </form>
+              {forgotDone ? (
+                <p className="text-sm">{forgotDone}</p>
+              ) : (
+                <form onSubmit={handleForgotPassword} className="space-y-4">
+                  <div>
+                    <label className="block text-xs text-metu-gray mb-1">e-posta</label>
+                    <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="nb-input" placeholder="ad.soyad@metu.edu.tr" />
+                  </div>
+                  {authError && <p className="text-sm text-metu-red">{authError}</p>}
+                  <button type="submit" disabled={loading} className="nb-btn w-full">
+                    {loading ? 'gönderiliyor…' : 'bağlantı gönder'}
+                  </button>
+                </form>
+              )}
               <div className="mt-8 pt-5 border-t border-metu-border">
                 <button onClick={() => setView('login')} className="text-sm text-metu-red hover:underline">giriş ekranına dön</button>
               </div>
+            </div>
+          </motion.div>
+        </div>
+      );
+    }
+
+    if (view === 'verify') {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
+            <div className="p-8">
+              <h1 className="text-3xl mb-3">e-posta doğrulama</h1>
+              <p className="text-sm text-metu-gray">{verifyNote}</p>
+              <button onClick={() => navigateToView('login')} className="mt-6 text-sm text-metu-red hover:underline">giriş</button>
+            </div>
+          </motion.div>
+        </div>
+      );
+    }
+
+    if (view === 'reset') {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
+            <div className="p-8">
+              <h1 className="text-3xl mb-2">yeni şifre</h1>
+              {resetDone ? (
+                <p className="text-sm">{resetDone} <button type="button" className="text-metu-red hover:underline" onClick={() => navigateToView('login')}>giriş yap</button></p>
+              ) : (
+                <form onSubmit={handleResetPassword} className="space-y-4 mt-4">
+                  <div>
+                    <label className="block text-xs text-metu-gray mb-1">yeni şifre</label>
+                    <input type="password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} required minLength={8} className="nb-input" />
+                  </div>
+                  {authError && <p className="text-sm text-metu-red">{authError}</p>}
+                  <button type="submit" disabled={loading} className="nb-btn w-full">{loading ? 'kaydediliyor…' : 'şifreyi güncelle'}</button>
+                </form>
+              )}
             </div>
           </motion.div>
         </div>
@@ -973,26 +1137,35 @@ export default function App() {
               <div className="mb-8">
                 <p className="text-[11px] tracking-[0.25em] uppercase text-metu-gray">odtü sözlüğü</p>
                 <h1 className="text-3xl mt-1">yazar ol</h1>
-                <p className="text-metu-gray text-sm mt-1">neobaraka topluluğuna katıl</p>
+                <p className="text-metu-gray text-sm mt-1">yalnızca ad.soyad@metu.edu.tr — öğrenci numaralı kutu olmaz</p>
               </div>
+              {signupDone ? (
+                <div className="space-y-4 text-sm">
+                  <p>{signupDone}</p>
+                  <p className="text-metu-gray">mail gelmezse spam klasörüne bak veya giriş ekranından yeniden gönder.</p>
+                  <button type="button" className="nb-btn w-full" onClick={() => navigateToView('login')}>girişe dön</button>
+                </div>
+              ) : (
               <form onSubmit={handleSignup} className="space-y-4">
                 <div>
                   <label className="block text-xs text-metu-gray mb-1">kullanıcı adı</label>
                   <input type="text" value={signupUsername} onChange={(e) => setSignupUsername(e.target.value)} required className="nb-input" placeholder="hocam..." />
                 </div>
                 <div>
-                  <label className="block text-xs text-metu-gray mb-1">e-posta</label>
-                  <input type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required className="nb-input" placeholder="hocam@metu.edu.tr" />
+                  <label className="block text-xs text-metu-gray mb-1">odtü e-posta</label>
+                  <input type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required className="nb-input" placeholder="ali.yilmaz@metu.edu.tr" />
+                  <p className="text-[11px] text-metu-gray mt-1">e123456@metu.edu.tr kabul edilmez.</p>
                 </div>
                 <div>
-                  <label className="block text-xs text-metu-gray mb-1">şifre</label>
-                  <input type="password" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required minLength={6} className="nb-input" placeholder="••••••••" />
+                  <label className="block text-xs text-metu-gray mb-1">şifre (en az 8)</label>
+                  <input type="password" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required minLength={8} className="nb-input" placeholder="••••••••" />
                 </div>
                 {authError && <p className="text-sm text-metu-red">{authError}</p>}
                 <button type="submit" disabled={loading} className="nb-btn w-full">
                   {loading ? 'kaydediliyor...' : 'kayıt ol'}
                 </button>
               </form>
+              )}
               <div className="mt-8 pt-5 border-t border-metu-border text-sm text-metu-gray space-y-3">
                 <p>zaten yazar mısın? <button onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button></p>
                 <button onClick={() => navigateToView('home')} className="text-xs hover:text-metu-red">vazgeç, sadece okumak istiyorum</button>
@@ -1268,7 +1441,7 @@ export default function App() {
     }
   };
 
-  if (view === 'login' || view === 'signup' || view === 'forgot-password') {
+  if (view === 'login' || view === 'signup' || view === 'forgot-password' || view === 'verify' || view === 'reset') {
     return renderContent();
   }
 

@@ -25,6 +25,7 @@ export type NbUser = {
   gradYear?: string | null;
   bio?: string | null;
   email?: string;
+  emailVerified?: boolean;
   relationshipStatus?: string | null;
   lookingFor?: string | null;
   hometown?: string | null;
@@ -339,9 +340,29 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   signup: (payload: { username: string; email: string; password: string }) =>
-    request<{ token: string; user: NbUser }>('/auth/signup', {
+    request<{ ok: boolean; message: string; email: string }>('/auth/signup', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  verifyEmail: (token: string) =>
+    request<{ ok: boolean; message: string; token: string; user: NbUser }>('/auth/verify', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+  resendVerification: (email: string) =>
+    request<{ ok: boolean; message: string }>('/auth/resend', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  forgotPassword: (email: string) =>
+    request<{ ok: boolean; message: string }>('/auth/forgot', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, password: string) =>
+    request<{ ok: boolean; message: string }>('/auth/reset', {
+      method: 'POST',
+      body: JSON.stringify({ token, password }),
     }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   me: () => request<NbUser>('/me'),
