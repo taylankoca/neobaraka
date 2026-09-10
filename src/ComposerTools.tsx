@@ -8,6 +8,7 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   ekCount?: number;
+  onOpenEk?: () => void;
 };
 
 const MATH_CHIPS: { label: string; snippet: string; cursor?: number }[] = [
@@ -67,7 +68,7 @@ export function insertAtCaret(
   });
 }
 
-export default function ComposerTools({ textareaRef, value, onChange, ekCount = 0 }: Props) {
+export default function ComposerTools({ textareaRef, value, onChange, ekCount = 0, onOpenEk }: Props) {
   const [mathOpen, setMathOpen] = useState(false);
   const [latex, setLatex] = useState('');
   const [display, setDisplay] = useState(true);
@@ -130,7 +131,11 @@ export default function ComposerTools({ textareaRef, value, onChange, ekCount = 
         <button type="button" title="yıldızlı bakınız: (*başlık)" onClick={() => insertWrap('(*', ')')}>
           *bkz
         </button>
-        <button type="button" title="ek: (ek: 1) — yazıdan alta bağlar" onClick={insertEk}>
+        <button
+          type="button"
+          title="ekler: dosya veya bağlantı"
+          onClick={() => (onOpenEk ? onOpenEk() : insertEk())}
+        >
           ek
         </button>
         <button

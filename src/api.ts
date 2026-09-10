@@ -89,8 +89,10 @@ export type NbAttachmentViewer = {
 export type NbAttachment = {
   id: number;
   n: number;
-  kind: 'image' | 'link';
+  kind: 'image' | 'link' | 'file';
   url: string;
+  name?: string | null;
+  mime?: string | null;
   caption?: string | null;
   date: string;
   commentCount: number;
@@ -283,7 +285,10 @@ export const api = {
     request<{ items: NbRevision[] }>(`/entries/${entryId}/revisions`),
   addAttachment: (
     entryId: number,
-    payload: { kind: 'image'; image: string; caption?: string } | { kind: 'link'; url: string; caption?: string },
+    payload:
+      | { kind: 'image'; image: string; caption?: string }
+      | { kind: 'file'; file: string; name?: string; caption?: string }
+      | { kind: 'link'; url: string; caption?: string },
   ) =>
     request<NbAttachment>(`/entries/${entryId}/attachments`, {
       method: 'POST',

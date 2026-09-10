@@ -73,6 +73,7 @@ export default function ProfilePage({
   const [caption, setCaption] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
+  const editEkRef = useRef<(() => void) | null>(null);
   const openTitle = (name: string) => onOpenTitleName?.(name);
 
   const username = profileUser?.username || '';
@@ -470,6 +471,7 @@ export default function ProfilePage({
                       value={editDraft}
                       onChange={setEditDraft}
                       ekCount={(entry.attachments?.length || 0) + editPendingAtts.length}
+                      onOpenEk={() => editEkRef.current?.()}
                     />
                     <textarea
                       ref={editRef}
@@ -484,6 +486,7 @@ export default function ProfilePage({
                       existingCount={entry.attachments?.length || 0}
                       onInsertRef={(n) => insertAtCaret(editRef, editDraft, setEditDraft, `(ek: ${n})`)}
                       onFlash={onFlash}
+                      openRef={editEkRef}
                     />
                     <div className="mt-2 flex gap-3 text-[12px]">
                       <button

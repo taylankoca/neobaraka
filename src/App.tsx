@@ -83,6 +83,8 @@ export default function App() {
   const [fontSize, setFontSize] = useState(readFontSize);
   const composeRef = useRef<HTMLTextAreaElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
+  const composeEkRef = useRef<(() => void) | null>(null);
+  const editEkRef = useRef<(() => void) | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [savingEntry, setSavingEntry] = useState(false);
@@ -737,6 +739,7 @@ export default function App() {
               value={editDraft}
               onChange={setEditDraft}
               ekCount={(entry.attachments?.length || 0) + editPendingAtts.length}
+              onOpenEk={() => editEkRef.current?.()}
             />
             <textarea
               ref={editRef}
@@ -751,6 +754,7 @@ export default function App() {
               existingCount={entry.attachments?.length || 0}
               onInsertRef={(n) => insertAtCaret(editRef, editDraft, setEditDraft, `(ek: ${n})`)}
               onFlash={showFlash}
+              openRef={editEkRef}
             />
             <div className="mt-2 flex gap-3 text-[12px]">
               <button
@@ -1098,6 +1102,7 @@ export default function App() {
                       value={newEntryContent}
                       onChange={setNewEntryContent}
                       ekCount={pendingAtts.length}
+                      onOpenEk={() => composeEkRef.current?.()}
                     />
                     <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
                     <AttachmentComposer
@@ -1105,6 +1110,7 @@ export default function App() {
                       onChange={setPendingAtts}
                       onInsertRef={(n) => insertAtCaret(composeRef, newEntryContent, setNewEntryContent, `(ek: ${n})`)}
                       onFlash={showFlash}
+                      openRef={composeEkRef}
                     />
                     <div className="mt-3">
                       <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">başlığı oluştur</button>
@@ -1169,6 +1175,7 @@ export default function App() {
                     value={newEntryContent}
                     onChange={setNewEntryContent}
                     ekCount={pendingAtts.length}
+                    onOpenEk={() => composeEkRef.current?.()}
                   />
                   <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
                   <AttachmentComposer
@@ -1176,6 +1183,7 @@ export default function App() {
                     onChange={setPendingAtts}
                     onInsertRef={(n) => insertAtCaret(composeRef, newEntryContent, setNewEntryContent, `(ek: ${n})`)}
                     onFlash={showFlash}
+                    openRef={composeEkRef}
                   />
                   <div className="flex items-center justify-start mt-3">
                     <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">yolla</button>

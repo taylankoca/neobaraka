@@ -1,14 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, formatDate, type NbAttachment, type NbEntry } from './api';
-
-function hostLabel(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
+import { fileLabel, hostLabel } from './AttachmentComposer';
 
 type OpenRequest = { n: number; token: number };
 
@@ -115,11 +108,13 @@ export default function EntryAttachments({
                 {att.kind === 'image' ? (
                   <img src={att.url} alt={att.caption || `ek ${att.n}`} className="nb-att-thumb" />
                 ) : (
-                  <span className="nb-att-linkbox">{hostLabel(att.url)}</span>
+                  <span className="nb-att-linkbox">
+                    {att.kind === 'file' ? fileLabel(att.name, att.mime) : hostLabel(att.url)}
+                  </span>
                 )}
                 <span className="nb-att-n">{att.n}</span>
                 <span className="nb-att-meta">
-                  {att.kind === 'link' ? 'bağlantı' : 'resim'}
+                  {att.kind === 'link' ? 'bağlantı' : att.kind === 'file' ? 'dosya' : 'resim'}
                   {att.commentCount ? ` · ${att.commentCount} yorum` : ''}
                 </span>
               </button>
@@ -146,7 +141,7 @@ export default function EntryAttachments({
                   rel="noreferrer"
                   className="nb-link break-all"
                 >
-                  {active.url}
+                  {active.kind === 'file' ? fileLabel(active.name, active.mime) : active.url}
                 </a>
               </div>
             )}
