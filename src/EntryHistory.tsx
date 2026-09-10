@@ -1,11 +1,14 @@
 import { formatDate, type NbRevision } from './api';
+import EntryBody from './EntryBody';
 
 export default function EntryHistory({
   items,
   loading,
+  onOpenTitle,
 }: {
   items: NbRevision[];
   loading: boolean;
+  onOpenTitle: (title: string) => void;
 }) {
   if (loading) {
     return <p className="text-[12px] text-metu-gray mt-3">geçmiş yükleniyor…</p>;
@@ -22,11 +25,15 @@ export default function EntryHistory({
             {row.username ? <> · @{row.username}</> : null}
           </div>
           {row.oldValue != null && row.oldValue !== '' && (
-            <p className="mt-1 whitespace-pre-wrap entry-body text-metu-gray">{row.oldValue}</p>
+            <div className="mt-1 text-metu-gray">
+              <EntryBody content={row.oldValue} onOpenTitle={onOpenTitle} />
+            </div>
           )}
-          <p className="mt-1 whitespace-pre-wrap entry-body text-metu-text">
-            {row.newValue}
-          </p>
+          {row.newValue != null && row.newValue !== '' && (
+            <div className="mt-1 text-metu-text">
+              <EntryBody content={row.newValue} onOpenTitle={onOpenTitle} />
+            </div>
+          )}
         </li>
       ))}
     </ol>

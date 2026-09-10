@@ -1,9 +1,11 @@
-import { useState, useEffect, useMemo, FormEvent } from 'react';
+import { useState, useEffect, useMemo, useRef, FormEvent } from 'react';
 import { Search, Menu, User, Bell, MessageSquare, X, ArrowLeft, Home } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
 import EntryHistory from './EntryHistory';
+import EntryBody from './EntryBody';
+import ComposerTools from './ComposerTools';
 import {
   api,
   clearSession,
@@ -75,6 +77,8 @@ export default function App() {
   const [favorited, setFavorited] = useState<Record<number, boolean>>({});
   const [modalBody, setModalBody] = useState('');
   const [fontSize, setFontSize] = useState(readFontSize);
+  const composeRef = useRef<HTMLTextAreaElement>(null);
+  const editRef = useRef<HTMLTextAreaElement>(null);
   const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [savingEntry, setSavingEntry] = useState(false);
@@ -233,6 +237,29 @@ export default function App() {
   const navigateToTitle = (title: NbTitle | NbTitleDetail) => {
     const key = title.slug || String(title.id);
     navigate(`/baslik/${encodeURIComponent(key)}`);
+  };
+
+  const openTitleByName = async (raw: string) => {
+    const name = decodeText(raw).toLowerCase().trim();
+    if (!name) return;
+    const local = titles.find((t) => decodeText(t.title).toLowerCase() === name);
+    if (local) {
+      navigateToTitle(local);
+      return;
+    }
+    try {
+      const res = await api.getTitles(name);
+      const hit = (res.items || []).find((t) => decodeText(t.title).toLowerCase() === name);
+      if (hit) {
+        navigateToTitle(hit);
+        return;
+      }
+    } catch {
+      /* keep query */
+    }
+    setSearchQuery(name);
+    setSearchFocus(false);
+    if (location.pathname !== '/') navigate('/');
   };
 
   const navigateToEntry = (id: number) => {
@@ -630,7 +657,9 @@ export default function App() {
         {editing ? (
           <div className="mb-3">
             {typeof idx === 'number' && <span className="mr-2 text-metu-gray text-[15px]">{idx + 1}.</span>}
+            <ComposerTools textareaRef={editRef} value={editDraft} onChange={setEditDraft} />
             <textarea
+              ref={editRef}
               value={editDraft}
               onChange={(e) => setEditDraft(e.target.value)}
               className="nb-input min-h-[120px] resize-none mt-1"
@@ -651,9 +680,12 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <div className="text-[15px] leading-relaxed text-metu-text mb-3 whitespace-pre-wrap entry-body">
-            {typeof idx === 'number' && <span className="mr-2 text-metu-gray">{idx + 1}.</span>}
-            {entry.content}
+          <div className="text-[15px] leading-relaxed text-metu-text mb-3">
+            <EntryBody
+              prefix={typeof idx === 'number' ? `${idx + 1}.` : undefined}
+              content={entry.content}
+              onOpenTitle={openTitleByName}
+            />
           </div>
         )}
         <div className="flex items-start justify-between gap-3 text-[12px] text-metu-gray">
@@ -703,7 +735,7 @@ export default function App() {
           </div>
         </div>
         {historyEntryId === entry.id && (
-          <EntryHistory items={revisions} loading={historyLoading} />
+          <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} />
         )}
       </motion.article>
     );
@@ -834,6 +866,7 @@ export default function App() {
             }}
             onFlash={showFlash}
             onEntryUpdated={patchEntryInLists}
+            onOpenTitleName={openTitleByName}
             onFavChange={(id, on) => setFavorited((prev) => ({ ...prev, [id]: on }))}
             onMessage={(username) => {
               setSelectedMessageUser(username);
@@ -964,7 +997,8 @@ export default function App() {
                 <div className="border-t border-metu-border pt-5">
                   <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">ilk entry'yi gir</h3>
                   <form onSubmit={handleCreateTitle}>
-                    <textarea value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
+                    <ComposerTools textareaRef={composeRef} value={newEntryContent} onChange={setNewEntryContent} />
+                    <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
                     <div className="mt-3">
                       <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">başlığı oluştur</button>
                     </div>
@@ -1023,7 +1057,8 @@ export default function App() {
               <div className="mt-10 pt-6 border-t border-metu-border">
                 <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">entry gir</h3>
                 <form onSubmit={handleAddEntry}>
-                  <textarea value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
+                  <ComposerTools textareaRef={composeRef} value={newEntryContent} onChange={setNewEntryContent} />
+                  <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
                   <div className="flex items-center justify-start mt-3">
                     <button type="submit" disabled={!newEntryContent.trim() || loading} className="nb-btn">yolla</button>
                   </div>

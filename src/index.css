@@ -110,6 +110,34 @@ input, textarea, select {
   text-underline-offset: 3px;
 }
 
+.nb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--color-metu-gray);
+}
+
+.nb-tools button:hover {
+  color: var(--color-metu-red);
+}
+
+.nb-math-block {
+  display: block;
+  margin: 0.6rem 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.nb-math-inline {
+  display: inline;
+}
+
+.mjx-container {
+  font-size: 1.05em;
+}
+
 @media (max-width: 640px) {
   .info-row {
     grid-template-columns: 1fr;

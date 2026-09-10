@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { api, formatDate, formatEditRange, decodeText, type NbEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
 import EntryHistory from './EntryHistory';
+import EntryBody from './EntryBody';
+import ComposerTools from './ComposerTools';
 
 const REL: Record<string, string> = {
   single: 'bekar',
@@ -26,6 +28,7 @@ type Props = {
   isOwn: boolean;
   isLoggedIn: boolean;
   onNavigateTitle: (titleId?: number | null) => void;
+  onOpenTitleName?: (title: string) => void;
   onNavigateEntry: (id: number) => void;
   onNavigateUser: (username: string) => void;
   onUpdated: (user: NbUser) => void;
@@ -41,6 +44,7 @@ export default function ProfilePage({
   isOwn,
   isLoggedIn,
   onNavigateTitle,
+  onOpenTitleName,
   onNavigateEntry,
   onNavigateUser,
   onUpdated,
@@ -64,6 +68,8 @@ export default function ProfilePage({
   const [comment, setComment] = useState('');
   const [caption, setCaption] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const editRef = useRef<HTMLTextAreaElement>(null);
+  const openTitle = (name: string) => onOpenTitleName?.(name);
 
   const username = profileUser?.username || '';
 
@@ -392,7 +398,7 @@ export default function ProfilePage({
               <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline text-left">
                 {decodeText(entry.title) || 'başlık'}
               </button>
-              <p className="entry-body mt-1">{entry.content}</p>
+              <EntryBody content={entry.content} onOpenTitle={openTitle} />
               <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
                 <span>
                   {entry.author ? <button onClick={() => onNavigateUser(entry.author!)} className="text-metu-red">@{entry.author}</button> : null}
@@ -426,7 +432,9 @@ export default function ProfilePage({
                 </button>
                 {editingThis ? (
                   <div className="mt-1">
+                    <ComposerTools textareaRef={editRef} value={editDraft} onChange={setEditDraft} />
                     <textarea
+                      ref={editRef}
                       value={editDraft}
                       onChange={(e) => setEditDraft(e.target.value)}
                       className="nb-input min-h-[120px] resize-none"
@@ -447,7 +455,7 @@ export default function ProfilePage({
                     </div>
                   </div>
                 ) : (
-                  <p className="entry-body mt-1">{entry.content}</p>
+                  <EntryBody content={entry.content} onOpenTitle={openTitle} />
                 )}
                 <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
                   <span>
@@ -471,7 +479,7 @@ export default function ProfilePage({
                   <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
                 </div>
                 {historyEntryId === entry.id && (
-                  <EntryHistory items={revisions} loading={historyLoading} />
+                  <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} />
                 )}
               </article>
             );
