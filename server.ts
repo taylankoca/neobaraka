@@ -1,4 +1,5 @@
 import express from "express";
+import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -7,6 +8,197 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const API_ORIGIN = process.env.API_ORIGIN || "https://api.neobaraka.com";
+const DEFAULT_DESCRIPTION = "ODTÜ'nün sözlüğü. Başlık aç, entry gir.";
+
+function siteUrl(): string {
+  const raw = (process.env.APP_URL || "").trim();
+  if (!raw || raw.includes("MY_APP") || !/^https?:\/\//i.test(raw)) {
+    return "https://neobaraka.com";
+  }
+  return raw.replace(/\/$/, "");
+}
+
+function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function clipText(value: string, max = 200): string {
+  const text = value.replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+function stripEntryText(value: string): string {
+  return clipText(
+    String(value || "")
+      .replace(/\\\[([\s\S]+?)\\\]/g, " ")
+      .replace(/\$\$([\s\S]+?)\$\$/g, " ")
+      .replace(/\\\(([\s\S]+?)\\\)/g, " ")
+      .replace(/\$([^$\n]+?)\$/g, " ")
+      .replace(/\(ek:\s*\d+\)/gi, " ")
+      .replace(/\(bkz:\s*\*?([^)]+)\)/gi, "$1")
+      .replace(/\(\*([^)]+)\)/g, "$1")
+      .replace(/`([^`]+)`/g, "$1"),
+  );
+}
+
+function decodeParam(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+async function apiGet<T>(apiPath: string): Promise<T | null> {
+  try {
+    const res = await fetch(API_ORIGIN + apiPath, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+type SeoTags = {
+  title: string;
+  description: string;
+  url: string;
+  type: "website" | "article" | "profile";
+};
+
+function seoBlock(tags: SeoTags): string {
+  const origin = siteUrl();
+  const image = `${origin}/og.png`;
+  const title = escapeHtml(tags.title);
+  const description = escapeHtml(clipText(tags.description || DEFAULT_DESCRIPTION));
+  const url = escapeHtml(tags.url);
+  const type = escapeHtml(tags.type);
+  return [
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    `<meta property="og:site_name" content="neobaraka" />`,
+    `<meta property="og:locale" content="tr_TR" />`,
+    `<meta property="og:type" content="${type}" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:image" content="${image}" />`,
+    `<meta property="og:image:secure_url" content="${image}" />`,
+    `<meta property="og:image:type" content="image/png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="neobaraka" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${title}" />`,
+    `<meta name="twitter:description" content="${description}" />`,
+    `<meta name="twitter:image" content="${image}" />`,
+    `<meta name="twitter:image:alt" content="neobaraka" />`,
+  ].join("\n    ");
+}
+
+function defaultSeo(pathname = "/"): SeoTags {
+  const origin = siteUrl();
+  return {
+    title: "neobaraka",
+    description: DEFAULT_DESCRIPTION,
+    url: `${origin}${pathname === "/" ? "/" : pathname}`,
+    type: "website",
+  };
+}
+
+async function seoForPath(pathname: string): Promise<SeoTags> {
+  const origin = siteUrl();
+  const fallback = defaultSeo(pathname);
+
+  const titleMatch = pathname.match(/^\/baslik\/([^/]+)\/?$/);
+  if (titleMatch) {
+    const slug = decodeParam(titleMatch[1]);
+    const data = await apiGet<{ title?: string; slug?: string; entries?: { content?: string }[] }>(
+      `/api/v1/titles/${encodeURIComponent(slug)}`,
+    );
+    const name = (data?.title || slug).trim();
+    const first = data?.entries?.[0]?.content;
+    const count = data?.entries?.length ?? 0;
+    const description = first
+      ? stripEntryText(first)
+      : count
+        ? `${count} entry`
+        : DEFAULT_DESCRIPTION;
+    const key = data?.slug || slug;
+    return {
+      title: `${name} - neobaraka`,
+      description,
+      url: `${origin}/baslik/${encodeURIComponent(key)}`,
+      type: "article",
+    };
+  }
+
+  const userMatch = pathname.match(/^\/yazar\/([^/]+)\/?$/);
+  if (userMatch) {
+    const username = decodeParam(userMatch[1]);
+    const data = await apiGet<{
+      username?: string;
+      fullName?: string | null;
+      dept?: string | null;
+      gradYear?: string | null;
+      bio?: string | null;
+      entryCount?: number;
+    }>(`/api/v1/users/${encodeURIComponent(username)}`);
+    const handle = data?.username || username;
+    const bits = [data?.fullName, data?.dept, data?.gradYear].filter(Boolean);
+    const bio = (data?.bio || "").trim();
+    const description = clipText(
+      [bits.join(" · "), bio, data?.entryCount ? `${data.entryCount} entry` : ""]
+        .filter(Boolean)
+        .join(". ") || DEFAULT_DESCRIPTION,
+    );
+    return {
+      title: `@${handle} - neobaraka`,
+      description,
+      url: `${origin}/yazar/${encodeURIComponent(handle)}`,
+      type: "profile",
+    };
+  }
+
+  const entryMatch = pathname.match(/^\/girdi\/(\d+)\/?$/);
+  if (entryMatch) {
+    const id = entryMatch[1];
+    const data = await apiGet<{
+      id?: number;
+      content?: string;
+      author?: string | null;
+      title?: string | null;
+    }>(`/api/v1/entries/${id}`);
+    const heading = (data?.title || `#${id}`).trim();
+    const who = data?.author ? `@${data.author}` : "";
+    const body = data?.content ? stripEntryText(data.content) : DEFAULT_DESCRIPTION;
+    return {
+      title: `${heading} - neobaraka`,
+      description: clipText([who, body].filter(Boolean).join(" · ")),
+      url: `${origin}/girdi/${id}`,
+      type: "article",
+    };
+  }
+
+  return fallback;
+}
+
+function applySeo(html: string, tags: SeoTags): string {
+  const block = `<!--seo-start-->\n    ${seoBlock(tags)}\n    <!--seo-end-->`;
+  if (html.includes("<!--seo-start-->") && html.includes("<!--seo-end-->")) {
+    return html.replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, block);
+  }
+  return html.replace("<head>", `<head>\n    ${block}`);
+}
 
 async function proxyApi(req: express.Request, res: express.Response) {
   try {
@@ -63,9 +255,15 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    app.get("*all", (_req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+    const indexPath = path.join(distPath, "index.html");
+    app.use(express.static(distPath, { index: false, maxAge: "7d" }));
+    app.get("*all", async (req, res) => {
+      const tags = await seoForPath(req.path || "/");
+      let html = fs.readFileSync(indexPath, "utf8");
+      html = applySeo(html, tags);
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=60");
+      res.send(html);
     });
   }
 

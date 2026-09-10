@@ -8,6 +8,7 @@ import EntryBody from './EntryBody';
 import ComposerTools, { insertAtCaret } from './ComposerTools';
 import AttachmentComposer, { uploadPending, type PendingAttachment } from './AttachmentComposer';
 import EntryAttachments from './EntryAttachments';
+import { applySeo, DEFAULT_DESCRIPTION, stripEntryText } from './seo';
 import {
   api,
   clearSession,
@@ -136,7 +137,40 @@ export default function App() {
   }, [fontSize]);
 
   useEffect(() => {
-    const site = 'neobaraka';
+    const path = location.pathname;
+    if (path.startsWith('/yazar/')) {
+      const name = profileUser?.username || selectedUser?.username || '';
+      const bits = [profileUser?.fullName, profileUser?.dept, profileUser?.bio].filter(Boolean);
+      applySeo({
+        title: name ? `@${decodeText(name)}` : 'profil',
+        description: String(bits[0] ? bits.join(' · ') : DEFAULT_DESCRIPTION),
+        path,
+        type: 'profile',
+      });
+      return;
+    }
+    if (path.startsWith('/girdi/')) {
+      const id = path.replace('/girdi/', '').split('/')[0];
+      const found = popular.find((e) => String(e.id) === id)
+        || selectedTitle?.entries.find((e) => String(e.id) === id);
+      applySeo({
+        title: found ? decodeText(found.title || selectedTitle?.title || `#${id}`) : `#${id}`,
+        description: found ? stripEntryText(found.content) : DEFAULT_DESCRIPTION,
+        path,
+        type: 'article',
+      });
+      return;
+    }
+    if (path.startsWith('/baslik/') && selectedTitle?.title) {
+      const first = selectedTitle.entries?.[0]?.content;
+      applySeo({
+        title: decodeText(selectedTitle.title),
+        description: first ? stripEntryText(first) : DEFAULT_DESCRIPTION,
+        path,
+        type: 'article',
+      });
+      return;
+    }
     let page = '';
     if (view === 'login') page = 'giriş';
     else if (view === 'signup') page = 'kayıt';
@@ -147,9 +181,12 @@ export default function App() {
       const name = profileUser?.username || selectedUser?.username || user?.username;
       page = name ? `@${decodeText(name)}` : 'profil';
     } else if (searchQuery.startsWith('#')) page = searchQuery;
-    else if (selectedTitle?.title) page = decodeText(selectedTitle.title);
-    document.title = page ? `${page} - ${site}` : site;
-  }, [view, selectedTitle?.title, profileUser?.username, selectedUser?.username, user?.username, selectedMessageUser, searchQuery]);
+    applySeo({
+      title: page || undefined,
+      description: DEFAULT_DESCRIPTION,
+      path,
+    });
+  }, [view, location.pathname, selectedTitle, profileUser, selectedUser?.username, user?.username, selectedMessageUser, searchQuery, popular]);
 
   useEffect(() => {
     loadTitles().catch(() => showFlash('başlıklar yüklenemedi'));

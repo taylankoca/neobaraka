@@ -113,6 +113,7 @@ export type NbEntry = {
   revisionCount?: number;
   title?: string | null;
   titleId?: number | null;
+  slug?: string | null;
   attachments?: NbAttachment[];
 };
 
