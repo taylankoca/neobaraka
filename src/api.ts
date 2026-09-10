@@ -37,6 +37,7 @@ export type NbUser = {
   favoriteMusic?: string | null;
   favoriteBooks?: string | null;
   favoriteMovies?: string | null;
+  following?: boolean;
   photoCount?: number;
   entryCount?: number;
   followerCount?: number;
@@ -303,6 +304,8 @@ export const api = {
   deleteAttachment: (id: number) => request<void>(`/attachments/${id}`, { method: 'DELETE' }),
   getPopular: (limit = 25) =>
     request<{ items: NbEntry[] }>(`/entries/popular?limit=${limit}`),
+  getBadi: (limit = 40) =>
+    request<{ items: NbEntry[] }>(`/entries/badi?limit=${limit}`),
   vote: (entryId: number, direction: 'up' | 'down') =>
     request<{ score: number; vote: string }>(`/entries/${entryId}/vote`, {
       method: 'POST',

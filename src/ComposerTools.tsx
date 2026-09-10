@@ -140,6 +140,43 @@ export default function ComposerTools({ textareaRef, value, onChange, ekCount = 
         </button>
         <button
           type="button"
+          title="bağlantı: [isim](https://…)"
+          onClick={() => {
+            const el = textareaRef.current;
+            const start = el?.selectionStart ?? value.length;
+            const end = el?.selectionEnd ?? value.length;
+            const selected = value.slice(start, end);
+            if (selected) {
+              const wrapped = `[${selected}](https://)`;
+              const next = value.slice(0, start) + wrapped + value.slice(end);
+              onChange(next);
+              requestAnimationFrame(() => {
+                const box = textareaRef.current;
+                if (!box) return;
+                box.focus();
+                const pos = start + wrapped.length - 1;
+                box.setSelectionRange(pos, pos);
+              });
+              return;
+            }
+            const wrapped = '[isim](https://)';
+            const next = value.slice(0, start) + wrapped + value.slice(end);
+            onChange(next);
+            requestAnimationFrame(() => {
+              const box = textareaRef.current;
+              if (!box) return;
+              box.focus();
+              box.setSelectionRange(start + 1, start + 5);
+            });
+          }}
+        >
+          url
+        </button>
+        <button type="button" title="yazar: @kullanıcı" onClick={() => insertAtCaret(textareaRef, value, onChange, '@')}>
+          @
+        </button>
+        <button
+          type="button"
           title="mathjax denklem"
           onClick={() => {
             setMathOpen(true);

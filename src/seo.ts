@@ -25,6 +25,8 @@ export function stripEntryText(value: string): string {
       .replace(/\(ek:\s*\d+\)/gi, ' ')
       .replace(/\(bkz:\s*\*?([^)]+)\)/gi, '$1')
       .replace(/\(\*([^)]+)\)/g, '$1')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
+      .replace(/https?:\/\/[^\s]+/g, ' ')
       .replace(/`([^`]+)`/g, '$1'),
   );
 }

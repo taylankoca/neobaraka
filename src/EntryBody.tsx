@@ -27,12 +27,14 @@ export default function EntryBody({
   content,
   onOpenTitle,
   onOpenAttachment,
+  onOpenUser,
   className = '',
   prefix,
 }: {
   content: string;
   onOpenTitle: (title: string) => void;
   onOpenAttachment?: (n: number) => void;
+  onOpenUser?: (username: string) => void;
   className?: string;
   prefix?: string;
 }) {
@@ -42,6 +44,35 @@ export default function EntryBody({
       {prefix ? <span className="mr-2 text-metu-gray">{prefix}</span> : null}
       {tokens.map((token, i) => {
         if (token.kind === 'text') return <span key={i}>{token.value}</span>;
+        if (token.kind === 'link') {
+          if (!/^https?:\/\//i.test(token.href)) {
+            return <span key={i}>{token.label}</span>;
+          }
+          return (
+            <a
+              key={i}
+              href={token.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nb-link break-all"
+              title={token.href}
+            >
+              {token.label}
+            </a>
+          );
+        }
+        if (token.kind === 'mention') {
+          return (
+            <button
+              key={i}
+              type="button"
+              className="nb-link"
+              onClick={() => onOpenUser?.(token.username)}
+            >
+              @{token.username}
+            </button>
+          );
+        }
         if (token.kind === 'ek') {
           return (
             <button

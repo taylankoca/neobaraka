@@ -50,6 +50,7 @@ export default function App() {
   const [titles, setTitles] = useState<NbTitle[]>([]);
   const [selectedTitle, setSelectedTitle] = useState<NbTitleDetail | null>(null);
   const [popular, setPopular] = useState<NbEntry[]>([]);
+  const [badi, setBadi] = useState<NbEntry[]>([]);
   const [user, setUser] = useState<NbUser | null>(getStoredUser());
   const [view, setView] = useState<View>('home');
   const [searchQuery, setSearchQuery] = useState('');
@@ -57,7 +58,7 @@ export default function App() {
   const [suggestIndex, setSuggestIndex] = useState(-1);
   const [remoteSuggest, setRemoteSuggest] = useState<NbTitle[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [sidebarTab, setSidebarTab] = useState<'all' | 'popular'>('all');
+  const [sidebarTab, setSidebarTab] = useState<'all' | 'badi'>('all');
   const [messageModal, setMessageModal] = useState<{ isOpen: boolean; username: string | null }>({ isOpen: false, username: null });
   const [selectedMessageUser, setSelectedMessageUser] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<{ username: string } | null>(null);
@@ -125,6 +126,19 @@ export default function App() {
   const loadPopular = async () => {
     const res = await api.getPopular(25);
     setPopular(res.items || []);
+  };
+
+  const loadBadi = async () => {
+    if (!getStoredUser()) {
+      setBadi([]);
+      return;
+    }
+    try {
+      const res = await api.getBadi(50);
+      setBadi(res.items || []);
+    } catch {
+      setBadi([]);
+    }
   };
 
   const loadTitleDetail = async (idOrSlug: string | number) => {
@@ -200,6 +214,7 @@ export default function App() {
           const token = localStorage.getItem('nb_token');
           if (token) setSession(token, me);
           loadFavorites();
+          loadBadi();
         })
         .catch(() => {
           clearSession();
@@ -597,6 +612,8 @@ export default function App() {
     clearSession();
     setUser(null);
     setFavorited({});
+    setBadi([]);
+    setSidebarTab('all');
     navigateToView('home');
     setSelectedMessageUser(null);
     setSelectedUser(null);
@@ -612,6 +629,7 @@ export default function App() {
       setUser(res.user);
       setLoginPassword('');
       loadFavorites();
+      loadBadi();
       navigate('/');
     } catch (err: any) {
       setAuthError(err.message || 'giriş başarısız');
@@ -634,6 +652,7 @@ export default function App() {
       setUser(res.user);
       setSignupPassword('');
       loadFavorites();
+      loadBadi();
       navigate('/');
     } catch (err: any) {
       setAuthError(err.message || 'kayıt başarısız');
@@ -780,6 +799,7 @@ export default function App() {
               prefix={typeof idx === 'number' ? `${idx + 1}.` : undefined}
               content={entry.content}
               onOpenTitle={openTitleByName}
+              onOpenUser={(username) => handleUserClick(username)}
               onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
             />
           </div>
@@ -835,7 +855,7 @@ export default function App() {
           onFlash={showFlash}
         />
         {own && historyEntryId === entry.id && (
-          <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} />
+          <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} onOpenUser={(u) => handleUserClick(u)} />
         )}
       </motion.article>
     );
@@ -968,6 +988,7 @@ export default function App() {
             onEntryUpdated={patchEntryInLists}
             onOpenTitleName={openTitleByName}
             onFavChange={(id, on) => setFavorited((prev) => ({ ...prev, [id]: on }))}
+            onBadiChange={loadBadi}
             onMessage={(username) => {
               setSelectedMessageUser(username);
               navigate('/mesajlar');
@@ -1323,7 +1344,15 @@ export default function App() {
           <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-metu-border flex gap-5">
               <button onClick={() => setSidebarTab('all')} className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'all' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}>tümü</button>
-              <button onClick={() => setSidebarTab('popular')} className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'popular' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}>beğenilenler</button>
+              <button
+                onClick={() => {
+                  setSidebarTab('badi');
+                  loadBadi();
+                }}
+                className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'badi' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}
+              >
+                badi
+              </button>
             </div>
             <div className="flex-1 overflow-y-auto py-1 pb-20 lg:pb-2">
               {sidebarTab === 'all' ? (
@@ -1340,17 +1369,28 @@ export default function App() {
                     <span className="text-[11px] text-metu-gray shrink-0">{title.entryCount}</span>
                   </button>
                 ))
+              ) : !isLoggedIn ? (
+                <p className="px-4 py-6 text-[12px] text-metu-gray">
+                  badi görmek için{' '}
+                  <button type="button" className="text-metu-red hover:underline" onClick={() => navigateToView('login')}>giriş yap</button>.
+                </p>
+              ) : badi.length === 0 ? (
+                <p className="px-4 py-6 text-[12px] text-metu-gray">henüz badi yok. bir yazarın sayfasından badi yap.</p>
               ) : (
-                popular.map((entry) => (
+                badi.map((entry) => (
                   <button
                     key={entry.id}
                     onClick={() => {
-                      navigateToEntry(entry.id);
+                      if (entry.titleId) navigate(`/baslik/${entry.titleId}`);
+                      else navigateToEntry(entry.id);
                       if (window.innerWidth < 1024) setIsSidebarOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2 text-[13px] ${searchQuery === `#${entry.id}` ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
+                    className={`w-full text-left px-4 py-2 text-[13px] ${view === 'home' && selectedTitle?.id === entry.titleId ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
                   >
-                    <span className="truncate block">{decodeText(entry.title || '')} <span className="text-metu-gray">#{entry.id}</span></span>
+                    <span className="truncate block">{decodeText(entry.title || '')}</span>
+                    <span className="text-[11px] text-metu-gray">
+                      {entry.author ? `@${decodeText(entry.author)}` : ''}
+                    </span>
                   </button>
                 ))
               )}

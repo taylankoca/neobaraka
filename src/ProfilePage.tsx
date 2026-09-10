@@ -37,6 +37,7 @@ type Props = {
   onFlash: (msg: string) => void;
   onEntryUpdated?: (entry: NbEntry) => void;
   onFavChange?: (id: number, on: boolean) => void;
+  onBadiChange?: () => void;
   onMessage?: (username: string) => void;
 };
 
@@ -53,6 +54,7 @@ export default function ProfilePage({
   onFlash,
   onEntryUpdated,
   onFavChange,
+  onBadiChange,
   onMessage,
 }: Props) {
   const [tab, setTab] = useState<'info' | 'photos' | 'entries' | 'favs'>('info');
@@ -71,6 +73,7 @@ export default function ProfilePage({
   const [active, setActive] = useState<NbPhoto | null>(null);
   const [comment, setComment] = useState('');
   const [caption, setCaption] = useState('');
+  const [badiBusy, setBadiBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const editEkRef = useRef<(() => void) | null>(null);
@@ -262,6 +265,27 @@ export default function ProfilePage({
     }
   };
 
+  const toggleBadi = async () => {
+    if (!username || badiBusy) return;
+    setBadiBusy(true);
+    try {
+      const res = profileUser.following
+        ? await api.unfollow(username)
+        : await api.follow(username);
+      onUpdated({
+        ...profileUser,
+        following: res.following,
+        followerCount: res.followerCount,
+      });
+      onBadiChange?.();
+      onFlash(res.following ? 'badi yapıldı' : 'badi çıkıldı');
+    } catch (err: any) {
+      onFlash(err.message || 'badi güncellenemedi');
+    } finally {
+      setBadiBusy(false);
+    }
+  };
+
   const sendComment = async (e: FormEvent) => {
     e.preventDefault();
     if (!active || !comment.trim()) return;
@@ -288,14 +312,26 @@ export default function ProfilePage({
           {profileUser.entryCount ?? 0} entry · {profileUser.followerCount ?? 0} takipçi · {profileUser.photoCount ?? photos.length} fotoğraf
         </p>
         {profileUser.bio && <p className="mt-3 nb-justify text-sm leading-relaxed">{profileUser.bio}</p>}
-        {isLoggedIn && !isOwn && onMessage && (
-          <button
-            type="button"
-            className="mt-4 nb-btn"
-            onClick={() => onMessage(profileUser.username)}
-          >
-            mesaj yaz
-          </button>
+        {isLoggedIn && !isOwn && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={badiBusy}
+              className={profileUser.following ? 'px-4 py-2 text-sm border border-metu-border hover:text-metu-red' : 'nb-btn'}
+              onClick={toggleBadi}
+            >
+              {profileUser.following ? 'badi çık' : 'badi yap'}
+            </button>
+            {onMessage && (
+              <button
+                type="button"
+                className="px-4 py-2 text-sm border border-metu-border hover:text-metu-red"
+                onClick={() => onMessage(profileUser.username)}
+              >
+                mesaj yaz
+              </button>
+            )}
+          </div>
         )}
       </header>
 
@@ -422,6 +458,7 @@ export default function ProfilePage({
                 content={entry.content}
                 onOpenTitle={openTitle}
                 onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
+                onOpenUser={onNavigateUser}
               />
               <EntryAttachments
                 entry={entry}
@@ -511,6 +548,7 @@ export default function ProfilePage({
                     content={entry.content}
                     onOpenTitle={openTitle}
                     onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
+                    onOpenUser={onNavigateUser}
                   />
                 )}
                 <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
@@ -544,7 +582,7 @@ export default function ProfilePage({
                   onFlash={onFlash}
                 />
                 {isOwn && historyEntryId === entry.id && (
-                  <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} />
+                  <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} onOpenUser={onNavigateUser} />
                 )}
               </article>
             );

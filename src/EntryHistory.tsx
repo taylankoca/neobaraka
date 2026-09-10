@@ -5,10 +5,12 @@ export default function EntryHistory({
   items,
   loading,
   onOpenTitle,
+  onOpenUser,
 }: {
   items: NbRevision[];
   loading: boolean;
   onOpenTitle: (title: string) => void;
+  onOpenUser?: (username: string) => void;
 }) {
   if (loading) {
     return <p className="text-[12px] text-metu-gray mt-3">geçmiş yükleniyor…</p>;
@@ -26,12 +28,12 @@ export default function EntryHistory({
           </div>
           {row.oldValue != null && row.oldValue !== '' && (
             <div className="mt-1 text-metu-gray">
-              <EntryBody content={row.oldValue} onOpenTitle={onOpenTitle} />
+              <EntryBody content={row.oldValue} onOpenTitle={onOpenTitle} onOpenUser={onOpenUser} />
             </div>
           )}
           {row.newValue != null && row.newValue !== '' && (
             <div className="mt-1 text-metu-text">
-              <EntryBody content={row.newValue} onOpenTitle={onOpenTitle} />
+              <EntryBody content={row.newValue} onOpenTitle={onOpenTitle} onOpenUser={onOpenUser} />
             </div>
           )}
         </li>

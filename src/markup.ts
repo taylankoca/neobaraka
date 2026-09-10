@@ -4,10 +4,50 @@ export type MarkupToken =
   | { kind: 'smart'; title: string }
   | { kind: 'star'; title: string }
   | { kind: 'ek'; n: number }
-  | { kind: 'math'; tex: string; display: boolean };
+  | { kind: 'math'; tex: string; display: boolean }
+  | { kind: 'link'; href: string; label: string }
+  | { kind: 'mention'; username: string };
 
 const MARKUP_RE =
   /\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$|\(ek:\s*(\d+)\)|\(bkz:\s*\*([^)]+?)\)|\(\*([^)]+?)\)|\(bkz:\s*([^)]+?)\)|`([^`]+?)`/gi;
+
+const LINK_RE =
+  /\[([^\]]{1,120})\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"'`\]]+)|(^|[^a-zA-Z0-9._%+-])@([a-zA-Z0-9_]{3,30})\b/gi;
+
+function trimUrl(raw: string): string {
+  let url = raw;
+  while (/[.,;:!?]+$/.test(url)) url = url.slice(0, -1);
+  while (url.endsWith(')') && (url.match(/\(/g) || []).length < (url.match(/\)/g) || []).length) {
+    url = url.slice(0, -1);
+  }
+  return url;
+}
+
+function parseInline(text: string): MarkupToken[] {
+  const tokens: MarkupToken[] = [];
+  let last = 0;
+  let match: RegExpExecArray | null;
+  const re = new RegExp(LINK_RE.source, LINK_RE.flags);
+  while ((match = re.exec(text))) {
+    if (match.index > last) {
+      tokens.push({ kind: 'text', value: text.slice(last, match.index) });
+    }
+    if (match[1] != null && match[2] != null) {
+      tokens.push({ kind: 'link', href: match[2], label: match[1].trim() });
+    } else if (match[3] != null) {
+      const href = trimUrl(match[3]);
+      const extra = match[3].slice(href.length);
+      tokens.push({ kind: 'link', href, label: href });
+      if (extra) tokens.push({ kind: 'text', value: extra });
+    } else if (match[5] != null) {
+      if (match[4]) tokens.push({ kind: 'text', value: match[4] });
+      tokens.push({ kind: 'mention', username: match[5].toLowerCase() });
+    }
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) tokens.push({ kind: 'text', value: text.slice(last) });
+  return tokens.filter((t) => t.kind !== 'text' || t.value !== '');
+}
 
 export function parseMarkup(input: string): MarkupToken[] {
   const tokens: MarkupToken[] = [];
@@ -30,7 +70,7 @@ export function parseMarkup(input: string): MarkupToken[] {
     last = match.index + match[0].length;
   }
   if (last < input.length) tokens.push({ kind: 'text', value: input.slice(last) });
-  return tokens.filter((t) => t.kind !== 'text' || t.value !== '');
+  return tokens.flatMap((token) => (token.kind === 'text' ? parseInline(token.value) : [token]));
 }
 
 export function insertSnippet(
