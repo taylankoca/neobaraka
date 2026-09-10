@@ -707,17 +707,12 @@ export default function App() {
                 {own && !editing && (
                   <button onClick={() => startEditEntry(entry)} className="hover:text-metu-red">düzenle</button>
                 )}
-                {(edited || historyEntryId === entry.id) && (
+                {own && (edited || historyEntryId === entry.id) && (
                   <button onClick={() => toggleHistory(entry.id)} className="hover:text-metu-red">
                     {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
                   </button>
                 )}
               </>
-            )}
-            {!isLoggedIn && edited && (
-              <button onClick={() => toggleHistory(entry.id)} className="hover:text-metu-red">
-                {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
-              </button>
             )}
             </div>
             {editRange && <div className="mt-1.5 text-left">{editRange}</div>}
@@ -734,7 +729,7 @@ export default function App() {
             </div>
           </div>
         </div>
-        {historyEntryId === entry.id && (
+        {own && historyEntryId === entry.id && (
           <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} />
         )}
       </motion.article>

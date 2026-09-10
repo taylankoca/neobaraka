@@ -469,7 +469,7 @@ export default function ProfilePage({
                         düzenle
                       </button>
                     )}
-                    {(edited || historyEntryId === entry.id) && (
+                    {isOwn && (edited || historyEntryId === entry.id) && (
                       <button type="button" onClick={() => toggleEntryHistory(entry.id)} className="ml-3 hover:text-metu-red">
                         {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
                       </button>
@@ -478,7 +478,7 @@ export default function ProfilePage({
                   </span>
                   <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
                 </div>
-                {historyEntryId === entry.id && (
+                {isOwn && historyEntryId === entry.id && (
                   <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} />
                 )}
               </article>
