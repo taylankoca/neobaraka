@@ -339,7 +339,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  signup: (payload: { username: string; email: string; password: string }) =>
+  signup: (payload: { username: string; email: string; password: string; termsAccepted: boolean; termsVersion: string }) =>
     request<{ ok: boolean; message: string; email: string }>('/auth/signup', {
       method: 'POST',
       body: JSON.stringify(payload),

@@ -315,6 +315,50 @@ input, textarea, select {
   display: inline;
 }
 
+.nb-terms {
+  max-height: 16rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-metu-border);
+  background: #ffffff;
+  padding: 0.85rem 0.95rem;
+  text-align: left;
+}
+
+.nb-terms-copy {
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.nb-terms-copy h2 {
+  font-size: 0.88rem;
+  margin: 1.1rem 0 0.35rem;
+  font-weight: 600;
+}
+
+.nb-terms-copy p,
+.nb-terms-copy ul {
+  margin-bottom: 0.7rem;
+}
+
+.nb-terms-copy ul {
+  padding-left: 1.15rem;
+  list-style: disc;
+}
+
+.nb-terms-copy li {
+  margin-bottom: 0.25rem;
+}
+
+.nb-terms-hint {
+  margin-top: 0.45rem;
+  font-size: 0.72rem;
+  color: var(--color-metu-gray);
+}
+
+.nb-terms-hint.is-done {
+  color: var(--color-metu-red);
+}
+
 .nb-atts {
   display: flex;
   flex-wrap: wrap;

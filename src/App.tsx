@@ -9,6 +9,7 @@ import ComposerTools, { insertAtCaret } from './ComposerTools';
 import AttachmentComposer, { uploadPending, type PendingAttachment } from './AttachmentComposer';
 import EntryAttachments from './EntryAttachments';
 import { applySeo, DEFAULT_DESCRIPTION, stripEntryText } from './seo';
+import { TermsArticles, TermsScroll, TERMS_VERSION } from './terms';
 import {
   api,
   clearSession,
@@ -28,7 +29,7 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'messages' | 'notifications' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset';
+type View = 'home' | 'profile' | 'messages' | 'notifications' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms';
 
 const startedVerify = new Set<string>();
 
@@ -92,6 +93,8 @@ export default function App() {
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [signupDone, setSignupDone] = useState('');
+  const [termsRead, setTermsRead] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [forgotDone, setForgotDone] = useState('');
   const [verifyNote, setVerifyNote] = useState('doğrulanıyor…');
   const [resetPassword, setResetPassword] = useState('');
@@ -217,6 +220,7 @@ export default function App() {
     let page = '';
     if (view === 'login') page = 'giriş';
     else if (view === 'signup') page = 'kayıt';
+    else if (view === 'terms') page = 'sözleşme';
     else if (view === 'forgot-password') page = 'şifre';
     else if (view === 'verify') page = 'doğrulama';
     else if (view === 'reset') page = 'şifre';
@@ -282,6 +286,8 @@ export default function App() {
       setView('login');
     } else if (path === '/kayit') {
       setView('signup');
+    } else if (path === '/sozlesme') {
+      setView('terms');
     } else if (path === '/') {
       setView('home');
       if (titles.length && !selectedTitle) {
@@ -289,6 +295,12 @@ export default function App() {
       }
     }
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (view !== 'signup') return;
+    setTermsRead(false);
+    setTermsAccepted(false);
+  }, [view]);
 
   useEffect(() => {
     const path = location.pathname;
@@ -432,6 +444,7 @@ export default function App() {
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
       case 'signup': navigate('/kayit'); break;
+      case 'terms': navigate('/sozlesme'); break;
       default: navigate('/');
     }
   };
@@ -749,12 +762,18 @@ export default function App() {
       setAuthError('şifre en az 8 karakter olmalı');
       return;
     }
+    if (!termsRead || !termsAccepted) {
+      setAuthError('sözleşmeyi sonuna kadar okuyup kabul etmeden kayıt olunamaz');
+      return;
+    }
     setLoading(true);
     try {
       const res = await api.signup({
         username: signupUsername.trim().toLowerCase(),
         email: signupEmail.trim().toLowerCase(),
         password: signupPassword,
+        termsAccepted: true,
+        termsVersion: TERMS_VERSION,
       });
       setSignupPassword('');
       setSignupDone(res.message || 'doğrulama maili gönderildi');
@@ -1050,7 +1069,8 @@ export default function App() {
                 </button>
               </form>
               <div className="mt-8 pt-5 border-t border-metu-border text-sm text-metu-gray space-y-3">
-                <p>henüz yazar değil misin? <button onClick={() => setView('signup')} className="text-metu-red hover:underline">kayıt ol</button></p>
+                <p>henüz yazar değil misin? <button onClick={() => navigateToView('signup')} className="text-metu-red hover:underline">kayıt ol</button></p>
+                <p><button type="button" onClick={() => navigate('/sozlesme')} className="text-xs hover:text-metu-red">kullanıcı sözleşmesi</button></p>
                 <button onClick={() => navigate('/')} className="text-xs hover:text-metu-red">vazgeç, sadece okumak istiyorum</button>
               </div>
             </div>
@@ -1131,8 +1151,8 @@ export default function App() {
 
     if (view === 'signup') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
+        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4 py-8">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl w-full nb-paper">
             <div className="p-8">
               <div className="mb-8">
                 <p className="text-[11px] tracking-[0.25em] uppercase text-metu-gray">odtü sözlüğü</p>
@@ -1160,15 +1180,48 @@ export default function App() {
                   <label className="block text-xs text-metu-gray mb-1">şifre (en az 8)</label>
                   <input type="password" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required minLength={8} className="nb-input" placeholder="••••••••" />
                 </div>
+                <div>
+                  <p className="text-xs text-metu-gray mb-2">kullanıcı sözleşmesi</p>
+                  <TermsScroll completed={termsRead} onComplete={() => setTermsRead(true)} />
+                  <label className={`mt-3 flex items-start gap-2 text-sm ${termsRead ? 'text-metu-text' : 'text-metu-gray'}`}>
+                    <input
+                      type="checkbox"
+                      className="mt-1 disabled:cursor-not-allowed"
+                      checked={termsAccepted}
+                      disabled={!termsRead}
+                      onChange={(e) => setTermsAccepted(e.target.checked && termsRead)}
+                    />
+                    <span>sözleşmeyi sonuna kadar okudum, 18 yaşını doldurdum, kabul ediyorum.</span>
+                  </label>
+                  <p className="text-[11px] text-metu-gray mt-1">
+                    <a href="/sozlesme" target="_blank" rel="noreferrer" className="nb-link">tam metin</a>
+                  </p>
+                </div>
                 {authError && <p className="text-sm text-metu-red">{authError}</p>}
-                <button type="submit" disabled={loading} className="nb-btn w-full">
-                  {loading ? 'kaydediliyor...' : 'kayıt ol'}
+                <button type="submit" disabled={loading || !termsRead || !termsAccepted} className="nb-btn w-full">
+                  {loading ? 'kaydediliyor...' : !termsRead ? 'önce sözleşmeyi oku' : !termsAccepted ? 'sözleşmeyi kabul et' : 'kayıt ol'}
                 </button>
               </form>
               )}
               <div className="mt-8 pt-5 border-t border-metu-border text-sm text-metu-gray space-y-3">
                 <p>zaten yazar mısın? <button onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button></p>
                 <button onClick={() => navigateToView('home')} className="text-xs hover:text-metu-red">vazgeç, sadece okumak istiyorum</button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      );
+    }
+
+    if (view === 'terms') {
+      return (
+        <div className="min-h-screen bg-metu-bg px-4 py-8">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto w-full nb-paper">
+            <div className="p-8">
+              <TermsArticles />
+              <div className="mt-8 pt-5 border-t border-metu-border flex flex-wrap gap-4 text-sm">
+                <button type="button" className="nb-btn" onClick={() => navigateToView('signup')}>kayıt ol</button>
+                <button type="button" className="nb-ghost" onClick={() => navigateToView('home')}>sözlüğe dön</button>
               </div>
             </div>
           </motion.div>
@@ -1441,7 +1494,7 @@ export default function App() {
     }
   };
 
-  if (view === 'login' || view === 'signup' || view === 'forgot-password' || view === 'verify' || view === 'reset') {
+  if (view === 'login' || view === 'signup' || view === 'forgot-password' || view === 'verify' || view === 'reset' || view === 'terms') {
     return renderContent();
   }
 

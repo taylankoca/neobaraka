@@ -109,6 +109,14 @@ function seoBlock(tags: SeoTags): string {
 
 function defaultSeo(pathname = "/"): SeoTags {
   const origin = siteUrl();
+  if (pathname === "/sozlesme") {
+    return {
+      title: "kullanıcı sözleşmesi - neobaraka",
+      description: "neobaraka kullanıcı sözleşmesi. kayıt için baştan sona okunur ve kabul edilir.",
+      url: `${origin}/sozlesme`,
+      type: "website",
+    };
+  }
   return {
     title: "neobaraka",
     description: DEFAULT_DESCRIPTION,
