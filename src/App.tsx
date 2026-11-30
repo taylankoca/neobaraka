@@ -957,6 +957,15 @@ export default function App() {
               onOpenUser={(username) => handleUserClick(username)}
               onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
             />
+            <EntryAttachments
+              entry={entry}
+              isOwn={own}
+              isLoggedIn={isLoggedIn}
+              openRequest={attOpen?.entryId === entry.id ? attOpen : null}
+              onAttachmentsChange={(attachments) => patchEntryAttachments(entry.id, attachments)}
+              onNavigateUser={(username) => handleUserClick(username)}
+              onFlash={showFlash}
+            />
           </div>
         )}
         <div className="flex items-start justify-between gap-3 text-[12px] text-metu-gray">
@@ -1000,15 +1009,6 @@ export default function App() {
             </div>
           </div>
         </div>
-        <EntryAttachments
-          entry={entry}
-          isOwn={own}
-          isLoggedIn={isLoggedIn}
-          openRequest={attOpen?.entryId === entry.id ? attOpen : null}
-          onAttachmentsChange={(attachments) => patchEntryAttachments(entry.id, attachments)}
-          onNavigateUser={(username) => handleUserClick(username)}
-          onFlash={showFlash}
-        />
         {own && historyEntryId === entry.id && (
           <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} onOpenUser={(u) => handleUserClick(u)} />
         )}
@@ -1471,7 +1471,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <header className="flex items-center gap-3 px-3 sm:px-4 py-2.5 border-b border-metu-border bg-[#fbf8f1] z-20">
+      <header className="flex items-center gap-3 px-3 sm:px-4 py-2.5 border-b border-metu-border bg-white z-20">
         <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1 text-metu-gray lg:hidden" aria-label="başlıklar"><Menu size={20} /></button>
         <button className="serif text-lg sm:text-xl tracking-tight shrink-0" onClick={() => navigateToView('home')}>neobaraka</button>
         <div className="flex-1 relative min-w-0">
@@ -1501,7 +1501,7 @@ export default function App() {
           />
           <Search className="absolute left-0 top-2 text-metu-gray" size={14} />
           {searchFocus && (suggestions.length > 0 || canCreateFromQuery) && (
-            <ul className="absolute left-0 right-0 top-full mt-1 z-30 bg-[#fbf8f1] border border-metu-border max-h-72 overflow-y-auto">
+            <ul className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-metu-border max-h-72 overflow-y-auto">
               {canCreateFromQuery && (
                 <li>
                   <button
@@ -1560,7 +1560,7 @@ export default function App() {
         {isSidebarOpen && (
           <button className="fixed inset-0 bg-black/25 z-[9] lg:hidden" aria-label="kapat" onClick={() => setIsSidebarOpen(false)} />
         )}
-        <aside className={`fixed lg:relative z-10 h-full bg-[#fbf8f1] border-r border-metu-border transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-72 -translate-x-full lg:translate-x-0 lg:w-72'}`}>
+        <aside className={`fixed lg:relative z-10 h-full bg-white border-r border-metu-border transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-72 -translate-x-full lg:translate-x-0 lg:w-72'}`}>
           <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-metu-border flex gap-5">
               <button onClick={() => setSidebarTab('all')} className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'all' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}>tümü</button>
@@ -1622,7 +1622,7 @@ export default function App() {
         </main>
       </div>
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 border-t border-metu-border bg-[#fbf8f1] grid grid-cols-4 text-[11px]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 border-t border-metu-border bg-white grid grid-cols-4 text-[11px]">
         <button onClick={() => { setIsSidebarOpen(true); navigateToView('home'); }} className={`py-2.5 ${view === 'home' ? 'text-metu-red' : 'text-metu-gray'}`}>
           <Home size={16} className="mx-auto mb-0.5" />başlıklar
         </button>

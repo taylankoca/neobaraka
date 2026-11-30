@@ -433,7 +433,7 @@ export default function ProfilePage({
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {photos.map((p) => (
               <button key={p.id} onClick={() => openPhoto(p.id)} className="text-left group">
-                <img src={p.url} alt={p.caption || ''} className="w-full aspect-square object-cover border border-metu-border bg-[#ece4d4]" />
+                <img src={p.url} alt={p.caption || ''} className="w-full aspect-square object-cover border border-metu-border bg-[#f3f3f3]" />
                 <p className="text-[11px] text-metu-gray mt-1 truncate">{p.caption || 'fotoğraf'} · {p.commentCount} yorum · {p.viewCount} bakış</p>
               </button>
             ))}
@@ -545,12 +545,23 @@ export default function ProfilePage({
                     </div>
                   </div>
                 ) : (
+                  <>
                   <EntryBody
                     content={entry.content}
                     onOpenTitle={openTitle}
                     onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
                     onOpenUser={onNavigateUser}
                   />
+                  <EntryAttachments
+                    entry={entry}
+                    isOwn={isOwn}
+                    isLoggedIn={isLoggedIn}
+                    openRequest={attOpen?.entryId === entry.id ? attOpen : null}
+                    onAttachmentsChange={(attachments) => patchAttachments(entry, attachments)}
+                    onNavigateUser={onNavigateUser}
+                    onFlash={onFlash}
+                  />
+                  </>
                 )}
                 <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
                   <span className="min-w-0">
@@ -573,15 +584,6 @@ export default function ProfilePage({
                   </span>
                   <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
                 </div>
-                <EntryAttachments
-                  entry={entry}
-                  isOwn={isOwn}
-                  isLoggedIn={isLoggedIn}
-                  openRequest={attOpen?.entryId === entry.id ? attOpen : null}
-                  onAttachmentsChange={(attachments) => patchAttachments(entry, attachments)}
-                  onNavigateUser={onNavigateUser}
-                  onFlash={onFlash}
-                />
                 {isOwn && historyEntryId === entry.id && (
                   <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} onOpenUser={onNavigateUser} />
                 )}
