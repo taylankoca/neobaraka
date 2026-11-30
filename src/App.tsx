@@ -30,6 +30,8 @@ import {
 } from './api';
 
 type View = 'home' | 'profile' | 'messages' | 'notifications' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms';
+type SidebarTab = 'all' | 'badi';
+const SHOW_SIDEBAR_BADI_TAB = false;
 
 const startedVerify = new Set<string>();
 
@@ -78,7 +80,7 @@ export default function App() {
   const [suggestIndex, setSuggestIndex] = useState(-1);
   const [remoteSuggest, setRemoteSuggest] = useState<NbTitle[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [sidebarTab, setSidebarTab] = useState<'all' | 'badi'>('all');
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('all');
   const [messageModal, setMessageModal] = useState<{ isOpen: boolean; username: string | null }>({ isOpen: false, username: null });
   const [selectedMessageUser, setSelectedMessageUser] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<{ username: string } | null>(null);
@@ -1617,15 +1619,17 @@ export default function App() {
           <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-metu-border flex gap-5">
               <button onClick={() => setSidebarTab('all')} className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'all' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}>tümü</button>
-              <button
-                onClick={() => {
-                  setSidebarTab('badi');
-                  loadBadi();
-                }}
-                className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'badi' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}
-              >
-                badi
-              </button>
+              {SHOW_SIDEBAR_BADI_TAB && (
+                <button
+                  onClick={() => {
+                    setSidebarTab('badi');
+                    loadBadi();
+                  }}
+                  className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'badi' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}
+                >
+                  badi
+                </button>
+              )}
             </div>
             <div className="flex-1 overflow-y-auto py-1 pb-20 lg:pb-2">
               {sidebarTab === 'all' ? (
