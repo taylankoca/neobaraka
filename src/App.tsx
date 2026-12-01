@@ -250,23 +250,6 @@ export default function App() {
     });
   }, [view, location.pathname, selectedTitle, profileUser, selectedUser?.username, user?.username, selectedMessageUser, searchQuery, popular, badi, soloEntry]);
 
-  const gtmPath = useRef<string | null>(null);
-  useEffect(() => {
-    const path = `${location.pathname}${location.search}`;
-    const first = gtmPath.current === null;
-    if (gtmPath.current === path) return;
-    gtmPath.current = path;
-    if (first) return;
-    const win = window as Window & { dataLayer?: Record<string, unknown>[] };
-    const layer = (win.dataLayer = win.dataLayer || []);
-    layer.push({
-      event: 'page_view',
-      page_path: path,
-      page_location: window.location.href,
-      page_title: document.title,
-    });
-  }, [location.pathname, location.search]);
-
   useEffect(() => {
     const q = decodeText(searchQuery).trim();
     const next = !q || q.startsWith('#') || q.startsWith('@') ? '' : q;

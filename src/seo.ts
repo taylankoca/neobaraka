@@ -83,4 +83,30 @@ export function applySeo(partial: {
     document.head.appendChild(canonical);
   }
   canonical.setAttribute('href', url);
+  schedulePageView(partial.path || '/');
+}
+
+let pageTimer = 0;
+let pageStarted = false;
+let pageSent = '';
+
+function schedulePageView(path: string) {
+  window.clearTimeout(pageTimer);
+  pageTimer = window.setTimeout(() => {
+    if (!pageStarted) {
+      pageStarted = true;
+      pageSent = path;
+      return;
+    }
+    if (pageSent === path) return;
+    pageSent = path;
+    const win = window as Window & { dataLayer?: Record<string, unknown>[] };
+    const layer = (win.dataLayer = win.dataLayer || []);
+    layer.push({
+      event: 'page_view',
+      page_path: path,
+      page_location: window.location.href,
+      page_title: document.title,
+    });
+  }, 300);
 }
