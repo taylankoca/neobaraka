@@ -188,51 +188,62 @@ export function clearSession() {
   localStorage.removeItem(USER_KEY);
 }
 
-export function formatDate(value: string | Date | null | undefined): string {
-  if (!value) return '';
-  const dt = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(dt.getTime())) return String(value);
-  return dt.toLocaleString('tr-TR', {
-    day: '2-digit',
-    month: '2-digit',
+const TURKEY_TZ = 'Europe/Istanbul';
+
+function parseInstant(value: string | Date | null | undefined): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const raw = value.trim();
+  if (!raw) return null;
+  const zoned = /[zZ]$/.test(raw) || /[+-]\d{2}:?\d{2}$/.test(raw);
+  const naive = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw);
+  const dt = new Date(zoned || !naive ? raw : `${raw.replace(' ', 'T')}Z`);
+  return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
+function turkeyParts(dt: Date) {
+  const bag: Record<string, string> = {};
+  for (const part of new Intl.DateTimeFormat('en-GB', {
+    timeZone: TURKEY_TZ,
     year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-  }).replace(/\s+/g, '\u00a0');
+    hourCycle: 'h23',
+  }).formatToParts(dt)) {
+    if (part.type !== 'literal') bag[part.type] = part.value;
+  }
+  if (bag.hour === '24') bag.hour = '00';
+  return bag;
 }
 
-function pad2(n: number) {
-  return String(n).padStart(2, '0');
+function turkeyStamp(dt: Date) {
+  const p = turkeyParts(dt);
+  return `${p.day}.${p.month}.${p.year}\u00a0${p.hour}:${p.minute}`;
 }
 
-function formatDay(dt: Date) {
-  return `${pad2(dt.getDate())}.${pad2(dt.getMonth() + 1)}.${dt.getFullYear()}`;
-}
-
-function formatClock(dt: Date) {
-  return `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+export function formatDate(value: string | Date | null | undefined): string {
+  if (!value) return '';
+  const dt = parseInstant(value);
+  if (!dt) return String(value);
+  return turkeyStamp(dt);
 }
 
 export function formatEditRange(
   first?: string | Date | null,
   last?: string | Date | null,
 ): string {
-  const parse = (value: string | Date | null | undefined) => {
-    if (!value) return null;
-    const dt = value instanceof Date ? value : new Date(value);
-    return Number.isNaN(dt.getTime()) ? null : dt;
-  };
-  const start = parse(first);
-  const end = parse(last) || start;
+  const start = parseInstant(first);
+  const end = parseInstant(last) || start;
   if (!start || !end) return '';
-  const sameDay =
-    start.getFullYear() === end.getFullYear()
-    && start.getMonth() === end.getMonth()
-    && start.getDate() === end.getDate();
-  const sameMinute = sameDay && start.getHours() === end.getHours() && start.getMinutes() === end.getMinutes();
-  if (sameMinute) return `${formatDay(start)}\u00a0${formatClock(start)}`;
-  if (sameDay) return `${formatDay(start)}\u00a0${formatClock(start)}\u00a0~\u00a0${formatClock(end)}`;
-  return `${formatDay(start)}\u00a0${formatClock(start)}\u00a0~\u00a0${formatDay(end)}\u00a0${formatClock(end)}`;
+  const a = turkeyParts(start);
+  const b = turkeyParts(end);
+  const sameDay = a.year === b.year && a.month === b.month && a.day === b.day;
+  const sameMinute = sameDay && a.hour === b.hour && a.minute === b.minute;
+  if (sameMinute) return `${a.day}.${a.month}.${a.year}\u00a0${a.hour}:${a.minute}`;
+  if (sameDay) return `${a.day}.${a.month}.${a.year}\u00a0${a.hour}:${a.minute}\u00a0~\u00a0${b.hour}:${b.minute}`;
+  return `${turkeyStamp(start)}\u00a0~\u00a0${turkeyStamp(end)}`;
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
