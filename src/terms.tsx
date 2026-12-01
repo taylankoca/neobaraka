@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export const TERMS_VERSION = '2026-11-30';
+export const TERMS_VERSION = '2026-12-01';
 
 function Kanun({
   no,
@@ -25,10 +25,28 @@ export function TermsArticles() {
         burası bir sözlük. sen yazarsın, başkası okur. biz sunucuyu açık tutarız.
         kayda basmadan önce bunu baştan sona oku. okumadan, kabul etmeden üye olunmaz.
       </p>
+      <p>
+        amacımız, piyasada çoğalan düşük nitelikli sözlüklerin yerine, zekâsıyla seçilmiş
+        bir topluluğun ortak dikkatini burada toplamaktır. yazı acele etmez; birbirini okuyan insanlar birikir.
+      </p>
+      <p>
+        ilerde bu işten gelir elde etmek isteriz. buna ilişkin bir planımız henüz yoktur:
+        bugün bir ücret, bir tarife, bir ürün yok. günün birinde olursa bu metin değişir, sürüm yenilenir.
+      </p>
 
       <h2>1. kim, ne</h2>
       <p>
         bu metin seni (yazar / kullanıcı) ile neobaraka.com’u işleten taraf arasında bağlar.
+        işleten,{' '}
+        <a href="https://livstag.com" target="_blank" rel="noreferrer noopener" className="nb-link">livstag.com</a>
+        {' '}üzerindeki LIVSTAG YAZILIM ORGANİZASYON YAYINCILIK TİCARET LİMİTED ŞİRKETİ’dir.
+        Kızılırmak Mahallesi, Dumlupınar Bulvarı, No: 3 C-1 / 160, Çankaya, Ankara — Türkiye.
+        yazışma: livstag@livstag.com.
+        vergi no: 6081259643 (Başkent VD). ticaret sicil no: 445351.
+        mersis no: 0608 1259 6430 0001.
+        iban (try): TR71 0011 1000 0000 0094 2468 55.
+      </p>
+      <p>
         site, kullanıcıların ürettiği başlık, entry, ek, fotoğraf, mesaj ve benzeri içeriğe
         {' '}<Kanun no={5651}>5651 sayılı Kanun</Kanun> md. 5 anlamında yer sağlar.
         sen, yayına verdiğin her satır için aynı kanunun md. 4 anlamında içerik sağlayıcısın.

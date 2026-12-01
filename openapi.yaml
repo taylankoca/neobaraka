@@ -57,7 +57,7 @@ paths:
                   type: boolean
                 termsVersion:
                   type: string
-                  example: '2026-11-30'
+                  example: '2026-12-01'
               required: [username, email, password, termsAccepted, termsVersion]
       responses:
         201:
