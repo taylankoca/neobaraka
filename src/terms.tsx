@@ -44,7 +44,6 @@ export function TermsArticles() {
         yazışma: livstag@livstag.com.
         vergi no: 6081259643 (Başkent VD). ticaret sicil no: 445351.
         mersis no: 0608 1259 6430 0001.
-        iban (try): TR71 0011 1000 0000 0094 2468 55.
       </p>
       <p>
         site, kullanıcıların ürettiği başlık, entry, ek, fotoğraf, mesaj ve benzeri içeriğe
