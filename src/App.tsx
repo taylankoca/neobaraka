@@ -9,6 +9,7 @@ import ComposerTools, { insertAtCaret } from './ComposerTools';
 import AttachmentComposer, { uploadPending, type PendingAttachment } from './AttachmentComposer';
 import EntryAttachments from './EntryAttachments';
 import { applySeo, DEFAULT_DESCRIPTION, stripEntryText } from './seo';
+import { lowerEntry, onEntryInput } from './entryCase';
 import { TermsArticles, TermsScroll, TERMS_VERSION } from './terms';
 import {
   api,
@@ -656,7 +657,7 @@ export default function App() {
 
   const startEditEntry = (entry: NbEntry) => {
     setEditingEntryId(entry.id);
-    setEditDraft(entry.content);
+    setEditDraft(lowerEntry(entry.content));
     setEditPendingAtts([]);
     setHistoryEntryId(null);
   };
@@ -960,7 +961,7 @@ export default function App() {
             <ComposerTools
               textareaRef={editRef}
               value={editDraft}
-              onChange={setEditDraft}
+              onChange={(value) => setEditDraft(lowerEntry(value))}
               ekCount={(entry.attachments?.length || 0) + editPendingAtts.length}
               pendingCount={editPendingAtts.length}
               onOpenEk={() => editEkRef.current?.()}
@@ -968,7 +969,7 @@ export default function App() {
             <textarea
               ref={editRef}
               value={editDraft}
-              onChange={(e) => setEditDraft(e.target.value)}
+              onChange={onEntryInput(setEditDraft)}
               className="nb-input min-h-[120px] resize-none"
               maxLength={10000}
             />
@@ -976,7 +977,7 @@ export default function App() {
               items={editPendingAtts}
               onChange={setEditPendingAtts}
               existingCount={entry.attachments?.length || 0}
-              onInsertRef={(n) => insertAtCaret(editRef, editDraft, setEditDraft, `(ek: ${n})`)}
+              onInsertRef={(n) => insertAtCaret(editRef, editDraft, (value) => setEditDraft(lowerEntry(value)), `(ek: ${n})`)}
               onFlash={showFlash}
               openRef={editEkRef}
             />
@@ -1420,16 +1421,16 @@ export default function App() {
                     <ComposerTools
                       textareaRef={composeRef}
                       value={newEntryContent}
-                      onChange={setNewEntryContent}
+                      onChange={(value) => setNewEntryContent(lowerEntry(value))}
                       ekCount={pendingAtts.length}
                       pendingCount={pendingAtts.length}
                       onOpenEk={() => composeEkRef.current?.()}
                     />
-                    <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
+                    <textarea ref={composeRef} value={newEntryContent} onChange={onEntryInput(setNewEntryContent)} placeholder="hocam bu başlığın ilk entry'si ne olsun?" className="nb-input min-h-[140px] resize-none" />
                     <AttachmentComposer
                       items={pendingAtts}
                       onChange={setPendingAtts}
-                      onInsertRef={(n) => insertAtCaret(composeRef, newEntryContent, setNewEntryContent, `(ek: ${n})`)}
+                      onInsertRef={(n) => insertAtCaret(composeRef, newEntryContent, (value) => setNewEntryContent(lowerEntry(value)), `(ek: ${n})`)}
                       onFlash={showFlash}
                       openRef={composeEkRef}
                     />
@@ -1496,16 +1497,16 @@ export default function App() {
                   <ComposerTools
                     textareaRef={composeRef}
                     value={newEntryContent}
-                    onChange={setNewEntryContent}
+                    onChange={(value) => setNewEntryContent(lowerEntry(value))}
                     ekCount={pendingAtts.length}
                     pendingCount={pendingAtts.length}
                     onOpenEk={() => composeEkRef.current?.()}
                   />
-                  <textarea ref={composeRef} value={newEntryContent} onChange={(e) => setNewEntryContent(e.target.value)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
+                  <textarea ref={composeRef} value={newEntryContent} onChange={onEntryInput(setNewEntryContent)} placeholder="hocam ne diyorsun bu başlığa?" className="nb-input min-h-[120px] resize-none" />
                   <AttachmentComposer
                     items={pendingAtts}
                     onChange={setPendingAtts}
-                    onInsertRef={(n) => insertAtCaret(composeRef, newEntryContent, setNewEntryContent, `(ek: ${n})`)}
+                    onInsertRef={(n) => insertAtCaret(composeRef, newEntryContent, (value) => setNewEntryContent(lowerEntry(value)), `(ek: ${n})`)}
                     onFlash={showFlash}
                     openRef={composeEkRef}
                   />

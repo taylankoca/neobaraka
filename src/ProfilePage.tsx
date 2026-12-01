@@ -5,6 +5,7 @@ import EntryBody from './EntryBody';
 import ComposerTools, { insertAtCaret } from './ComposerTools';
 import AttachmentComposer, { uploadPending, type PendingAttachment } from './AttachmentComposer';
 import EntryAttachments from './EntryAttachments';
+import { lowerEntry, onEntryInput } from './entryCase';
 
 const REL: Record<string, string> = {
   single: 'bekar',
@@ -506,7 +507,7 @@ export default function ProfilePage({
                     <ComposerTools
                       textareaRef={editRef}
                       value={editDraft}
-                      onChange={setEditDraft}
+                      onChange={(value) => setEditDraft(lowerEntry(value))}
                       ekCount={(entry.attachments?.length || 0) + editPendingAtts.length}
                       pendingCount={editPendingAtts.length}
                       onOpenEk={() => editEkRef.current?.()}
@@ -514,7 +515,7 @@ export default function ProfilePage({
                     <textarea
                       ref={editRef}
                       value={editDraft}
-                      onChange={(e) => setEditDraft(e.target.value)}
+                      onChange={onEntryInput(setEditDraft)}
                       className="nb-input min-h-[120px] resize-none"
                       maxLength={10000}
                     />
@@ -522,7 +523,7 @@ export default function ProfilePage({
                       items={editPendingAtts}
                       onChange={setEditPendingAtts}
                       existingCount={entry.attachments?.length || 0}
-                      onInsertRef={(n) => insertAtCaret(editRef, editDraft, setEditDraft, `(ek: ${n})`)}
+                      onInsertRef={(n) => insertAtCaret(editRef, editDraft, (value) => setEditDraft(lowerEntry(value)), `(ek: ${n})`)}
                       onFlash={onFlash}
                       openRef={editEkRef}
                     />
@@ -569,7 +570,7 @@ export default function ProfilePage({
                     {isOwn && !editingThis && (
                       <button
                         type="button"
-                        onClick={() => { setEditingEntryId(entry.id); setEditDraft(entry.content); setHistoryEntryId(null); setEditPendingAtts([]); }}
+                        onClick={() => { setEditingEntryId(entry.id); setEditDraft(lowerEntry(entry.content)); setHistoryEntryId(null); setEditPendingAtts([]); }}
                         className="ml-3 hover:text-metu-red"
                       >
                         düzenle
