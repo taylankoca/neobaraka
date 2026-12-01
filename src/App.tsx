@@ -71,6 +71,7 @@ export default function App() {
   const [titles, setTitles] = useState<NbTitle[]>([]);
   const [titlePage, setTitlePage] = useState(1);
   const [titleTotal, setTitleTotal] = useState(0);
+  const [titlesReady, setTitlesReady] = useState(false);
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedTitle, setSelectedTitle] = useState<NbTitleDetail | null>(null);
   const [popular, setPopular] = useState<NbEntry[]>([]);
@@ -151,11 +152,15 @@ export default function App() {
   };
 
   const loadTitles = async (q = '', page = 1) => {
-    const res = await api.getTitles(q, page);
-    const items = res.items || [];
-    setTitles(items);
-    setTitleTotal(typeof res.total === 'number' ? res.total : items.length);
-    return items;
+    try {
+      const res = await api.getTitles(q, page);
+      const items = res.items || [];
+      setTitles(items);
+      setTitleTotal(typeof res.total === 'number' ? res.total : items.length);
+      return items;
+    } finally {
+      setTitlesReady(true);
+    }
   };
 
   const loadPopular = async () => {
@@ -1658,9 +1663,11 @@ export default function App() {
             <div className="flex-1 overflow-y-auto py-1 pb-20 lg:pb-2">
               {sidebarTab === 'all' ? (
                 titles.length === 0 ? (
-                  <p className="px-4 py-6 text-[12px] text-metu-gray">
-                    {debouncedQuery ? 'eşleşen başlık yok.' : 'henüz başlık yok.'}
-                  </p>
+                  titlesReady ? (
+                    <p className="px-4 py-6 text-[12px] text-metu-gray">
+                      {debouncedQuery ? 'eşleşen başlık yok.' : 'henüz başlık yok.'}
+                    </p>
+                  ) : null
                 ) : titles.map((title) => (
                   <button
                     key={title.id}
