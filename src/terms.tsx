@@ -49,7 +49,7 @@ export function TermsArticles() {
         site, kullanıcıların ürettiği başlık, entry, ek, fotoğraf, mesaj ve benzeri içeriğe
         {' '}<Kanun no={5651}>5651 sayılı Kanun</Kanun> md. 5 anlamında yer sağlar.
         sen, yayına verdiğin her satır için aynı kanunun md. 4 anlamında içerik sağlayıcısın.
-        yani yazının sahibi ve birinci muhatabı sensin; biz kopya editörü değiliz.
+        yazının sahibi ve birinci muhatabı sensin. biz metni senin yerine düzeltmeyiz.
       </p>
 
       <h2>2. yaş</h2>
@@ -57,21 +57,21 @@ export function TermsArticles() {
         kayıt için {` `}
         <Kanun no={4721}>4721 sayılı Türk Medeni Kanunu</Kanun>
         {' '}md. 11 uyarınca ergin olman gerekir: 18 yaşını doldurmuş olacaksın.
-        doldurmadıysan tarayıcıyı kapat. burası lise defteri değil.
+        18 yaşını doldurmamışsan üye olunamaz.
       </p>
 
       <h2>3. hesap</h2>
       <p>
-        kayıt yalnızca ad.soyad@metu.edu.tr ile açılır. öğrenci numaralı kutu kabul edilmez.
-        hesap, e-postadaki doğrulama linkine basınca çalışır. kullanıcı adı senin yüzündür;
-        başkasının adına, sahte kimliğe, toplu bota yer yok.
-        şifre sende kalır. kaptırdıysan zarar da sende kalır.
+        kayıt yalnızca ad.soyad@metu.edu.tr ile açılır. öğrenci numarasıyla açılmış adresler kabul edilmez.
+        hesap, e-postadaki doğrulama bağlantısına basınca çalışır. kullanıcı adın seni temsil eder.
+        başkasının adına, sahte kimlikle ya da otomatik hesaplarla kayıt olunmaz.
+        şifreni sen korursun. başkası ele geçirirse doğabilecek zarardan sen sorumlu olursun.
       </p>
 
-      <h2>4. ne yazarsan senindir — ve senin yükündür</h2>
+      <h2>4. yazdığın metnin sorumluluğu</h2>
       <p>
-        entry önceden sansürlenmez. yayına girdiği anda hukuki sorumluluk başlar.
-        sonradan silmen, bizim silmemiz veya şikâyet üzerine kaldırmamız bu yükü sıfırlamaz.
+        entry önceden denetlenmez. yayına girdiği anda hukuki sorumluluk başlar.
+        sonradan silmen, bizim silmemiz veya şikâyet üzerine kaldırmamız bu sorumluluğu ortadan kaldırmaz.
       </p>
       <p>
         özellikle şunlar yasaktır; ilgili maddeler {' '}
@@ -82,27 +82,27 @@ export function TermsArticles() {
         <li>hakaret, tehdit, iftira (TCK md. 125, 106, 267)</li>
         <li>özel hayatın gizliliğini ihlal, kişisel veriyi hukuka aykırı kaydetme / yayma (TCK md. 134, 135, 136)</li>
         <li>halkı kin ve düşmanlığa tahrik, müstehcenlik (TCK md. 216, 226)</li>
-        <li>çocuklara yönelik cinsel içerik — sıfır tolerans</li>
-        <li>başkasının eserini kaynak göstermeden çalmak</li>
+        <li>çocuklara yönelik cinsel içerik kabul edilmez</li>
+        <li>başkasının eserini kaynak göstermeden kullanmak</li>
         <li>zararlı yazılım, hesap ele geçirme, siteyi kilitleme (TCK md. 243 vd.)</li>
       </ul>
       <p>
-        kurala veya kanuna aykırı içerik kaldırılabilir; hesap geçici kilitlenebilir veya kapatılabilir.
-        gerekçesiz de kaldırabiliriz. sözlük bir mahkeme salonu değil, bir arşiv denemesidir; arşivi kirleten çıkar.
+        kurala veya kanuna aykırı içerik kaldırılabilir; hesap bir süreliğine durdurulabilir veya kapatılabilir.
+        sözlüğün düzenini korumak için, gerektiğinde kısa bir gerekçeyle de müdahale edebiliriz.
       </p>
 
       <h2>5. telif</h2>
       <p>
         yazdığın metnin eser sahibisin.
         {' '}<Kanun no={5846}>5846 sayılı Fikir ve Sanat Eserleri Kanunu</Kanun>
-        {' '}sana mali ve manevi hakları verir. bunları bize satmıyorsun, bağışlamıyorsun.
+        {' '}sana mali ve manevi hakları verir. bu hakları bize devretmiş olmazsın.
       </p>
       <p>
         kaydolmakla bize, yalnızca bu siteyi işletmek için gereken kadarını bırakıyorsun:
         içeriği neobaraka.com’da göstermek, önbelleğe almak, yedeklemek, teknik olarak kopyalamak
         ve hukuka aykırılığı gidermek. coğrafya ve süre, hesabın ve içeriğin sitede durduğu kadardır.
-        kitap basmayız, televizyona satmayız, “istediğimiz yerde kullanırız” demeyiz.
-        sen silersen ileriye dönük gösterimi keseriz; yasal saklama yükümlülüğü ayrıdır.
+        metnini kitaplaştırmaz, başka bir yayıncıya satmaz ve dilediğimiz yerde kullanmayız.
+        sen silersen ileriye dönük gösterimi keseriz. yasal saklama yükümlülüğü ayrıdır.
       </p>
       <p>
         başkasının eserini ancak kanunun izin verdiği ölçüde ve atıfla kullan.
@@ -124,24 +124,23 @@ export function TermsArticles() {
       </p>
       <p>
         çerez: oturum ve tercih (ör. yazı boyu). reklam ağı yok.
-        entry’de, mesajda, profilde kendi ağzınla verdiğin bilgi artık herkese açık sayılır; onu geri toplayamayız.
+        entry’de, mesajda veya profilde kendin paylaştığın bilgi herkese açık hale gelir; sonradan herkesten geri almamız her zaman mümkün olmaz.
       </p>
 
       <h2>7. yer sağlama sınırı</h2>
       <p>
         5651 md. 5: yer sağlayıcı, hukuka aykırılığı bilmediği sürece içeriği denetlemek zorunda değildir.
         haberdar edilince erişimi keseriz. mahkeme / idari emir gelirse uygularız.
-        üçüncü sitelere giden bağlantılardan, senin yüklediğin dosyanın virüsünden, kaybolan yedekten
-        garanti çıkarmayız.
+        üçüncü sitelere giden bağlantılar, yüklediğin dosyanın içeriği ve kaybolabilecek yedekler için garanti veremeyiz.
         {' '}<Kanun no={6098}>6098 sayılı Türk Borçlar Kanunu</Kanun>
-        {' '}çerçevesinde hizmet “olduğu gibi”dir: kesinti, hata, kayıp olabilir. önemli gördüğünü kendi yedekle.
+        {' '}çerçevesinde hizmet olduğu gibi sunulur: zaman zaman kesinti, hata veya kayıp olabilir. senin için önemli olanın yedeğini almanı rica ederiz.
       </p>
 
       <h2>8. mesaj, fotoğraf, ek</h2>
       <p>
-        özel mesaj özel değildir mahkemeye karşı: log tutulabilir.
-        fotoğraf ve eke yorum / bakış kaydı düşer; bunları açan da aynı kurallara bağlıdır.
-        çıplak başkasının yüzü, izinsiz belge, ödevin tamamı, lisanslı yazılımın kırığı: yok.
+        özel mesaj, mahkeme önünde gizli kalmayabilir; kayıt tutulabilir.
+        fotoğraf ve eke düşülen yorumlar da aynı kurallara tabidir.
+        başkasının izinsiz görüntüsü, izinsiz belge, ödevin tamamı ve lisanslı bir yazılımın kırığı yüklenemez.
       </p>
 
       <h2>9. delil ve hukuk</h2>
@@ -156,12 +155,12 @@ export function TermsArticles() {
 
       <h2>10. değişiklik</h2>
       <p>
-        bu metin değişebilir. sürüm tarihi tepededir. esaslı değişiklikten sonra yazmaya devam etmek
-        yeni metni kabul sayılır. kabul etmiyorsan yazmayı bırak, hesabını kapat.
+        bu metin değişebilir. sürüm tarihi tepededir. esaslı bir değişiklikten sonra yazmaya devam etmek
+        yeni metni kabul sayılır. kabul etmezsen yazmaya ara verebilir, hesabını kapatabilirsin.
       </p>
 
       <p>
-        sonuna geldin. hâlâ buradaysan: okudun, 18 yaşındasın, kabul ediyorsun.
+        sonuna geldin. devam ediyorsan metni okuduğunu, 18 yaşını doldurduğunu ve kabul ettiğini belirtmiş olursun.
         kutuyu işaretle, sonra kayıt ol.
       </p>
     </div>
@@ -208,7 +207,7 @@ export function TermsScroll({
         <p className="nb-terms-hint">kayıt için metni sonuna kadar kaydır.</p>
       )}
       {completed && (
-        <p className="nb-terms-hint is-done">sonuna geldin. aşağıdan kabul etmeden kayıt olmaz.</p>
+        <p className="nb-terms-hint is-done">sonuna geldin. aşağıdan kabul edince kayıt tamamlanır.</p>
       )}
     </div>
   );

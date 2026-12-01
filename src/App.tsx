@@ -1159,7 +1159,7 @@ export default function App() {
               <div className="mb-8">
                 <p className="text-[11px] tracking-[0.25em] uppercase text-metu-gray">odtü sözlüğü</p>
                 <h1 className="text-3xl mt-1">yazar ol</h1>
-                <p className="text-metu-gray text-sm mt-1">yalnızca ad.soyad@metu.edu.tr — öğrenci numaralı kutu olmaz</p>
+                <p className="text-metu-gray text-sm mt-1">yalnızca ad.soyad@metu.edu.tr — öğrenci numaralı adres kabul edilmez</p>
               </div>
               {signupDone ? (
                 <div className="space-y-4 text-sm">
