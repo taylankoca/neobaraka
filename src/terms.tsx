@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export const TERMS_VERSION = '2026-12-01';
+export const TERMS_VERSION = '2026-12-01b';
 
 function Kanun({
   no,
@@ -124,7 +124,7 @@ export function TermsArticles() {
         başvuru yolu KVKK md. 13’tür. yetkili merci usulüne uygun isterse veri paylaşılır.
       </p>
       <p>
-        çerez: oturum ve tercih (ör. yazı boyu). reklam ağı yok.
+        çerez: oturum, tercih (ör. yazı boyu) ve ziyaret ölçümü. ziyaret sayısı google tag manager ile google analytics’e gider. reklam ağı yok.
         entry’de, mesajda veya profilde kendin paylaştığın bilgi herkese açık hale gelir; sonradan herkesten geri almamız her zaman mümkün olmaz.
       </p>
 
