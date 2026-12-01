@@ -69,6 +69,9 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [titles, setTitles] = useState<NbTitle[]>([]);
+  const [titlePage, setTitlePage] = useState(1);
+  const [titleTotal, setTitleTotal] = useState(0);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedTitle, setSelectedTitle] = useState<NbTitleDetail | null>(null);
   const [popular, setPopular] = useState<NbEntry[]>([]);
   const [badi, setBadi] = useState<NbEntry[]>([]);
@@ -147,10 +150,12 @@ export default function App() {
     window.setTimeout(() => setFlash(''), 3500);
   };
 
-  const loadTitles = async (q = '') => {
-    const res = await api.getTitles(q);
-    setTitles(res.items || []);
-    return res.items || [];
+  const loadTitles = async (q = '', page = 1) => {
+    const res = await api.getTitles(q, page);
+    const items = res.items || [];
+    setTitles(items);
+    setTitleTotal(typeof res.total === 'number' ? res.total : items.length);
+    return items;
   };
 
   const loadPopular = async () => {
@@ -240,7 +245,25 @@ export default function App() {
   }, [view, location.pathname, selectedTitle, profileUser, selectedUser?.username, user?.username, selectedMessageUser, searchQuery, popular, badi, soloEntry]);
 
   useEffect(() => {
-    loadTitles().catch(() => showFlash('başlıklar yüklenemedi'));
+    const q = decodeText(searchQuery).trim();
+    const next = !q || q.startsWith('#') || q.startsWith('@') ? '' : q;
+    const timer = window.setTimeout(() => setDebouncedQuery(next), next ? 180 : 0);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const titleQueryRef = useRef(debouncedQuery);
+  useEffect(() => {
+    if (titleQueryRef.current !== debouncedQuery) {
+      titleQueryRef.current = debouncedQuery;
+      if (titlePage !== 1) {
+        setTitlePage(1);
+        return;
+      }
+    }
+    loadTitles(debouncedQuery, titlePage).catch(() => showFlash('başlıklar yüklenemedi'));
+  }, [debouncedQuery, titlePage]);
+
+  useEffect(() => {
     loadPopular().catch(() => undefined);
     if (getStoredUser()) {
       api.me()
@@ -555,7 +578,8 @@ export default function App() {
           showFlash(err.message || 'ekler yüklenemedi');
         }
       }
-      await loadTitles();
+      setTitlePage(1);
+      await loadTitles('', 1);
       await loadPopular();
       setNewEntryContent('');
       setPendingAtts([]);
@@ -582,7 +606,7 @@ export default function App() {
         }
       }
       await loadTitleDetail(selectedTitle.id);
-      await loadTitles();
+      await loadTitles(debouncedQuery, titlePage);
       setNewEntryContent('');
       setPendingAtts([]);
       requestAnimationFrame(() => {
@@ -1633,7 +1657,11 @@ export default function App() {
             </div>
             <div className="flex-1 overflow-y-auto py-1 pb-20 lg:pb-2">
               {sidebarTab === 'all' ? (
-                filteredTitles.map((title) => (
+                titles.length === 0 ? (
+                  <p className="px-4 py-6 text-[12px] text-metu-gray">
+                    {debouncedQuery ? 'eşleşen başlık yok.' : 'henüz başlık yok.'}
+                  </p>
+                ) : titles.map((title) => (
                   <button
                     key={title.id}
                     onClick={() => {
@@ -1672,6 +1700,27 @@ export default function App() {
                 ))
               )}
             </div>
+            {sidebarTab === 'all' && titleTotal > 20 && (
+              <div className="border-t border-metu-border px-4 py-2 flex items-center justify-between text-[12px]">
+                <button
+                  type="button"
+                  disabled={titlePage <= 1}
+                  onClick={() => setTitlePage((p) => Math.max(1, p - 1))}
+                  className="text-metu-gray hover:text-metu-red disabled:opacity-30 disabled:pointer-events-none"
+                >
+                  önceki
+                </button>
+                <span className="text-metu-gray">{titlePage} / {Math.max(1, Math.ceil(titleTotal / 20))}</span>
+                <button
+                  type="button"
+                  disabled={titlePage >= Math.ceil(titleTotal / 20)}
+                  onClick={() => setTitlePage((p) => p + 1)}
+                  className="text-metu-gray hover:text-metu-red disabled:opacity-30 disabled:pointer-events-none"
+                >
+                  sonraki
+                </button>
+              </div>
+            )}
           </div>
         </aside>
         <main className="flex-1 overflow-y-auto bg-metu-bg">
