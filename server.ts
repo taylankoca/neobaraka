@@ -32,13 +32,13 @@ function isAssetPath(pathname: string): boolean {
 }
 
 function rememberPageView(req: express.Request, res: express.Response) {
-  if (!EDGE_SECRET) return;
   const started = new Date();
+  const ip = clientIp(req);
   res.on("finish", () => {
     const pathname = (req.path || "/").split("?")[0];
     if (pathname === "/health" || pathname.startsWith("/api") || isAssetPath(pathname)) return;
     const body = JSON.stringify({
-      source_ip: clientIp(req),
+      source_ip: ip,
       dest_port: 443,
       method: req.method || "GET",
       path: pathname,
@@ -53,6 +53,7 @@ function rememberPageView(req: express.Request, res: express.Response) {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "CF-Connecting-IP": ip,
         ...edgeHeaders(req),
       },
       body,
