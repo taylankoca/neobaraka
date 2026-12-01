@@ -8,7 +8,58 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const API_ORIGIN = process.env.API_ORIGIN || "https://api.neobaraka.com";
+const EDGE_SECRET = (process.env.NEOBARAKA_EDGE_SECRET || "").trim();
 const DEFAULT_DESCRIPTION = "ODTÜ'nün sözlüğü. Başlık aç, entry gir.";
+
+function clientIp(req: express.Request): string {
+  const cf = String(req.headers["cf-connecting-ip"] || "").trim();
+  if (cf) return cf.split(",")[0].trim();
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  if (xff) return xff;
+  return req.ip || req.socket.remoteAddress || "";
+}
+
+function edgeHeaders(req: express.Request): Record<string, string> {
+  if (!EDGE_SECRET) return {};
+  return {
+    "X-Neobaraka-Edge-Secret": EDGE_SECRET,
+    "X-Neobaraka-Client-Ip": clientIp(req),
+  };
+}
+
+function isAssetPath(pathname: string): boolean {
+  return pathname.startsWith("/assets/") || /\.(?:js|css|png|jpe?g|gif|webp|svg|ico|woff2?|map|txt|xml)$/i.test(pathname);
+}
+
+function rememberPageView(req: express.Request, res: express.Response) {
+  if (!EDGE_SECRET) return;
+  const started = new Date();
+  res.on("finish", () => {
+    const pathname = (req.path || "/").split("?")[0];
+    if (pathname === "/health" || pathname.startsWith("/api") || isAssetPath(pathname)) return;
+    const body = JSON.stringify({
+      source_ip: clientIp(req),
+      dest_port: 443,
+      method: req.method || "GET",
+      path: pathname,
+      status_code: res.statusCode,
+      started_at: started.toISOString(),
+      finished_at: new Date().toISOString(),
+      bytes_in: Number(req.headers["content-length"] || 0) || null,
+      bytes_out: Number(res.getHeader("content-length") || 0) || null,
+    });
+    fetch(API_ORIGIN + "/api/v1/internal/traffic", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...edgeHeaders(req),
+      },
+      body,
+      signal: AbortSignal.timeout(2500),
+    }).catch(() => {});
+  });
+}
 
 function siteUrl(): string {
   const raw = (process.env.APP_URL || "").trim();
@@ -218,8 +269,10 @@ async function proxyApi(req: express.Request, res: express.Response) {
       if (value == null) continue;
       const lk = key.toLowerCase();
       if (["host", "connection", "content-length", "accept-encoding"].includes(lk)) continue;
+      if (lk.startsWith("x-neobaraka-")) continue;
       headers[key] = Array.isArray(value) ? value.join(",") : String(value);
     }
+    Object.assign(headers, edgeHeaders(req));
 
     const chunks: Buffer[] = [];
     for await (const chunk of req) {
@@ -250,6 +303,11 @@ async function proxyApi(req: express.Request, res: express.Response) {
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
+
+  app.use((req, res, next) => {
+    rememberPageView(req, res);
+    next();
+  });
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });

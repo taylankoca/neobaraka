@@ -118,7 +118,8 @@ export function TermsArticles() {
       <p>
         dayanak:{' '}
         <Kanun no={6698}>6698 sayılı Kişisel Verilerin Korunması Kanunu</Kanun>
-        {' '}md. 5 (sözleşmenin kurulması ve meşru menfaat) ve 5651’in trafik bilgisi tutma yükümlülüğü.
+        {' '}md. 5 (sözleşmenin kurulması ve meşru menfaat) ve 5651 md. 5 trafik bilgisi yükümlülüğü.
+        kaynak ip, bağlantının başlangıç ve bitiş zamanı, istenen adres ve işlem türü bir yıl saklanır; süre dolunca silinir.
         hakların KVKK md. 11’de yazılıdır: öğrenme, düzeltme, silme, itiraz.
         başvuru yolu KVKK md. 13’tür. yetkili merci usulüne uygun isterse veri paylaşılır.
       </p>
