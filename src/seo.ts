@@ -18,10 +18,10 @@ export function clipText(value: string, max = 200): string {
 export function stripEntryText(value: string): string {
   return clipText(
     String(value || '')
-      .replace(/\\\[([\s\S]+?)\\\]/g, ' ')
-      .replace(/\$\$([\s\S]+?)\$\$/g, ' ')
-      .replace(/\\\(([\s\S]+?)\\\)/g, ' ')
-      .replace(/\$([^$\n]+?)\$/g, ' ')
+      .replace(/\\\[([\s\S]+?)\\\]/g, ' $1 ')
+      .replace(/\$\$([\s\S]+?)\$\$/g, ' $1 ')
+      .replace(/\\\(([\s\S]+?)\\\)/g, ' $1 ')
+      .replace(/\$([^$\n]+?)\$/g, ' $1 ')
       .replace(/\(ek:\s*\d+\)/gi, ' ')
       .replace(/\(bkz:\s*\*?([^)]+)\)/gi, '$1')
       .replace(/\(\*([^)]+)\)/g, '$1')
@@ -59,8 +59,14 @@ export function applySeo(partial: {
   const image = `${origin}/og.png`;
   const type = partial.type || 'website';
 
+  const path = partial.path || '/';
+  const robots = /^\/(giris|kayit|mesajlar|bildirimler|profil|dogrula|sifre)(\/|$)/.test(path)
+    ? 'noindex,nofollow'
+    : 'index,follow';
+
   document.title = title;
   upsertMeta('name', 'description', description);
+  upsertMeta('name', 'robots', robots);
   upsertMeta('property', 'og:site_name', SITE_NAME);
   upsertMeta('property', 'og:locale', 'tr_TR');
   upsertMeta('property', 'og:type', type);
@@ -69,12 +75,37 @@ export function applySeo(partial: {
   upsertMeta('property', 'og:url', url);
   upsertMeta('property', 'og:image', image);
   upsertMeta('property', 'og:image:secure_url', image);
-  upsertMeta('property', 'og:image:alt', SITE_NAME);
+  upsertMeta('property', 'og:image:type', 'image/png');
+  upsertMeta('property', 'og:image:width', '1200');
+  upsertMeta('property', 'og:image:height', '630');
+  upsertMeta('property', 'og:image:alt', title);
   upsertMeta('name', 'twitter:card', 'summary_large_image');
   upsertMeta('name', 'twitter:title', title);
   upsertMeta('name', 'twitter:description', description);
+  upsertMeta('name', 'twitter:url', url);
   upsertMeta('name', 'twitter:image', image);
-  upsertMeta('name', 'twitter:image:alt', SITE_NAME);
+  upsertMeta('name', 'twitter:image:alt', title);
+
+  const linked = {
+    '@context': 'https://schema.org',
+    '@type': type === 'profile' ? 'ProfilePage' : type === 'article' ? 'Article' : 'WebSite',
+    name: title,
+    headline: title,
+    description,
+    url,
+    image,
+    inLanguage: 'tr',
+    isAccessibleForFree: true,
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: origin },
+  };
+  let script = document.head.querySelector('script[data-nb-jsonld]');
+  if (!script) {
+    script = document.createElement('script');
+    script.setAttribute('type', 'application/ld+json');
+    script.setAttribute('data-nb-jsonld', '1');
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(linked);
 
   let canonical = document.head.querySelector('link[rel="canonical"]');
   if (!canonical) {

@@ -87,10 +87,10 @@ function clipText(value: string, max = 200): string {
 function stripEntryText(value: string): string {
   return clipText(
     String(value || "")
-      .replace(/\\\[([\s\S]+?)\\\]/g, " ")
-      .replace(/\$\$([\s\S]+?)\$\$/g, " ")
-      .replace(/\\\(([\s\S]+?)\\\)/g, " ")
-      .replace(/\$([^$\n]+?)\$/g, " ")
+      .replace(/\\\[([\s\S]+?)\\\]/g, " $1 ")
+      .replace(/\$\$([\s\S]+?)\$\$/g, " $1 ")
+      .replace(/\\\(([\s\S]+?)\\\)/g, " $1 ")
+      .replace(/\$([^$\n]+?)\$/g, " $1 ")
       .replace(/\(ek:\s*\d+\)/gi, " ")
       .replace(/\(bkz:\s*\*?([^)]+)\)/gi, "$1")
       .replace(/\(\*([^)]+)\)/g, "$1")
@@ -126,7 +126,17 @@ type SeoTags = {
   description: string;
   url: string;
   type: "website" | "article" | "profile";
+  published?: string;
+  robots?: string;
 };
+
+function isoDate(value: unknown): string {
+  const text = String(value || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}/.test(text)) return "";
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString();
+}
 
 function seoBlock(tags: SeoTags): string {
   const origin = siteUrl();
@@ -135,9 +145,12 @@ function seoBlock(tags: SeoTags): string {
   const description = escapeHtml(clipText(tags.description || DEFAULT_DESCRIPTION));
   const url = escapeHtml(tags.url);
   const type = escapeHtml(tags.type);
-  return [
+  const robots = escapeHtml(tags.robots || "index,follow");
+  const published = isoDate(tags.published);
+  const lines = [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
+    `<meta name="robots" content="${robots}" />`,
     `<link rel="canonical" href="${url}" />`,
     `<meta property="og:site_name" content="neobaraka" />`,
     `<meta property="og:locale" content="tr_TR" />`,
@@ -150,23 +163,49 @@ function seoBlock(tags: SeoTags): string {
     `<meta property="og:image:type" content="image/png" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="neobaraka" />`,
+    `<meta property="og:image:alt" content="${title}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${title}" />`,
     `<meta name="twitter:description" content="${description}" />`,
+    `<meta name="twitter:url" content="${url}" />`,
     `<meta name="twitter:image" content="${image}" />`,
-    `<meta name="twitter:image:alt" content="neobaraka" />`,
-  ].join("\n    ");
+    `<meta name="twitter:image:alt" content="${title}" />`,
+  ];
+  if (published && tags.type === "article") {
+    lines.push(`<meta property="article:published_time" content="${escapeHtml(published)}" />`);
+  }
+  const ldType = tags.type === "profile" ? "ProfilePage" : tags.type === "article" ? "Article" : "WebSite";
+  const linked: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": ldType,
+    name: tags.title,
+    headline: tags.title,
+    description: clipText(tags.description || DEFAULT_DESCRIPTION),
+    url: tags.url,
+    image,
+    inLanguage: "tr",
+    isAccessibleForFree: true,
+    publisher: { "@type": "Organization", name: "neobaraka", url: origin },
+  };
+  if (published) linked.datePublished = published;
+  lines.push(`<script type="application/ld+json">${JSON.stringify(linked).replace(/</g, "\\u003c")}</script>`);
+  return lines.join("\n    ");
+}
+
+function isPrivatePath(pathname: string): boolean {
+  return /^\/(giris|kayit|mesajlar|bildirimler|profil|dogrula|sifre)(\/|$)/.test(pathname);
 }
 
 function defaultSeo(pathname = "/"): SeoTags {
   const origin = siteUrl();
+  const robots = isPrivatePath(pathname) ? "noindex,nofollow" : "index,follow";
   if (pathname === "/sozlesme") {
     return {
       title: "kullanıcı sözleşmesi - neobaraka",
       description: "neobaraka kullanıcı sözleşmesi. kayıt için baştan sona okunur ve kabul edilir.",
       url: `${origin}/sozlesme`,
       type: "website",
+      robots,
     };
   }
   return {
@@ -174,6 +213,7 @@ function defaultSeo(pathname = "/"): SeoTags {
     description: DEFAULT_DESCRIPTION,
     url: `${origin}${pathname === "/" ? "/" : pathname}`,
     type: "website",
+    robots,
   };
 }
 
@@ -184,14 +224,14 @@ async function seoForPath(pathname: string): Promise<SeoTags> {
   const titleMatch = pathname.match(/^\/baslik\/([^/]+)\/?$/);
   if (titleMatch) {
     const slug = decodeParam(titleMatch[1]);
-    const data = await apiGet<{ title?: string; slug?: string; entries?: { content?: string }[] }>(
+    const data = await apiGet<{ title?: string; slug?: string; entries?: { content?: string; date?: string }[] }>(
       `/api/v1/titles/${encodeURIComponent(slug)}`,
     );
     const name = (data?.title || slug).trim();
-    const first = data?.entries?.[0]?.content;
+    const first = data?.entries?.[0];
     const count = data?.entries?.length ?? 0;
-    const description = first
-      ? stripEntryText(first)
+    const description = first?.content
+      ? stripEntryText(first.content)
       : count
         ? `${count} entry`
         : DEFAULT_DESCRIPTION;
@@ -201,6 +241,8 @@ async function seoForPath(pathname: string): Promise<SeoTags> {
       description,
       url: `${origin}/baslik/${encodeURIComponent(key)}`,
       type: "article",
+      published: isoDate(first?.date),
+      robots: "index,follow",
     };
   }
 
@@ -239,19 +281,81 @@ async function seoForPath(pathname: string): Promise<SeoTags> {
       content?: string;
       author?: string | null;
       title?: string | null;
+      date?: string;
     }>(`/api/v1/entries/${id}`);
     const heading = (data?.title || `#${id}`).trim();
     const who = data?.author ? `@${data.author}` : "";
     const body = data?.content ? stripEntryText(data.content) : DEFAULT_DESCRIPTION;
     return {
-      title: `${heading} - neobaraka`,
+      title: `${heading} #${id} - neobaraka`,
       description: clipText([who, body].filter(Boolean).join(" · ")),
       url: `${origin}/girdi/${id}`,
       type: "article",
+      published: isoDate(data?.date),
+      robots: "index,follow",
     };
   }
 
   return fallback;
+}
+
+let sitemapCache: { at: number; xml: string } | null = null;
+
+async function buildSitemap(): Promise<string> {
+  if (sitemapCache && Date.now() - sitemapCache.at < 5 * 60 * 1000) return sitemapCache.xml;
+  const origin = siteUrl();
+  const locs = [`${origin}/`, `${origin}/sozlesme`];
+  let page = 1;
+  let total = 1;
+  let complete = true;
+  while ((page - 1) * 20 < total && page <= 50) {
+    const data = await apiGet<{ items?: { slug?: string; id?: number }[]; total?: number }>(
+      `/api/v1/titles?page=${page}`,
+    );
+    if (!data) {
+      complete = false;
+      break;
+    }
+    total = Number(data.total || 0);
+    const items = data.items || [];
+    if (!items.length) break;
+    const details = await Promise.all(items.map((item) => {
+      const key = item.slug || String(item.id || "");
+      if (!key) return Promise.resolve(null);
+      return apiGet<{ slug?: string; entries?: { id?: number; author?: string | null }[] }>(
+        `/api/v1/titles/${encodeURIComponent(key)}`,
+      );
+    }));
+    details.forEach((detail, index) => {
+      const key = items[index].slug || String(items[index].id || "");
+      const slug = detail?.slug || key;
+      if (slug) locs.push(`${origin}/baslik/${encodeURIComponent(slug)}`);
+      for (const entry of detail?.entries || []) {
+        if (entry.id) locs.push(`${origin}/girdi/${entry.id}`);
+        if (entry.author) locs.push(`${origin}/yazar/${encodeURIComponent(entry.author)}`);
+      }
+    });
+    page += 1;
+  }
+  const xml = [
+    `<?xml version="1.0" encoding="UTF-8"?>`,
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+    ...locs.map((loc) => `  <url><loc>${escapeHtml(loc)}</loc></url>`),
+    `</urlset>`,
+    ``,
+  ].join("\n");
+  if (complete) sitemapCache = { at: Date.now(), xml };
+  return xml;
+}
+
+function robotsTxt(): string {
+  return [
+    "User-agent: *",
+    "Allow: /",
+    "",
+    `Sitemap: ${siteUrl()}/sitemap.xml`,
+    "",
+  ].join("\n");
 }
 
 function applySeo(html: string, tags: SeoTags): string {
@@ -315,6 +419,19 @@ async function startServer() {
   });
 
   app.use("/api", proxyApi);
+
+  app.get("/sitemap.xml", async (_req, res) => {
+    const xml = await buildSitemap();
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.send(xml);
+  });
+
+  app.get("/robots.txt", (_req, res) => {
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.send(robotsTxt());
+  });
 
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

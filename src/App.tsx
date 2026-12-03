@@ -213,8 +213,9 @@ export default function App() {
         || badi.find((e) => String(e.id) === id)
         || selectedTitle?.entries.find((e) => String(e.id) === id)
         || (soloEntry && String(soloEntry.id) === id ? soloEntry : null);
+      const entryName = found ? decodeText(found.title || selectedTitle?.title || '') : '';
       applySeo({
-        title: found ? decodeText(found.title || selectedTitle?.title || `#${id}`) : `#${id}`,
+        title: entryName ? `${entryName} #${id}` : `#${id}`,
         description: found ? stripEntryText(found.content) : DEFAULT_DESCRIPTION,
         path,
         type: 'article',
