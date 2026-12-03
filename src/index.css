@@ -86,19 +86,6 @@ input, textarea, select {
     border-right: 1px solid var(--color-metu-border);
   }
 
-  .nb-columns {
-    gap: 2.5rem;
-    background: #ececec;
-  }
-
-  .nb-side {
-    border-right-color: transparent;
-  }
-
-  .nb-read {
-    border-left: 1px solid var(--color-metu-border);
-  }
-
   .nb-page {
     padding-left: 2rem;
     padding-right: 2.25rem;
