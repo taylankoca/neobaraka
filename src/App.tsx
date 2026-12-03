@@ -10,6 +10,7 @@ import AttachmentComposer, { uploadPending, type PendingAttachment } from './Att
 import EntryAttachments from './EntryAttachments';
 import { applySeo, DEFAULT_DESCRIPTION, stripEntryText } from './seo';
 import { lowerEntry, onEntryInput } from './entryCase';
+import { ShareButton, shareUrl } from './share';
 import { TermsArticles, TermsScroll, TERMS_VERSION } from './terms';
 import {
   api,
@@ -921,24 +922,16 @@ export default function App() {
     }
   };
 
-  const shareTitle = async () => {
+  const shareTitle = () => {
     if (!selectedTitle) return;
     const title = decodeText(selectedTitle.title);
     const url = `${window.location.origin}/baslik/${encodeURIComponent(selectedTitle.slug || String(selectedTitle.id))}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `${title} - neobaraka`, text: title, url });
-        return;
-      }
-    } catch (err: any) {
-      if (err?.name === 'AbortError') return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      showFlash('bağlantı kopyalandı');
-    } catch {
-      showFlash(url);
-    }
+    shareUrl(url, title, showFlash);
+  };
+
+  const shareEntry = (entry: NbEntry) => {
+    const title = decodeText(entry.title || selectedTitle?.title || `#${entry.id}`);
+    shareUrl(`${window.location.origin}/girdi/${entry.id}`, `${title} #${entry.id}`, showFlash);
   };
 
   const renderEntry = (entry: NbEntry, idx?: number) => {
@@ -1025,6 +1018,7 @@ export default function App() {
               <span className="min-w-[1.2rem] text-center">{entry.votes}</span>
               <button onClick={() => handleVote(entry.id, 'down')} className="hover:text-metu-red" title="downvote">−</button>
             </span>
+            <ShareButton onClick={() => shareEntry(entry)} />
             {isLoggedIn && (
               <>
                 <button onClick={() => handleFavorite(entry.id)} className={`hover:text-metu-red ${favorited[entry.id] ? 'text-metu-red' : ''}`} title="favorilere ekle">
@@ -1479,7 +1473,7 @@ export default function App() {
             <div className="flex items-end justify-between mb-8 border-b border-metu-border pb-3">
               <h1 className="text-2xl sm:text-3xl leading-tight">{decodeText(selectedTitle.title)}</h1>
               <div className="flex items-center gap-3 text-metu-gray shrink-0 ml-4">
-                <button type="button" onClick={shareTitle} className="hover:text-metu-red text-sm" title="paylaş">paylaş</button>
+                <ShareButton onClick={shareTitle} className="text-sm" />
               </div>
             </div>
             <div className="space-y-6">

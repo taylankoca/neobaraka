@@ -6,6 +6,7 @@ import ComposerTools, { insertAtCaret } from './ComposerTools';
 import AttachmentComposer, { uploadPending, type PendingAttachment } from './AttachmentComposer';
 import EntryAttachments from './EntryAttachments';
 import { lowerEntry, onEntryInput } from './entryCase';
+import { ShareButton, shareUrl } from './share';
 
 const REL: Record<string, string> = {
   single: 'bekar',
@@ -473,9 +474,10 @@ export default function ProfilePage({
                   {' '}
                   <span className="whitespace-nowrap">{editRange || formatDate(entry.date)}</span>
                 </span>
-                <span className="shrink-0">
+                <span className="shrink-0 inline-flex items-center gap-3">
+                  <ShareButton onClick={() => shareUrl(`${window.location.origin}/girdi/${entry.id}`, `${decodeText(entry.title) || 'entry'} #${entry.id}`, onFlash)} />
                   <button onClick={() => onNavigateEntry(entry.id)} className="hover:text-metu-red">#{entry.id}</button>
-                  <button onClick={() => dropFav(entry.id)} className="ml-3 text-metu-red">çıkar</button>
+                  <button onClick={() => dropFav(entry.id)} className="text-metu-red">çıkar</button>
                 </span>
               </div>
             </article>
@@ -576,7 +578,10 @@ export default function ProfilePage({
                       </button>
                     )}
                   </span>
-                  <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
+                  <span className="shrink-0 inline-flex items-center gap-3">
+                    <ShareButton onClick={() => shareUrl(`${window.location.origin}/girdi/${entry.id}`, `${decodeText(entry.title) || 'entry'} #${entry.id}`, onFlash)} />
+                    <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
+                  </span>
                 </div>
                 {isOwn && historyEntryId === entry.id && (
                   <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} onOpenUser={onNavigateUser} />
