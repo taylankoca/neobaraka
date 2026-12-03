@@ -1067,7 +1067,7 @@ export default function App() {
   const renderContent = () => {
     if (view === 'login') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+        <div className="min-h-screen flex items-center justify-center px-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
               <div className="mb-8">
@@ -1110,7 +1110,7 @@ export default function App() {
 
     if (view === 'forgot-password') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+        <div className="min-h-screen flex items-center justify-center px-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
               <div className="mb-8">
@@ -1142,7 +1142,7 @@ export default function App() {
 
     if (view === 'verify') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+        <div className="min-h-screen flex items-center justify-center px-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
               <h1 className="text-3xl mb-3">e-posta doğrulama</h1>
@@ -1156,7 +1156,7 @@ export default function App() {
 
     if (view === 'reset') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4">
+        <div className="min-h-screen flex items-center justify-center px-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
               <h1 className="text-3xl mb-2">yeni şifre</h1>
@@ -1180,7 +1180,7 @@ export default function App() {
 
     if (view === 'signup') {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-metu-bg px-4 py-8">
+        <div className="min-h-screen flex items-center justify-center px-4 py-8">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl w-full nb-paper">
             <div className="p-8">
               <div className="mb-8">
@@ -1244,7 +1244,7 @@ export default function App() {
 
     if (view === 'terms') {
       return (
-        <div className="min-h-screen bg-metu-bg px-4 py-8">
+        <div className="min-h-screen px-4 py-8">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto w-full nb-paper">
             <div className="p-8">
               <TermsArticles />
@@ -1528,7 +1528,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-metu-bg overflow-hidden">
+    <div className="nb-app flex flex-col h-screen overflow-hidden">
       {flash && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-metu-text text-metu-bg text-sm px-4 py-2">{flash}</div>
       )}
@@ -1638,11 +1638,11 @@ export default function App() {
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden relative">
+      <div className="nb-columns flex flex-1 overflow-hidden relative">
         {isSidebarOpen && (
           <button className="fixed inset-0 bg-black/25 z-[9] lg:hidden" aria-label="kapat" onClick={() => setIsSidebarOpen(false)} />
         )}
-        <aside className={`fixed lg:relative z-10 h-full bg-white border-r border-metu-border transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-72 -translate-x-full lg:translate-x-0 lg:w-72'}`}>
+        <aside className={`nb-side fixed lg:relative lg:shrink-0 z-10 h-full bg-white border-r border-metu-border transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-72 -translate-x-full lg:translate-x-0 lg:w-72'}`}>
           <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-metu-border flex gap-5">
               <button onClick={() => setSidebarTab('all')} className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'all' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}>tümü</button>
@@ -1728,7 +1728,7 @@ export default function App() {
             )}
           </div>
         </aside>
-        <main className="flex-1 overflow-y-auto bg-metu-bg">
+        <main className="nb-read flex-1 min-w-0 overflow-y-auto">
           {renderContent()}
         </main>
       </div>
