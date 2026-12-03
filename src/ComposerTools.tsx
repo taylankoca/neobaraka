@@ -367,7 +367,7 @@ export default function ComposerTools({
               satır içi
             </label>
           </div>
-          <div className="mt-3 min-h-[3.5rem] border border-metu-border bg-white px-3 py-2 overflow-x-auto">
+          <div className={`nb-math-preview mt-3 min-h-[3.5rem] border border-metu-border bg-white px-3 py-2 ${display ? 'nb-math-block' : ''}`}>
             {latex.trim() ? (
               <MathJax dynamic inline={!display}>
                 {display ? `\\[${latex}\\]` : `\\(${latex}\\)`}

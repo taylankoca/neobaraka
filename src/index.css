@@ -348,13 +348,24 @@ input, textarea, select {
 
 .nb-math-block {
   display: block;
-  margin: 0.6rem 0;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.85rem 0;
   overflow-x: auto;
+  overflow-y: hidden;
   text-align: center;
 }
 
 .nb-math-inline {
   display: inline;
+}
+
+.nb-math-block mjx-container {
+  font-size: 1.22em;
+}
+
+.nb-math-inline mjx-container {
+  font-size: 1.05em;
 }
 
 .nb-terms {
@@ -457,8 +468,9 @@ input, textarea, select {
   margin-top: 0.55rem;
 }
 
-.mjx-container {
-  font-size: 1.05em;
+.nb-math-preview {
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 @media (max-width: 640px) {
