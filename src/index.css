@@ -94,6 +94,28 @@ input, textarea, select {
     padding-left: 32px;
     padding-right: 36px;
   }
+
+  .nb-app.nb-frame-wide {
+    width: min(1360px, calc(100% - 48px));
+  }
+
+  .nb-app.nb-frame-wide .nb-page {
+    padding-left: 40px;
+    padding-right: 44px;
+  }
+
+  .nb-app.nb-frame-full {
+    width: 100%;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .nb-app.nb-frame-full .nb-page {
+    width: min(760px, 100%);
+    margin-inline: auto;
+    padding-left: 24px;
+    padding-right: 28px;
+  }
 }
 
 .info-row {

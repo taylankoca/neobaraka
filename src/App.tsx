@@ -57,6 +57,18 @@ function metuEmailReason(email: string): string | null {
 const FONT_KEY = 'nb_font';
 const FONT_MIN = 13;
 const FONT_MAX = 22;
+const FRAME_KEY = 'nb_frame';
+type FrameMode = 'sheet' | 'wide' | 'full';
+
+function readFrame(): FrameMode {
+  try {
+    const v = localStorage.getItem(FRAME_KEY);
+    if (v === 'sheet' || v === 'wide' || v === 'full') return v;
+  } catch {
+    /* ignore */
+  }
+  return 'sheet';
+}
 
 function readFontSize() {
   try {
@@ -122,6 +134,7 @@ export default function App() {
   const [favorited, setFavorited] = useState<Record<number, boolean>>({});
   const [modalBody, setModalBody] = useState('');
   const [fontSize, setFontSize] = useState(readFontSize);
+  const [frame, setFrame] = useState<FrameMode>(readFrame);
   const composeRef = useRef<HTMLTextAreaElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const composeEkRef = useRef<(() => void) | null>(null);
@@ -202,6 +215,10 @@ export default function App() {
     document.documentElement.style.setProperty('--nb-base', `${fontSize}px`);
     try { localStorage.setItem(FONT_KEY, String(fontSize)); } catch { /* ignore */ }
   }, [fontSize]);
+
+  useEffect(() => {
+    try { localStorage.setItem(FRAME_KEY, frame); } catch { /* ignore */ }
+  }, [frame]);
 
   useEffect(() => {
     const path = location.pathname;
@@ -1592,7 +1609,7 @@ export default function App() {
   }
 
   return (
-    <div className="nb-app flex flex-col h-screen overflow-hidden">
+    <div className={`nb-app nb-frame-${frame} flex flex-col h-screen overflow-hidden`}>
       {flash && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-metu-text text-metu-bg text-sm px-4 py-2">{flash}</div>
       )}
@@ -1715,6 +1732,24 @@ export default function App() {
           )}
         </div>
         <div className="flex items-center gap-2 sm:gap-3 text-sm shrink-0">
+          <div className="hidden lg:flex items-center gap-2 text-[11px]" role="group" aria-label="okuma çerçevesi">
+            {([
+              ['sheet', 'orta', 'sayfa ortada durur'],
+              ['wide', 'geniş', 'daha geniş sayfa'],
+              ['full', 'tam', 'ekranın tamamı'],
+            ] as const).map(([id, label, hint]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={frame === id}
+                title={hint}
+                onClick={() => setFrame(id)}
+                className={`pb-0.5 ${frame === id ? 'text-metu-red border-b border-metu-red' : 'text-metu-gray hover:text-metu-red'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="flex items-baseline gap-1" title="yazı boyutu">
             <button type="button" onClick={() => bumpFont(-1)} disabled={fontSize <= FONT_MIN} className="px-1 text-[11px] text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı küçült">A−</button>
             <button type="button" onClick={() => bumpFont(1)} disabled={fontSize >= FONT_MAX} className="px-1 text-[16px] leading-none text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı büyüt">A+</button>
