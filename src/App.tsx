@@ -1424,6 +1424,12 @@ export default function App() {
                 <div key={n.id} className="py-3 text-sm">
                   {n.user && <button onClick={() => navigateToUser(n.user!)} className="text-metu-red hover:underline">@{n.user}</button>}
                   {' '}{n.content}
+                  {n.entryId ? (
+                    <>
+                      {' '}
+                      <button type="button" onClick={() => navigateToEntry(n.entryId!)} className="text-metu-red hover:underline">#{n.entryId}</button>
+                    </>
+                  ) : null}
                   <span className="block text-[11px] text-metu-gray mt-1">{formatDate(n.date)}</span>
                 </div>
               ))}

@@ -43,6 +43,16 @@ export type NbUser = {
   entryCount?: number;
   followerCount?: number;
   followingCount?: number;
+  favoriteCount?: number;
+  favoredEntries?: NbFavoredEntry[];
+};
+
+export type NbFavoredEntry = {
+  id: number;
+  title?: string | null;
+  titleId?: number | null;
+  excerpt?: string;
+  favoriteCount: number;
 };
 
 export type NbPhotoComment = {
@@ -161,6 +171,7 @@ export type NbNotification = {
   content: string | null;
   date: string;
   isRead?: boolean;
+  entryId?: number;
 };
 
 type ApiError = Error & { status?: number; code?: string };

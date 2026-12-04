@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { api, formatDate, formatEditRange, decodeText, type NbAttachment, type NbEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
+import { api, formatDate, formatEditRange, decodeText, type NbAttachment, type NbEntry, type NbFavoredEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
 import ComposerTools, { insertAtCaret } from './ComposerTools';
@@ -72,6 +72,8 @@ export default function ProfilePage({
   const [form, setForm] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<NbPhoto[]>([]);
   const [favs, setFavs] = useState<NbEntry[]>([]);
+  const [receivedFavs, setReceivedFavs] = useState<NbFavoredEntry[]>([]);
+  const [receivedFavTotal, setReceivedFavTotal] = useState(0);
   const [active, setActive] = useState<NbPhoto | null>(null);
   const [comment, setComment] = useState('');
   const [caption, setCaption] = useState('');
@@ -92,6 +94,8 @@ export default function ProfilePage({
     setEditPendingAtts([]);
     setAttOpen(null);
     setTab('info');
+    setReceivedFavs([]);
+    setReceivedFavTotal(0);
   }, [username]);
 
   useEffect(() => {
@@ -103,6 +107,16 @@ export default function ProfilePage({
     if (tab !== 'favs') return;
     api.getFavorites().then((r) => setFavs(r.items || [])).catch(() => setFavs([]));
   }, [isOwn, username, tab]);
+
+  useEffect(() => {
+    if (!profileUser || !Array.isArray(profileUser.favoredEntries)) return;
+    setReceivedFavs(profileUser.favoredEntries);
+    setReceivedFavTotal(
+      typeof profileUser.favoriteCount === 'number'
+        ? profileUser.favoriteCount
+        : profileUser.favoredEntries.reduce((sum, item) => sum + item.favoriteCount, 0)
+    );
+  }, [profileUser]);
 
   useEffect(() => {
     if (!profileUser) return;
@@ -311,7 +325,7 @@ export default function ProfilePage({
         <h1 className="text-3xl sm:text-4xl mt-1">@{decodeText(profileUser.username)}</h1>
         {profileUser.quote && <p className="serif italic text-[1.05rem] mt-2 text-metu-gray">“{profileUser.quote}”</p>}
         <p className="text-sm text-metu-gray mt-2">
-          {profileUser.entryCount ?? 0} entry · {profileUser.followerCount ?? 0} takipçi · {profileUser.photoCount ?? photos.length} fotoğraf
+          {profileUser.entryCount ?? 0} entry · {profileUser.followerCount ?? 0} takipçi · {receivedFavTotal} favorilenme · {profileUser.photoCount ?? photos.length} fotoğraf
         </p>
         {profileUser.bio && <p className="mt-3 nb-justify text-sm leading-relaxed">{profileUser.bio}</p>}
         {isLoggedIn && !isOwn && (
@@ -415,6 +429,22 @@ export default function ProfilePage({
               ) : null)}
             </div>
           )}
+          <div className="mt-8">
+            <h2 className="text-sm uppercase tracking-wider text-metu-gray mb-2">favorilenen entry'ler</h2>
+            {receivedFavs.length === 0 && <p className="text-sm text-metu-gray">henüz favorilenmiş entry yok.</p>}
+            {receivedFavs.map((item) => (
+              <div key={item.id} className="py-2 border-b border-dotted border-metu-border">
+                <div className="flex justify-between gap-3 text-sm">
+                  <button type="button" onClick={() => onNavigateEntry(item.id)} className="text-left min-w-0 hover:text-metu-red">
+                    {decodeText(item.title || '') || 'başlık'}
+                    <span className="text-metu-gray"> #{item.id}</span>
+                  </button>
+                  <span className="shrink-0 text-metu-gray">{item.favoriteCount} favorilenme</span>
+                </div>
+                {item.excerpt ? <p className="text-[12px] text-metu-gray mt-0.5 truncate">{item.excerpt}</p> : null}
+              </div>
+            ))}
+          </div>
         </section>
       )}
 
