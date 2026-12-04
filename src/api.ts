@@ -119,6 +119,8 @@ export type NbEntry = {
   author: string | null;
   authorDept?: string | null;
   authorGradYear?: string | null;
+  anonymous?: boolean;
+  mine?: boolean;
   date: string;
   updatedAt?: string | null;
   firstEditedAt?: string | null;
@@ -298,10 +300,10 @@ export const api = {
     request<NbTitleDetail>(`/titles/${encodeURIComponent(String(idOrSlug))}?sort=${sort}`),
   createTitle: (title: string) =>
     request<NbTitle>('/titles', { method: 'POST', body: JSON.stringify({ title }) }),
-  createEntry: (titleId: string | number, content: string) =>
+  createEntry: (titleId: string | number, content: string, anonymous = false) =>
     request<NbEntry>(`/titles/${encodeURIComponent(String(titleId))}/entries`, {
       method: 'POST',
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, anonymous }),
     }),
   getEntry: (entryId: number) => request<NbEntry>(`/entries/${entryId}`),
   updateEntry: (entryId: number, content: string) =>

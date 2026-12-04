@@ -500,7 +500,7 @@ export default function ProfilePage({
               />
               <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
                 <span className="min-w-0">
-                  {entry.author ? <button onClick={() => onNavigateUser(entry.author!)} className="text-metu-red">@{entry.author}</button> : null}
+                  {entry.anonymous ? <span>anonim</span> : entry.author ? <button onClick={() => onNavigateUser(entry.author!)} className="text-metu-red">@{entry.author}</button> : null}
                   {' '}
                   <span className="whitespace-nowrap">{editRange || formatDate(entry.date)}</span>
                 </span>
@@ -593,6 +593,7 @@ export default function ProfilePage({
                 <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
                   <span className="min-w-0">
                     <span className="whitespace-nowrap">{editRange || formatDate(entry.date)}</span>
+                    {entry.anonymous ? <span className="ml-2">anonim</span> : null}
                     {isOwn && !editingThis && (
                       <button
                         type="button"

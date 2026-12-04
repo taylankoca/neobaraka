@@ -135,6 +135,7 @@ export default function App() {
   const [modalBody, setModalBody] = useState('');
   const [fontSize, setFontSize] = useState(readFontSize);
   const [frame, setFrame] = useState<FrameMode>(readFrame);
+  const [asHidden, setAsHidden] = useState(false);
   const composeRef = useRef<HTMLTextAreaElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const composeEkRef = useRef<(() => void) | null>(null);
@@ -645,7 +646,7 @@ export default function App() {
     setLoading(true);
     try {
       const created = await api.createTitle(decodeText(searchQuery).toLowerCase().trim());
-      const entry = await api.createEntry(created.id, newEntryContent.trim());
+      const entry = await api.createEntry(created.id, newEntryContent.trim(), asHidden);
       if (pendingAtts.length) {
         try {
           await uploadPending(entry.id, pendingAtts);
@@ -658,6 +659,7 @@ export default function App() {
       await loadPopular();
       setNewEntryContent('');
       setPendingAtts([]);
+      setAsHidden(false);
       setSearchQuery('');
       navigateToTitle(created);
     } catch (err: any) {
@@ -672,7 +674,7 @@ export default function App() {
     if (!newEntryContent.trim() || !selectedTitle || !isLoggedIn) return;
     setLoading(true);
     try {
-      const entry = await api.createEntry(selectedTitle.id, newEntryContent.trim());
+      const entry = await api.createEntry(selectedTitle.id, newEntryContent.trim(), asHidden);
       if (pendingAtts.length) {
         try {
           await uploadPending(entry.id, pendingAtts);
@@ -684,6 +686,7 @@ export default function App() {
       await loadTitles(debouncedQuery, titlePage);
       setNewEntryContent('');
       setPendingAtts([]);
+      setAsHidden(false);
       requestAnimationFrame(() => {
         const main = document.querySelector('main');
         if (main) main.scrollTo({ top: main.scrollHeight, behavior: 'smooth' });
@@ -696,7 +699,35 @@ export default function App() {
   };
 
   const isOwnEntry = (entry: NbEntry) =>
-    !!user && decodeText(user.username) === decodeText(entry.author);
+    !!user && (!!entry.mine || decodeText(user.username) === decodeText(entry.author));
+
+  const renderIdentity = () => (
+    <div className="mb-3">
+      <div className="flex items-center gap-3 text-[12px]" role="group" aria-label="kimlik">
+        <button
+          type="button"
+          aria-pressed={!asHidden}
+          onClick={() => setAsHidden(false)}
+          className={`pb-0.5 ${!asHidden ? 'text-metu-red border-b border-metu-red' : 'text-metu-gray hover:text-metu-red'}`}
+        >
+          @{decodeText(user?.username || '')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={asHidden}
+          onClick={() => setAsHidden(true)}
+          className={`pb-0.5 ${asHidden ? 'text-metu-red border-b border-metu-red' : 'text-metu-gray hover:text-metu-red'}`}
+        >
+          gizli
+        </button>
+      </div>
+      {asHidden && (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-metu-gray">
+          gizli, nick'inin diğer yazarlara görünmemesidir. kayıt durur: yönetim ve adli bir talep kimliği görür. gizli diye saçmalamayalım.
+        </p>
+      )}
+    </div>
+  );
 
   const patchEntryInLists = (updated: NbEntry) => {
     setSelectedTitle((prev) =>
@@ -1108,11 +1139,13 @@ export default function App() {
             </div>
           </div>
           <div className="text-right shrink-0">
-            {entry.author && (
+            {entry.author ? (
               <button onClick={() => handleUserClick(entry.author)} className="text-metu-red hover:underline">
                 @{decodeText(entry.author)}
               </button>
-            )}
+            ) : entry.anonymous ? (
+              <span>anonim</span>
+            ) : null}
             <div className="mt-0.5 whitespace-nowrap">
               <span>{editRange || formatDate(entry.date)}</span>
               <button onClick={() => navigateToEntry(entry.id)} className="ml-1.5 hover:text-metu-red">#{entry.id}</button>
@@ -1495,6 +1528,7 @@ export default function App() {
                 <div className="border-t border-metu-border pt-5">
                   <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">ilk entry'yi gir</h3>
                   <form onSubmit={handleCreateTitle}>
+                    {renderIdentity()}
                     <div className="nb-compose">
                     <ComposerTools
                       textareaRef={composeRef}
@@ -1571,6 +1605,7 @@ export default function App() {
               <div className="mt-10 pt-6 border-t border-metu-border">
                 <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">entry gir</h3>
                 <form onSubmit={handleAddEntry}>
+                  {renderIdentity()}
                   <div className="nb-compose">
                   <ComposerTools
                     textareaRef={composeRef}
@@ -1859,7 +1894,7 @@ export default function App() {
                   >
                     <span className="truncate block">{decodeText(entry.title || '')}</span>
                     <span className="text-[11px] text-metu-gray">
-                      {entry.author ? `@${decodeText(entry.author)}` : ''}
+                      {entry.anonymous ? 'anonim' : entry.author ? `@${decodeText(entry.author)}` : ''}
                       {' · '}#{entry.id}
                     </span>
                   </button>
