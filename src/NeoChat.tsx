@@ -72,7 +72,15 @@ function ChatText({ text }: { text: string }) {
   return <>{out}</>;
 }
 
-export default function NeoChat({ me }: { me: string }) {
+export type ChatHandoff = { token: number; username: string; draft: string };
+
+export default function NeoChat({
+  me,
+  handoff,
+}: {
+  me: string;
+  handoff?: ChatHandoff | null;
+}) {
   const [lines, setLines] = useState<NbChannelLine[]>([]);
   const [nicks, setNicks] = useState<NbNick[]>([]);
   const [queries, setQueries] = useState<QueryTab[]>([]);
@@ -80,6 +88,7 @@ export default function NeoChat({ me }: { me: string }) {
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
   const lastId = useRef(0);
+  const handoffSeen = useRef(0);
   const activeRef = useRef(active);
   const logRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -117,6 +126,13 @@ export default function NeoChat({ me }: { me: string }) {
       })
       .catch((err: Error) => setNote(err.message));
   };
+
+  useEffect(() => {
+    if (!handoff?.token || !handoff.username || handoffSeen.current === handoff.token) return;
+    handoffSeen.current = handoff.token;
+    openQuery(handoff.username);
+    setDraft(handoff.draft || '');
+  }, [handoff?.token]);
 
   useEffect(() => {
     let stopped = false;
@@ -275,7 +291,7 @@ export default function NeoChat({ me }: { me: string }) {
           >
             {active === '#zurna' ? (
               <>
-                <p className="nb-mirc-time">#zurna — herkes üye. özel mesaj, sitedeki mesaj kutusuna da düşer.</p>
+                <p className="nb-mirc-time">#zurna — herkes üye. özel konuşma soldaki listede.</p>
                 {lines.map((line) => (
                   <p key={line.id} className="nb-mirc-line">
                     <span className="nb-mirc-time">[{clock(line.date)}] </span>
@@ -293,7 +309,7 @@ export default function NeoChat({ me }: { me: string }) {
               </>
             ) : (
               <>
-                <p className="nb-mirc-time">@{query?.username} ile özel. mesajlar sayfasındaki konuşmayla aynı.</p>
+                <p className="nb-mirc-time">@{query?.username} ile özel.</p>
                 {(query?.lines || []).map((line) => (
                   <p key={line.id} className="nb-mirc-line">
                     <span className="nb-mirc-time">[{clock(line.date)}] </span>

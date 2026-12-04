@@ -7,6 +7,7 @@ import AttachmentComposer, { uploadPending, type PendingAttachment } from './Att
 import EntryAttachments from './EntryAttachments';
 import { lowerEntry, onEntryInput } from './entryCase';
 import { ShareButton, shareUrl } from './share';
+import EntryMessage from './EntryMessage';
 
 const REL: Record<string, string> = {
   single: 'bekar',
@@ -40,7 +41,9 @@ type Props = {
   onEntryUpdated?: (entry: NbEntry) => void;
   onFavChange?: (id: number, on: boolean) => void;
   onBadiChange?: () => void;
-  onMessage?: (username: string) => void;
+  me?: string;
+  onSendMessage?: (username: string, body: string) => Promise<void>;
+  onContinueMessage?: (username: string, draft: string) => void;
 };
 
 export default function ProfilePage({
@@ -57,7 +60,9 @@ export default function ProfilePage({
   onEntryUpdated,
   onFavChange,
   onBadiChange,
-  onMessage,
+  me = '',
+  onSendMessage,
+  onContinueMessage,
 }: Props) {
   const [tab, setTab] = useState<'info' | 'photos' | 'entries' | 'favs'>('info');
   const [editing, setEditing] = useState(false);
@@ -338,11 +343,11 @@ export default function ProfilePage({
             >
               {profileUser.following ? 'badi çık' : 'badi yap'}
             </button>
-            {onMessage && (
+            {onContinueMessage && (
               <button
                 type="button"
                 className="px-4 py-2 text-sm border border-metu-border hover:text-metu-red"
-                onClick={() => onMessage(profileUser.username)}
+                onClick={() => onContinueMessage(profileUser.username, '')}
               >
                 mesaj yaz
               </button>
@@ -510,6 +515,14 @@ export default function ProfilePage({
                   <button onClick={() => dropFav(entry.id)} className="text-metu-red">çıkar</button>
                 </span>
               </div>
+              {isLoggedIn && entry.author && decodeText(entry.author) !== decodeText(me) && onSendMessage && onContinueMessage && (
+                <EntryMessage
+                  entryId={entry.id}
+                  author={decodeText(entry.author)}
+                  onSend={onSendMessage}
+                  onContinue={onContinueMessage}
+                />
+              )}
             </article>
             );
           })}
@@ -614,6 +627,14 @@ export default function ProfilePage({
                     <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
                   </span>
                 </div>
+                {isLoggedIn && !isOwn && entry.author && onSendMessage && onContinueMessage && (
+                  <EntryMessage
+                    entryId={entry.id}
+                    author={decodeText(entry.author)}
+                    onSend={onSendMessage}
+                    onContinue={onContinueMessage}
+                  />
+                )}
                 {isOwn && historyEntryId === entry.id && (
                   <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} onOpenUser={onNavigateUser} />
                 )}

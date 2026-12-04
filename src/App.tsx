@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo, useRef, FormEvent } from 'react';
-import { Search, Menu, User, Bell, MessageSquare, X, ArrowLeft, Home, ChevronDown } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { Search, Menu, User, Bell, ArrowLeft, Home, ChevronDown } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
-import NeoChat from './NeoChat';
+import NeoChat, { type ChatHandoff } from './NeoChat';
+import EntryMessage from './EntryMessage';
 import SettingsPage from './SettingsPage';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
@@ -23,9 +24,7 @@ import {
   getStoredUser,
   setSession,
   type NbAttachment,
-  type NbConversation,
   type NbEntry,
-  type NbMessage,
   type NbNotification,
   type NbRevision,
   type NbTitle,
@@ -33,7 +32,7 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'messages' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat';
+type View = 'home' | 'profile' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat';
 type SidebarTab = 'all' | 'badi';
 const SHOW_SIDEBAR_BADI_TAB = false;
 
@@ -103,12 +102,8 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('all');
-  const [messageModal, setMessageModal] = useState<{ isOpen: boolean; username: string | null }>({ isOpen: false, username: null });
-  const [selectedMessageUser, setSelectedMessageUser] = useState<string | null>(null);
+  const [chatHandoff, setChatHandoff] = useState<ChatHandoff | null>(null);
   const [selectedUser, setSelectedUser] = useState<{ username: string } | null>(null);
-  const [newMessage, setNewMessage] = useState('');
-  const [newMsgTo, setNewMsgTo] = useState('');
-  const [newMsgBody, setNewMsgBody] = useState('');
   const [newEntryContent, setNewEntryContent] = useState('');
   const [authError, setAuthError] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
@@ -124,16 +119,13 @@ export default function App() {
   const [resetPassword, setResetPassword] = useState('');
   const [resetDone, setResetDone] = useState('');
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
-  const [conversations, setConversations] = useState<NbConversation[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
-  const [conversation, setConversation] = useState<NbMessage[]>([]);
   const [notifications, setNotifications] = useState<NbNotification[]>([]);
   const [profileEntries, setProfileEntries] = useState<NbEntry[]>([]);
   const [profileUser, setProfileUser] = useState<NbUser | null>(null);
   const [loading, setLoading] = useState(false);
   const [flash, setFlash] = useState('');
   const [favorited, setFavorited] = useState<Record<number, boolean>>({});
-  const [modalBody, setModalBody] = useState('');
   const [fontSize, setFontSize] = useState(readFontSize);
   const [frame, setFrame] = useState<FrameMode>(readFrame);
   const [asHidden, setAsHidden] = useState(false);
@@ -268,7 +260,6 @@ export default function App() {
     else if (view === 'verify') page = 'doğrulama';
     else if (view === 'reset') page = 'şifre';
     else if (view === 'chat') page = 'neobarakachat';
-    else if (view === 'messages') page = selectedMessageUser ? `@${decodeText(selectedMessageUser)}` : 'mesajlar';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
     else if (view === 'profile') {
@@ -280,7 +271,7 @@ export default function App() {
       description: DEFAULT_DESCRIPTION,
       path,
     });
-  }, [view, location.pathname, selectedTitle, profileUser, selectedUser?.username, user?.username, selectedMessageUser, searchQuery, popular, badi, soloEntry]);
+  }, [view, location.pathname, selectedTitle, profileUser, selectedUser?.username, user?.username, searchQuery, popular, badi, soloEntry]);
 
   useEffect(() => {
     const q = decodeText(searchQuery).trim();
@@ -342,7 +333,7 @@ export default function App() {
     } else if (path === '/neochat') {
       setView('chat');
     } else if (path === '/mesajlar') {
-      setView('messages');
+      navigate('/neochat', { replace: true });
     } else if (path === '/bildirimler') {
       setView('notifications');
     } else if (path === '/profil') {
@@ -438,13 +429,6 @@ export default function App() {
   }, [titles, location.pathname]);
 
   useEffect(() => {
-    if (view === 'messages' && isLoggedIn && !selectedMessageUser) {
-      api.getMessages().then((r) => {
-        const items = r.items || [];
-        setConversations(items);
-        setUnreadMessages(items.reduce((sum, item) => sum + (item.unreadCount || 0), 0));
-      }).catch(() => setConversations([]));
-    }
     if (view === 'notifications' && isLoggedIn) {
       api.getNotifications().then((r) => setNotifications(r.items || [])).catch(() => setNotifications([]));
     }
@@ -462,7 +446,7 @@ export default function App() {
           });
       }
     }
-  }, [view, selectedUser, selectedMessageUser, isLoggedIn, user?.username]);
+  }, [view, selectedUser, isLoggedIn, user?.username]);
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -486,19 +470,6 @@ export default function App() {
       window.removeEventListener('focus', pull);
     };
   }, [isLoggedIn]);
-
-  useEffect(() => {
-    if (selectedMessageUser && isLoggedIn) {
-      const peer = selectedMessageUser;
-      api.getConversation(peer)
-        .then((r) => {
-          setConversation(r.items || []);
-          setConversations((prev) => prev.map((item) => item.username === peer ? { ...item, unreadCount: 0 } : item));
-          api.peekUnreadMessages().then((peek) => setUnreadMessages(peek.unread || 0)).catch(() => undefined);
-        })
-        .catch(() => setConversation([]));
-    }
-  }, [selectedMessageUser, isLoggedIn]);
 
   const navigateToTitle = (title: NbTitle | NbTitleDetail) => {
     const key = title.slug || String(title.id);
@@ -545,7 +516,6 @@ export default function App() {
         break;
       case 'profile': navigate('/profil'); break;
       case 'settings': navigate('/ayarlar'); break;
-      case 'messages': navigate('/mesajlar'); break;
       case 'chat': navigate('/neochat'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
@@ -840,10 +810,29 @@ export default function App() {
     }
   };
 
-  const handleMessageClick = (username: string | null) => {
-    if (!username) return;
-    setMessageModal({ isOpen: true, username });
-    setModalBody('');
+  const sendToAuthor = async (username: string, body: string) => {
+    const to = decodeText(username).replace(/^@/, '').trim().toLowerCase();
+    if (!to || to === decodeText(user?.username || '')) {
+      showFlash('kendine mesaj atamazsın');
+      throw new Error('kendine mesaj atamazsın');
+    }
+    try {
+      await api.sendMessage(to, body);
+      showFlash('mesaj gönderildi');
+    } catch (err: any) {
+      showFlash(err.message || 'mesaj gönderilemedi');
+      throw err;
+    }
+  };
+
+  const continueChat = (username: string, draft: string) => {
+    const nick = decodeText(username).replace(/^@/, '').trim().toLowerCase();
+    if (!nick || nick === decodeText(user?.username || '')) {
+      showFlash('kendine mesaj atamazsın');
+      return;
+    }
+    setChatHandoff({ token: Date.now(), username: nick, draft });
+    navigate('/neochat');
   };
 
   const handleUserClick = (username: string | null) => {
@@ -859,7 +848,7 @@ export default function App() {
     setBadi([]);
     setSidebarTab('all');
     navigateToView('home');
-    setSelectedMessageUser(null);
+    setChatHandoff(null);
     setSelectedUser(null);
   };
 
@@ -976,56 +965,6 @@ export default function App() {
     }
   };
 
-  const sendConversationMessage = async () => {
-    if (!selectedMessageUser || !newMessage.trim()) return;
-    try {
-      const msg = await api.sendMessage(selectedMessageUser, newMessage.trim());
-      setConversation((prev) => [...prev, msg]);
-      setNewMessage('');
-    } catch (err: any) {
-      showFlash(err.message || 'mesaj gönderilemedi');
-    }
-  };
-
-  const startNewConversation = async (e: FormEvent) => {
-    e.preventDefault();
-    const to = decodeText(newMsgTo).trim().replace(/^@+/, '').toLowerCase();
-    if (!to) {
-      showFlash('kime yazacağını yaz');
-      return;
-    }
-    if (to === user?.username) {
-      showFlash('kendine mesaj atamazsın');
-      return;
-    }
-    setLoading(true);
-    try {
-      await api.getUser(to);
-      if (newMsgBody.trim()) {
-        await api.sendMessage(to, newMsgBody.trim());
-      }
-      setNewMsgTo('');
-      setNewMsgBody('');
-      setSelectedMessageUser(to);
-    } catch (err: any) {
-      showFlash(err.message || 'kullanıcı bulunamadı');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const sendModalMessage = async () => {
-    if (!messageModal.username || !modalBody.trim()) return;
-    try {
-      await api.sendMessage(messageModal.username, modalBody.trim());
-      setMessageModal({ isOpen: false, username: null });
-      setModalBody('');
-      showFlash('mesaj gönderildi');
-    } catch (err: any) {
-      showFlash(err.message || 'mesaj gönderilemedi');
-    }
-  };
-
   const shareTitle = () => {
     if (!selectedTitle) return;
     const title = decodeText(selectedTitle.title);
@@ -1128,9 +1067,6 @@ export default function App() {
                 <button onClick={() => handleFavorite(entry.id)} className={`hover:text-metu-red ${favorited[entry.id] ? 'text-metu-red' : ''}`} title="favorilere ekle">
                   {favorited[entry.id] ? '★ fav' : '☆ fav'}
                 </button>
-                {entry.author && !own && (
-                  <button onClick={() => handleMessageClick(entry.author)} className="hover:text-metu-red">mesaj</button>
-                )}
                 {own && !editing && (
                   <button onClick={() => startEditEntry(entry)} className="hover:text-metu-red">düzenle</button>
                 )}
@@ -1157,6 +1093,14 @@ export default function App() {
             </div>
           </div>
         </div>
+        {isLoggedIn && entry.author && !own && (
+          <EntryMessage
+            entryId={entry.id}
+            author={decodeText(entry.author)}
+            onSend={sendToAuthor}
+            onContinue={continueChat}
+          />
+        )}
         {own && historyEntryId === entry.id && (
           <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} onOpenUser={(u) => handleUserClick(u)} />
         )}
@@ -1396,90 +1340,12 @@ export default function App() {
             onOpenTitleName={openTitleByName}
             onFavChange={(id, on) => setFavorited((prev) => ({ ...prev, [id]: on }))}
             onBadiChange={loadBadi}
-            onMessage={(username) => {
-              setSelectedMessageUser(username);
-              navigate('/mesajlar');
-            }}
+            me={decodeText(user?.username || '')}
+            onSendMessage={sendToAuthor}
+            onContinueMessage={continueChat}
           />
         );
       }
-      case 'messages':
-        if (selectedMessageUser) {
-          return (
-            <div className="nb-page h-full flex flex-col">
-              <div className="flex items-center justify-between gap-3 mb-5 border-b border-metu-border pb-3">
-                <div className="flex items-center gap-3">
-                  <button onClick={() => setSelectedMessageUser(null)} className="text-metu-gray hover:text-metu-red">
-                    <ArrowLeft size={18} />
-                  </button>
-                  <h1 className="text-xl">@{selectedMessageUser}</h1>
-                </div>
-              </div>
-              <div className="flex-1 overflow-y-auto space-y-5 mb-4 min-h-[280px]">
-                {conversation.length === 0 && <p className="text-sm text-metu-gray py-8">henüz mesaj yok.</p>}
-                {conversation.map((msg) => {
-                  const mine = msg.from === user?.username;
-                  return (
-                    <article key={msg.id} className="border-b border-metu-border pb-4">
-                      <div className="flex justify-between gap-3 text-[11px] text-metu-gray mb-1">
-                        <span className={mine ? 'text-metu-red' : ''}>{mine ? 'sen' : `@${msg.from}`}</span>
-                        <span>{formatDate(msg.date)}</span>
-                      </div>
-                      <p className="nb-justify whitespace-pre-wrap">{msg.content}</p>
-                    </article>
-                  );
-                })}
-              </div>
-              <div className="flex gap-2">
-                <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && sendConversationMessage()} placeholder="mesajını yaz..." className="nb-input flex-1" />
-                <button className="nb-btn" onClick={sendConversationMessage}>gönder</button>
-              </div>
-            </div>
-          );
-        }
-        return (
-          <div className="nb-page">
-            <h1 className="text-2xl mb-5">mesajlar</h1>
-            <form onSubmit={startNewConversation} className="mb-8 pb-6 border-b border-metu-border">
-              <h2 className="text-sm uppercase tracking-wider text-metu-gray mb-3">yeni mesaj</h2>
-              <label className="block text-sm mb-3">
-                <span className="text-metu-gray">kime</span>
-                <input
-                  value={newMsgTo}
-                  onChange={(e) => setNewMsgTo(e.target.value)}
-                  placeholder="@kullanıcıadı"
-                  className="nb-input mt-1"
-                  autoComplete="off"
-                />
-              </label>
-              <label className="block text-sm mb-3">
-                <span className="text-metu-gray">mesaj</span>
-                <textarea
-                  value={newMsgBody}
-                  onChange={(e) => setNewMsgBody(e.target.value)}
-                  placeholder="yazmak istediğin şey…"
-                  className="nb-input mt-1 min-h-[90px] resize-none"
-                />
-              </label>
-              <button type="submit" disabled={loading} className="nb-btn">
-                {newMsgBody.trim() ? 'gönder' : 'yazışmayı aç'}
-              </button>
-            </form>
-            <div className="divide-y divide-metu-border">
-              {conversations.length === 0 && <p className="text-sm text-metu-gray py-4">henüz konuşma yok. yukarıdan bir yazara mesaj atabilirsin.</p>}
-              {conversations.map((conv) => (
-                <button key={conv.username} onClick={() => setSelectedMessageUser(conv.username)} className="py-3 w-full text-left">
-                  <div className="flex justify-between items-baseline gap-3">
-                    <span className="text-metu-red">@{conv.username}</span>
-                    <span className="text-[11px] text-metu-gray">{formatDate(conv.date)}</span>
-                  </div>
-                  <p className="text-sm text-metu-gray truncate mt-0.5">{conv.lastMessage}</p>
-                  {conv.unreadCount > 0 && <span className="text-[11px] text-metu-red">{conv.unreadCount} okunmamış</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        );
       case 'notifications':
         return (
           <div className="nb-page">
@@ -1647,7 +1513,18 @@ export default function App() {
   const renderStrip = () => (
     <nav className="nb-strip" aria-label="bölüm">
       <button type="button" className={view === 'chat' ? '' : 'is-on'} onClick={() => navigateToView('home')}>neobaraka</button>
-      <button type="button" className={view === 'chat' ? 'is-on' : ''} onClick={() => navigateToView('chat')}>neobarakachat</button>
+      <button
+        type="button"
+        className={view === 'chat' ? 'is-on' : ''}
+        onClick={() => {
+          setChatHandoff(null);
+          navigateToView('chat');
+        }}
+        aria-label={unreadMessages > 0 ? 'neobarakachat, okunmamış mesaj var' : 'neobarakachat'}
+      >
+        {isLoggedIn && unreadMessages > 0 && view !== 'chat' && <span className="nb-lamp-bulb" aria-hidden="true" />}
+        neobarakachat
+      </button>
     </nav>
   );
 
@@ -1668,26 +1545,6 @@ export default function App() {
       {flash && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-metu-text text-metu-bg text-sm px-4 py-2">{flash}</div>
       )}
-      <AnimatePresence>
-        {messageModal.isOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40">
-            <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }} className="bg-metu-bg border border-metu-border w-full sm:max-w-md">
-              <div className="p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg">mesaj gönder</h3>
-                  <button onClick={() => setMessageModal({ isOpen: false, username: null })} className="text-metu-gray"><X size={18} /></button>
-                </div>
-                <p className="text-sm mb-3">kime: <span className="text-metu-red">@{messageModal.username}</span></p>
-                <textarea autoFocus value={modalBody} onChange={(e) => setModalBody(e.target.value)} placeholder="mesajınızı buraya yazın..." className="nb-input h-32 resize-none" />
-                <div className="mt-4 flex gap-3">
-                  <button onClick={() => setMessageModal({ isOpen: false, username: null })} className="flex-1 py-2 text-sm text-metu-gray">vazgeç</button>
-                  <button onClick={sendModalMessage} className="nb-btn flex-1">gönder</button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       <header className="flex items-center gap-3 px-3 sm:px-4 py-2.5 border-b border-metu-border bg-white z-20">
         <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1 text-metu-gray lg:hidden" aria-label="başlıklar"><Menu size={20} /></button>
@@ -1809,16 +1666,6 @@ export default function App() {
             <button type="button" onClick={() => bumpFont(-1)} disabled={fontSize <= FONT_MIN} className="px-1 text-[11px] text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı küçült">A−</button>
             <button type="button" onClick={() => bumpFont(1)} disabled={fontSize >= FONT_MAX} className="px-1 text-[16px] leading-none text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı büyüt">A+</button>
           </div>
-          {isLoggedIn && (
-            <button
-              onClick={() => navigateToView('messages')}
-              aria-label={unreadMessages > 0 ? 'mesajlar, okunmamış var' : 'mesajlar'}
-              className={unreadMessages > 0 ? 'nb-lamp inline-flex items-center' : view === 'messages' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}
-            >
-              {unreadMessages > 0 && <span className="nb-lamp-bulb" aria-hidden="true" />}
-              mesajlar
-            </button>
-          )}
           <div className="relative">
             <button
               type="button"
@@ -1948,7 +1795,7 @@ export default function App() {
         )}
         <main className={`nb-read flex-1 min-w-0 ${view === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           {view === 'chat' ? (
-            isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} /> : (
+            isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} handoff={chatHandoff} /> : (
               <div className="p-8 text-sm">
                 neobarakachat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.
               </div>
@@ -1957,16 +1804,9 @@ export default function App() {
         </main>
       </div>
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 border-t border-metu-border bg-white grid grid-cols-4 text-[11px]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 border-t border-metu-border bg-white grid grid-cols-3 text-[11px]">
         <button onClick={() => { setIsSidebarOpen(true); navigateToView('home'); }} className={`py-2.5 ${view === 'home' ? 'text-metu-red' : 'text-metu-gray'}`}>
           <Home size={16} className="mx-auto mb-0.5" />başlıklar
-        </button>
-        <button onClick={() => isLoggedIn ? navigateToView('messages') : navigateToView('login')} aria-label={unreadMessages > 0 ? 'mesaj, okunmamış var' : 'mesaj'} className={`py-2.5 ${unreadMessages > 0 ? 'nb-lamp' : view === 'messages' ? 'text-metu-red' : 'text-metu-gray'}`}>
-          <span className="relative inline-block">
-            <MessageSquare size={16} className="mx-auto mb-0.5" />
-            {unreadMessages > 0 && <span className="nb-lamp-bulb absolute -top-0.5 -right-1.5 !mr-0" aria-hidden="true" />}
-          </span>
-          mesaj
         </button>
         <button onClick={() => isLoggedIn ? navigateToView('notifications') : navigateToView('login')} className={`py-2.5 ${view === 'notifications' ? 'text-metu-red' : 'text-metu-gray'}`}>
           <Bell size={16} className="mx-auto mb-0.5" />bildirim
