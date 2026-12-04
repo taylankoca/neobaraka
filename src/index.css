@@ -472,7 +472,7 @@ input, textarea, select {
 }
 
 .nb-lamp {
-  color: #c98400;
+  color: #1a9a45;
   animation: nb-lamp 1.35s ease-in-out infinite;
 }
 
@@ -482,8 +482,8 @@ input, textarea, select {
   height: 0.45rem;
   margin-right: 0.28rem;
   border-radius: 999px;
-  background: #ffc14a;
-  box-shadow: 0 0 6px 2px rgba(255, 190, 60, 0.95);
+  background: #3dde6a;
+  box-shadow: 0 0 6px 2px rgba(45, 210, 90, 0.95);
   animation: nb-lamp 1.35s ease-in-out infinite;
   vertical-align: 0.05em;
 }
@@ -494,14 +494,14 @@ input, textarea, select {
 
 @keyframes nb-lamp {
   0%, 100% {
-    color: #a86800;
+    color: #127a34;
     filter: brightness(0.85);
-    text-shadow: 0 0 2px rgba(255, 176, 32, 0.25);
+    text-shadow: 0 0 2px rgba(40, 190, 80, 0.25);
   }
   50% {
-    color: #ffbf3a;
+    color: #5dff8a;
     filter: brightness(1.15);
-    text-shadow: 0 0 8px #ffbf3c, 0 0 16px rgba(255, 176, 32, 0.9);
+    text-shadow: 0 0 8px #3dde72, 0 0 16px rgba(40, 210, 80, 0.9);
   }
 }
 
@@ -509,9 +509,9 @@ input, textarea, select {
   .nb-lamp,
   .nb-lamp-bulb {
     animation: none;
-    color: #e0a020;
+    color: #22c055;
     filter: none;
-    text-shadow: 0 0 8px rgba(255, 176, 32, 0.85);
+    text-shadow: 0 0 8px rgba(45, 210, 90, 0.85);
   }
 }
 
