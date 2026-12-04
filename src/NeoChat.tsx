@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   api,
   formatDate,
@@ -33,6 +34,42 @@ function ago(value: string | null) {
   if (!value) return 'henüz bir işlem yok';
   const full = formatDate(value);
   return full ? `son işlem ${full}` : 'henüz bir işlem yok';
+}
+
+const CHAT_LINK_RE = /(^|[^a-zA-Z0-9._%+-])@([a-zA-Z0-9_]{3,30})\b|(^|[^a-zA-Z0-9_])#(\d{1,10})\b/gi;
+
+function ChatText({ text }: { text: string }) {
+  const re = new RegExp(CHAT_LINK_RE.source, CHAT_LINK_RE.flags);
+  const out: ReactNode[] = [];
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let n = 0;
+  while ((match = re.exec(text)) !== null) {
+    const nick = match[2];
+    const entry = match[4];
+    const prefix = nick != null ? match[1] : match[3];
+    const start = match.index + (prefix ? prefix.length : 0);
+    if (start > last) out.push(text.slice(last, start));
+    if (nick != null) {
+      const name = nick.toLowerCase();
+      out.push(
+        <Link key={n} to={`/yazar/${encodeURIComponent(name)}`} className="nb-link">
+          @{name}
+        </Link>,
+      );
+    } else if (entry != null) {
+      const id = parseInt(entry, 10);
+      out.push(
+        <Link key={n} to={`/girdi/${id}`} className="nb-link">
+          #{id}
+        </Link>,
+      );
+    }
+    last = match.index + match[0].length;
+    n += 1;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
 }
 
 export default function NeoChat({ me }: { me: string }) {
@@ -109,7 +146,7 @@ export default function NeoChat({ me }: { me: string }) {
           const items = res.items || [];
           const order = items.map((item) => item.username);
           setQueries((prev) => {
-            const byName = new Map(prev.map((tab) => [tab.username, tab]));
+            const byName = new Map<string, QueryTab>(prev.map((tab) => [tab.username, tab]));
             items.forEach((item) => {
               const existing = byName.get(item.username);
               const hot = item.unreadCount > 0 && activeRef.current !== `@${item.username}`;
@@ -243,12 +280,12 @@ export default function NeoChat({ me }: { me: string }) {
                   <p key={line.id} className="nb-mirc-line">
                     <span className="nb-mirc-time">[{clock(line.date)}] </span>
                     {line.kind === 'action' ? (
-                      <span className="nb-mirc-action">* {line.nick} {line.content}</span>
+                      <span className="nb-mirc-action">* {line.nick} <ChatText text={line.content} /></span>
                     ) : (
                       <>
                         <span style={{ color: nickColor(line.nick) }}>&lt;{line.nick}&gt;</span>
                         {' '}
-                        {line.content}
+                        <ChatText text={line.content} />
                       </>
                     )}
                   </p>
@@ -262,7 +299,7 @@ export default function NeoChat({ me }: { me: string }) {
                     <span className="nb-mirc-time">[{clock(line.date)}] </span>
                     <span style={{ color: nickColor(line.from || '') }}>&lt;{line.from}&gt;</span>
                     {' '}
-                    {line.content}
+                    <ChatText text={line.content} />
                   </p>
                 ))}
               </>
