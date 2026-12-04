@@ -111,6 +111,7 @@ export default function App() {
   const [resetDone, setResetDone] = useState('');
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
   const [conversations, setConversations] = useState<NbConversation[]>([]);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const [conversation, setConversation] = useState<NbMessage[]>([]);
   const [notifications, setNotifications] = useState<NbNotification[]>([]);
   const [profileEntries, setProfileEntries] = useState<NbEntry[]>([]);
@@ -405,7 +406,11 @@ export default function App() {
 
   useEffect(() => {
     if (view === 'messages' && isLoggedIn && !selectedMessageUser) {
-      api.getMessages().then((r) => setConversations(r.items || [])).catch(() => setConversations([]));
+      api.getMessages().then((r) => {
+        const items = r.items || [];
+        setConversations(items);
+        setUnreadMessages(items.reduce((sum, item) => sum + (item.unreadCount || 0), 0));
+      }).catch(() => setConversations([]));
     }
     if (view === 'notifications' && isLoggedIn) {
       api.getNotifications().then((r) => setNotifications(r.items || [])).catch(() => setNotifications([]));
@@ -427,9 +432,37 @@ export default function App() {
   }, [view, selectedUser, selectedMessageUser, isLoggedIn, user?.username]);
 
   useEffect(() => {
+    if (!isLoggedIn) {
+      setUnreadMessages(0);
+      return;
+    }
+    let stop = false;
+    const pull = () => {
+      api.peekUnreadMessages()
+        .then((r) => {
+          if (!stop) setUnreadMessages(r.unread || 0);
+        })
+        .catch(() => undefined);
+    };
+    pull();
+    const timer = window.setInterval(pull, 20000);
+    window.addEventListener('focus', pull);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', pull);
+    };
+  }, [isLoggedIn]);
+
+  useEffect(() => {
     if (selectedMessageUser && isLoggedIn) {
-      api.getConversation(selectedMessageUser)
-        .then((r) => setConversation(r.items || []))
+      const peer = selectedMessageUser;
+      api.getConversation(peer)
+        .then((r) => {
+          setConversation(r.items || []);
+          setConversations((prev) => prev.map((item) => item.username === peer ? { ...item, unreadCount: 0 } : item));
+          api.peekUnreadMessages().then((peek) => setUnreadMessages(peek.unread || 0)).catch(() => undefined);
+        })
         .catch(() => setConversation([]));
     }
   }, [selectedMessageUser, isLoggedIn]);
@@ -1635,7 +1668,14 @@ export default function App() {
             <button type="button" onClick={() => bumpFont(1)} disabled={fontSize >= FONT_MAX} className="px-1 text-[16px] leading-none text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı büyüt">A+</button>
           </div>
           {isLoggedIn && (
-            <button onClick={() => navigateToView('messages')} className={view === 'messages' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>mesajlar</button>
+            <button
+              onClick={() => navigateToView('messages')}
+              aria-label={unreadMessages > 0 ? 'mesajlar, okunmamış var' : 'mesajlar'}
+              className={unreadMessages > 0 ? 'nb-lamp inline-flex items-center' : view === 'messages' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}
+            >
+              {unreadMessages > 0 && <span className="nb-lamp-bulb" aria-hidden="true" />}
+              mesajlar
+            </button>
           )}
           <div className="relative">
             <button
@@ -1771,8 +1811,12 @@ export default function App() {
         <button onClick={() => { setIsSidebarOpen(true); navigateToView('home'); }} className={`py-2.5 ${view === 'home' ? 'text-metu-red' : 'text-metu-gray'}`}>
           <Home size={16} className="mx-auto mb-0.5" />başlıklar
         </button>
-        <button onClick={() => isLoggedIn ? navigateToView('messages') : navigateToView('login')} className={`py-2.5 ${view === 'messages' ? 'text-metu-red' : 'text-metu-gray'}`}>
-          <MessageSquare size={16} className="mx-auto mb-0.5" />mesaj
+        <button onClick={() => isLoggedIn ? navigateToView('messages') : navigateToView('login')} aria-label={unreadMessages > 0 ? 'mesaj, okunmamış var' : 'mesaj'} className={`py-2.5 ${unreadMessages > 0 ? 'nb-lamp' : view === 'messages' ? 'text-metu-red' : 'text-metu-gray'}`}>
+          <span className="relative inline-block">
+            <MessageSquare size={16} className="mx-auto mb-0.5" />
+            {unreadMessages > 0 && <span className="nb-lamp-bulb absolute -top-0.5 -right-1.5 !mr-0" aria-hidden="true" />}
+          </span>
+          mesaj
         </button>
         <button onClick={() => isLoggedIn ? navigateToView('notifications') : navigateToView('login')} className={`py-2.5 ${view === 'notifications' ? 'text-metu-red' : 'text-metu-gray'}`}>
           <Bell size={16} className="mx-auto mb-0.5" />bildirim

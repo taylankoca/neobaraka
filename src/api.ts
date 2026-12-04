@@ -401,6 +401,7 @@ export const api = {
     }),
   deletePhoto: (id: number) => request<void>(`/photos/${id}`, { method: 'DELETE' }),
   getMessages: () => request<{ items: NbConversation[] }>('/messages'),
+  peekUnreadMessages: () => request<{ unread: number }>('/messages?peek=1'),
   getConversation: (username: string) =>
     request<{ items: NbMessage[] }>(`/messages/${encodeURIComponent(username)}`),
   sendMessage: (username: string, content: string) =>
