@@ -488,6 +488,10 @@ input, textarea, select {
   vertical-align: 0.05em;
 }
 
+.nb-side-blink {
+  visibility: hidden;
+}
+
 @keyframes nb-lamp {
   0%, 100% {
     color: #a86800;

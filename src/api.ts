@@ -289,9 +289,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  getTitles: (q = '', page = 1) =>
+  getTitles: (q = '', page = 1, fresh = false) =>
     request<{ items: NbTitle[]; page?: number; perPage?: number; total?: number }>(
-      `/titles?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+      `/titles?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}${fresh ? `&_=${Date.now()}` : ''}`,
+      fresh ? { cache: 'no-store' } : {},
     ),
   getTitle: (idOrSlug: string | number, sort: 'new' | 'old' = 'old') =>
     request<NbTitleDetail>(`/titles/${encodeURIComponent(String(idOrSlug))}?sort=${sort}`),

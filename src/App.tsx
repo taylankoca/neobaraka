@@ -75,6 +75,7 @@ export default function App() {
   const [titlePage, setTitlePage] = useState(1);
   const [titleTotal, setTitleTotal] = useState(0);
   const [titlesReady, setTitlesReady] = useState(false);
+  const [titlesBlink, setTitlesBlink] = useState(false);
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedTitle, setSelectedTitle] = useState<NbTitleDetail | null>(null);
   const [popular, setPopular] = useState<NbEntry[]>([]);
@@ -156,15 +157,20 @@ export default function App() {
     window.setTimeout(() => setFlash(''), 3500);
   };
 
-  const loadTitles = async (q = '', page = 1) => {
+  const titlesReq = useRef(0);
+  const skipTitleLoad = useRef(false);
+  const titleBlinkRef = useRef(0);
+  const loadTitles = async (q = '', page = 1, fresh = false) => {
+    const token = ++titlesReq.current;
     try {
-      const res = await api.getTitles(q, page);
+      const res = await api.getTitles(q, page, fresh);
+      if (token !== titlesReq.current) return [];
       const items = res.items || [];
       setTitles(items);
       setTitleTotal(typeof res.total === 'number' ? res.total : items.length);
       return items;
     } finally {
-      setTitlesReady(true);
+      if (token === titlesReq.current) setTitlesReady(true);
     }
   };
 
@@ -265,6 +271,11 @@ export default function App() {
 
   const titleQueryRef = useRef(debouncedQuery);
   useEffect(() => {
+    if (skipTitleLoad.current) {
+      skipTitleLoad.current = false;
+      titleQueryRef.current = debouncedQuery;
+      return;
+    }
     if (titleQueryRef.current !== debouncedQuery) {
       titleQueryRef.current = debouncedQuery;
       if (titlePage !== 1) {
@@ -1614,15 +1625,32 @@ export default function App() {
             setSearchQuery('');
             setSearchFocus(false);
             setDebouncedQuery('');
+            setSidebarTab('all');
             titleQueryRef.current = '';
+            if (titlePage !== 1 || debouncedQuery !== '') skipTitleLoad.current = true;
             if (location.pathname !== '/') navigate('/');
             if (titlePage !== 1) setTitlePage(1);
+            if (window.innerWidth < 1024) setIsSidebarOpen(true);
+            const blink = ++titleBlinkRef.current;
+            const started = Date.now();
+            setTitlesBlink(true);
             const open = selectedTitle;
-            loadTitles('', 1)
+            const reveal = () => {
+              const wait = Math.max(0, 420 - (Date.now() - started));
+              window.setTimeout(() => {
+                if (blink === titleBlinkRef.current) setTitlesBlink(false);
+              }, wait);
+            };
+            loadTitles('', 1, true)
               .then(() => {
+                document.querySelector('.nb-side-list')?.scrollTo({ top: 0 });
+                reveal();
                 if (open) return loadTitleDetail(open.slug || open.id);
               })
-              .catch(() => showFlash('başlıklar yüklenemedi'));
+              .catch(() => {
+                reveal();
+                showFlash('başlıklar yüklenemedi');
+              });
           }}
         >
           neobaraka
@@ -1756,7 +1784,7 @@ export default function App() {
                 </button>
               )}
             </div>
-            <div className="flex-1 overflow-y-auto py-1 pb-20 lg:pb-2">
+            <div className={`nb-side-list flex-1 overflow-y-auto py-1 pb-20 lg:pb-2 ${titlesBlink ? 'nb-side-blink' : ''}`}>
               {sidebarTab === 'all' ? (
                 titles.length === 0 ? (
                   titlesReady ? (
@@ -1804,7 +1832,7 @@ export default function App() {
               )}
             </div>
             {sidebarTab === 'all' && titleTotal > 20 && (
-              <div className="border-t border-metu-border px-4 py-2 flex items-center justify-between text-[12px]">
+              <div className={`border-t border-metu-border px-4 py-2 flex items-center justify-between text-[12px] ${titlesBlink ? 'nb-side-blink' : ''}`}>
                 <button
                   type="button"
                   disabled={titlePage <= 1}
