@@ -723,7 +723,7 @@ export default function App() {
       </div>
       {asHidden && (
         <p className="mt-1.5 text-[11px] leading-relaxed text-metu-gray">
-          gizli, nick'inin diğer yazarlara görünmemesidir. kayıt durur: yönetim ve adli bir talep kimliği görür. gizli diye saçmalamayalım.
+          gizli, nick'inin diğer yazarlara görünmemesidir. kayıt durur: yönetim ve adli bir talep kimliği görür. gizli diye kimseye hakaret etmeyelim, kimseyi tehdit etmeyelim, suç işlemeyelim :)
         </p>
       )}
     </div>
