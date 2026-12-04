@@ -818,7 +818,6 @@ export default function App() {
     }
     try {
       await api.sendMessage(to, body);
-      showFlash('mesaj gönderildi');
     } catch (err: any) {
       showFlash(err.message || 'mesaj gönderilemedi');
       throw err;
