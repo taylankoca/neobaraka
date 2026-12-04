@@ -106,17 +106,26 @@ export default function NeoChat({ me }: { me: string }) {
       api.getMessages(true)
         .then((res) => {
           if (stopped) return;
-          (res.items || []).forEach((item) => {
-            if (!item.unreadCount) return;
-            setQueries((prev) => {
-              const found = prev.find((tab) => tab.username === item.username);
-              if (!found) return [...prev, { username: item.username, lines: [], hot: true }];
-              if (found.hot) return prev;
-              return prev.map((tab) => (
-                tab.username === item.username && activeRef.current !== `@${item.username}`
-                  ? { ...tab, hot: true }
-                  : tab
-              ));
+          const items = res.items || [];
+          const order = items.map((item) => item.username);
+          setQueries((prev) => {
+            const byName = new Map(prev.map((tab) => [tab.username, tab]));
+            items.forEach((item) => {
+              const existing = byName.get(item.username);
+              const hot = item.unreadCount > 0 && activeRef.current !== `@${item.username}`;
+              if (!existing) {
+                byName.set(item.username, { username: item.username, lines: [], hot });
+                return;
+              }
+              if (existing.hot !== hot) byName.set(item.username, { ...existing, hot });
+            });
+            return Array.from(byName.values()).sort((a, b) => {
+              const ia = order.indexOf(a.username);
+              const ib = order.indexOf(b.username);
+              if (ia === -1 && ib === -1) return 0;
+              if (ia === -1) return 1;
+              if (ib === -1) return -1;
+              return ia - ib;
             });
           });
         })
@@ -193,19 +202,14 @@ export default function NeoChat({ me }: { me: string }) {
               #zurna
             </button>
             {queries.map((tab) => (
-              <div key={tab.username} className={`nb-mirc-chan ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}>
-                <button type="button" onClick={() => openQuery(tab.username)}>@{tab.username}</button>
-                <button
-                  type="button"
-                  aria-label="sekmeyi kapat"
-                  onClick={() => {
-                    setQueries((prev) => prev.filter((item) => item.username !== tab.username));
-                    setActive((current) => (current === `@${tab.username}` ? '#zurna' : current));
-                  }}
-                >
-                  ×
-                </button>
-              </div>
+              <button
+                key={tab.username}
+                type="button"
+                className={`nb-mirc-chan ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}
+                onClick={() => openQuery(tab.username)}
+              >
+                @{tab.username}
+              </button>
             ))}
           </div>
           <div className="nb-mirc-nicks">
