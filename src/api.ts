@@ -166,6 +166,20 @@ export type NbMessage = {
   isRead?: boolean;
 };
 
+export type NbChannelLine = {
+  id: number;
+  nick: string;
+  kind: 'say' | 'action';
+  content: string;
+  date: string;
+};
+
+export type NbNick = {
+  username: string;
+  online: boolean;
+  lastAt: string | null;
+};
+
 export type NbNotification = {
   id: number;
   type: string;
@@ -414,7 +428,17 @@ export const api = {
       body: JSON.stringify({ content }),
     }),
   deletePhoto: (id: number) => request<void>(`/photos/${id}`, { method: 'DELETE' }),
-  getMessages: () => request<{ items: NbConversation[] }>('/messages'),
+  getMessages: (quiet = false) =>
+    request<{ items: NbConversation[] }>(`/messages${quiet ? '?quiet=1' : ''}`),
+  getChannel: (after = 0) =>
+    request<{ channel: string; lines: NbChannelLine[]; nicks: NbNick[] }>(
+      `/chat/zurna${after > 0 ? `?after=${after}` : ''}`,
+    ),
+  postChannel: (content: string, kind: 'say' | 'action' = 'say') =>
+    request<NbChannelLine>('/chat/zurna', {
+      method: 'POST',
+      body: JSON.stringify({ content, kind }),
+    }),
   peekUnreadMessages: () => request<{ unread: number }>('/messages?peek=1'),
   getConversation: (username: string) =>
     request<{ items: NbMessage[] }>(`/messages/${encodeURIComponent(username)}`),

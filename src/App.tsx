@@ -3,6 +3,7 @@ import { Search, Menu, User, Bell, MessageSquare, X, ArrowLeft, Home, ChevronDow
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
+import NeoChat from './NeoChat';
 import SettingsPage from './SettingsPage';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
@@ -32,7 +33,7 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'messages' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms';
+type View = 'home' | 'profile' | 'messages' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat';
 type SidebarTab = 'all' | 'badi';
 const SHOW_SIDEBAR_BADI_TAB = false;
 
@@ -266,6 +267,7 @@ export default function App() {
     else if (view === 'forgot-password') page = 'şifre';
     else if (view === 'verify') page = 'doğrulama';
     else if (view === 'reset') page = 'şifre';
+    else if (view === 'chat') page = 'neochat';
     else if (view === 'messages') page = selectedMessageUser ? `@${decodeText(selectedMessageUser)}` : 'mesajlar';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
@@ -337,6 +339,8 @@ export default function App() {
       const username = decodeText(path.replace('/yazar/', '').split('/')[0]);
       setSelectedUser({ username });
       setView('profile');
+    } else if (path === '/neochat') {
+      setView('chat');
     } else if (path === '/mesajlar') {
       setView('messages');
     } else if (path === '/bildirimler') {
@@ -542,6 +546,7 @@ export default function App() {
       case 'profile': navigate('/profil'); break;
       case 'settings': navigate('/ayarlar'); break;
       case 'messages': navigate('/mesajlar'); break;
+      case 'chat': navigate('/neochat'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
       case 'signup': navigate('/kayit'); break;
@@ -1162,7 +1167,7 @@ export default function App() {
   const renderContent = () => {
     if (view === 'login') {
       return (
-        <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="min-h-full flex items-center justify-center px-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
               <div className="mb-8">
@@ -1205,7 +1210,7 @@ export default function App() {
 
     if (view === 'forgot-password') {
       return (
-        <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="min-h-full flex items-center justify-center px-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
               <div className="mb-8">
@@ -1237,7 +1242,7 @@ export default function App() {
 
     if (view === 'verify') {
       return (
-        <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="min-h-full flex items-center justify-center px-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
               <h1 className="text-3xl mb-3">e-posta doğrulama</h1>
@@ -1251,7 +1256,7 @@ export default function App() {
 
     if (view === 'reset') {
       return (
-        <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="min-h-full flex items-center justify-center px-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md w-full nb-paper">
             <div className="p-8">
               <h1 className="text-3xl mb-2">yeni şifre</h1>
@@ -1275,7 +1280,7 @@ export default function App() {
 
     if (view === 'signup') {
       return (
-        <div className="min-h-screen flex items-center justify-center px-4 py-8">
+        <div className="min-h-full flex items-center justify-center px-4 py-8">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl w-full nb-paper">
             <div className="p-8">
               <div className="mb-8">
@@ -1339,7 +1344,7 @@ export default function App() {
 
     if (view === 'terms') {
       return (
-        <div className="min-h-screen px-4 py-8">
+        <div className="min-h-full px-4 py-8">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto w-full nb-paper">
             <div className="p-8">
               <TermsArticles />
@@ -1639,12 +1644,27 @@ export default function App() {
     }
   };
 
+  const renderStrip = () => (
+    <nav className="nb-strip" aria-label="bölüm">
+      <button type="button" className={view === 'chat' ? '' : 'is-on'} onClick={() => navigateToView('home')}>neobaraka</button>
+      <button type="button" className={view === 'chat' ? 'is-on' : ''} onClick={() => navigateToView('chat')}>neochat</button>
+    </nav>
+  );
+
   if (view === 'login' || view === 'signup' || view === 'forgot-password' || view === 'verify' || view === 'reset' || view === 'terms') {
-    return renderContent();
+    return (
+      <div className={`nb-app nb-frame-${frame} flex flex-col h-screen overflow-hidden`}>
+        {renderStrip()}
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {renderContent()}
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className={`nb-app nb-frame-${frame} flex flex-col h-screen overflow-hidden`}>
+      {renderStrip()}
       {flash && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-metu-text text-metu-bg text-sm px-4 py-2">{flash}</div>
       )}
@@ -1835,9 +1855,10 @@ export default function App() {
       </header>
 
       <div className="nb-columns flex flex-1 overflow-hidden relative">
-        {isSidebarOpen && (
+        {view !== 'chat' && isSidebarOpen && (
           <button className="fixed inset-0 bg-black/25 z-[9] lg:hidden" aria-label="kapat" onClick={() => setIsSidebarOpen(false)} />
         )}
+        {view !== 'chat' && (
         <aside className={`nb-side fixed lg:relative lg:shrink-0 z-10 h-full bg-white border-r border-metu-border transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
           <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-metu-border flex gap-5">
@@ -1924,8 +1945,15 @@ export default function App() {
             )}
           </div>
         </aside>
-        <main className="nb-read flex-1 min-w-0 overflow-y-auto">
-          {renderContent()}
+        )}
+        <main className={`nb-read flex-1 min-w-0 ${view === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          {view === 'chat' ? (
+            isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} /> : (
+              <div className="p-8 text-sm">
+                neochat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.
+              </div>
+            )
+          ) : renderContent()}
         </main>
       </div>
 

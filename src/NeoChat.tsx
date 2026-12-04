@@ -1,0 +1,286 @@
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import {
+  api,
+  formatDate,
+  type NbChannelLine,
+  type NbMessage,
+  type NbNick,
+} from './api';
+
+type QueryTab = {
+  username: string;
+  lines: NbMessage[];
+  hot: boolean;
+};
+
+const COLORS = ['#1a3a8a', '#8a1a2b', '#0d6b32', '#6b4a00', '#5a1a6b', '#0d556b', '#8a3a00'];
+
+function clock(value: string) {
+  const full = formatDate(value);
+  const parts = full.split('\u00a0');
+  return parts[1] || full;
+}
+
+function nickColor(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash + name.charCodeAt(i) * (i + 1)) % COLORS.length;
+  }
+  return COLORS[hash];
+}
+
+function ago(value: string | null) {
+  if (!value) return 'henüz bir işlem yok';
+  const full = formatDate(value);
+  return full ? `son işlem ${full}` : 'henüz bir işlem yok';
+}
+
+export default function NeoChat({ me }: { me: string }) {
+  const [lines, setLines] = useState<NbChannelLine[]>([]);
+  const [nicks, setNicks] = useState<NbNick[]>([]);
+  const [queries, setQueries] = useState<QueryTab[]>([]);
+  const [active, setActive] = useState('#zurna');
+  const [draft, setDraft] = useState('');
+  const [note, setNote] = useState('');
+  const [nicksOpen, setNicksOpen] = useState(false);
+  const lastId = useRef(0);
+  const activeRef = useRef(active);
+  const logRef = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+  activeRef.current = active;
+
+  const rememberLines = (incoming: NbChannelLine[]) => {
+    if (!incoming.length) return;
+    setLines((prev) => {
+      const seen = new Set(prev.map((line) => line.id));
+      const next = prev.slice();
+      incoming.forEach((line) => {
+        if (!seen.has(line.id)) next.push(line);
+      });
+      return next;
+    });
+    const tail = incoming[incoming.length - 1];
+    if (tail && tail.id > lastId.current) lastId.current = tail.id;
+  };
+
+  const openQuery = (username: string) => {
+    const nick = username.replace(/^@/, '');
+    if (!nick || nick === me) return;
+    setActive(`@${nick}`);
+    setNicksOpen(false);
+    setQueries((prev) => {
+      if (prev.some((tab) => tab.username === nick)) {
+        return prev.map((tab) => (tab.username === nick ? { ...tab, hot: false } : tab));
+      }
+      return [...prev, { username: nick, lines: [], hot: false }];
+    });
+    api.getConversation(nick)
+      .then((res) => {
+        setQueries((prev) => prev.map((tab) => (
+          tab.username === nick ? { ...tab, lines: res.items || [], hot: false } : tab
+        )));
+      })
+      .catch((err: Error) => setNote(err.message));
+  };
+
+  useEffect(() => {
+    let stopped = false;
+    const pull = () => {
+      api.getChannel(lastId.current)
+        .then((res) => {
+          if (stopped) return;
+          rememberLines(res.lines || []);
+          setNicks(res.nicks || []);
+        })
+        .catch(() => undefined);
+      const current = activeRef.current;
+      if (current.startsWith('@')) {
+        const nick = current.slice(1);
+        api.getConversation(nick)
+          .then((res) => {
+            if (stopped) return;
+            setQueries((prev) => prev.map((tab) => (
+              tab.username === nick ? { ...tab, lines: res.items || [], hot: false } : tab
+            )));
+          })
+          .catch(() => undefined);
+      }
+      api.getMessages(true)
+        .then((res) => {
+          if (stopped) return;
+          (res.items || []).forEach((item) => {
+            if (!item.unreadCount) return;
+            setQueries((prev) => {
+              const found = prev.find((tab) => tab.username === item.username);
+              if (!found) return [...prev, { username: item.username, lines: [], hot: true }];
+              if (found.hot) return prev;
+              return prev.map((tab) => (
+                tab.username === item.username && activeRef.current !== `@${item.username}`
+                  ? { ...tab, hot: true }
+                  : tab
+              ));
+            });
+          });
+        })
+        .catch(() => undefined);
+    };
+    pull();
+    const timer = window.setInterval(pull, 4000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    const node = logRef.current;
+    if (node && stick.current) node.scrollTop = node.scrollHeight;
+  }, [lines, queries, active]);
+
+  const sendChannel = async (content: string, kind: 'say' | 'action') => {
+    const line = await api.postChannel(content, kind);
+    rememberLines([line]);
+  };
+
+  const sendPrivate = async (username: string, content: string) => {
+    const message = await api.sendMessage(username, content);
+    setQueries((prev) => prev.map((tab) => (
+      tab.username === username ? { ...tab, lines: [...tab.lines, message], hot: false } : tab
+    )));
+  };
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    setDraft('');
+    setNote('');
+    try {
+      const msg = text.match(/^\/msg\s+(\S+)\s+([\s\S]+)$/i);
+      if (msg) {
+        openQuery(msg[1]);
+        await sendPrivate(msg[1].replace(/^@/, ''), msg[2].trim());
+        return;
+      }
+      const query = text.match(/^\/query\s+(\S+)$/i);
+      if (query) {
+        openQuery(query[1]);
+        return;
+      }
+      if (active === '#zurna') {
+        const action = text.match(/^\/me\s+([\s\S]+)$/i);
+        if (action) await sendChannel(action[1].trim(), 'action');
+        else await sendChannel(text, 'say');
+        return;
+      }
+      await sendPrivate(active.slice(1), text);
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : 'gönderilemedi');
+    }
+  };
+
+  const query = queries.find((tab) => `@${tab.username}` === active);
+  const onlineCount = nicks.filter((nick) => nick.online).length;
+
+  return (
+    <section className="nb-mirc">
+      <div className="nb-mirc-tabs">
+        <button
+          type="button"
+          className={`nb-mirc-tab ${active === '#zurna' ? 'is-on' : ''}`}
+          onClick={() => setActive('#zurna')}
+        >
+          #zurna
+        </button>
+        {queries.map((tab) => (
+          <span key={tab.username} className={`nb-mirc-tab ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}>
+            <button type="button" onClick={() => openQuery(tab.username)}>@{tab.username}</button>
+            <button
+              type="button"
+              aria-label="sekmeyi kapat"
+              onClick={() => {
+                setQueries((prev) => prev.filter((item) => item.username !== tab.username));
+                setActive((current) => (current === `@${tab.username}` ? '#zurna' : current));
+              }}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <button type="button" className="nb-mirc-nicks-toggle" onClick={() => setNicksOpen((open) => !open)}>
+          nickler
+        </button>
+      </div>
+      <div className="nb-mirc-body">
+        <div
+          className="nb-mirc-log"
+          ref={logRef}
+          onScroll={(event) => {
+            const node = event.currentTarget;
+            stick.current = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
+          }}
+        >
+          {active === '#zurna' ? (
+            <>
+              <p className="nb-mirc-time">#zurna — herkes üye. özel mesaj, sitedeki mesaj kutusuna da düşer.</p>
+              {lines.map((line) => (
+                <p key={line.id} className="nb-mirc-line">
+                  <span className="nb-mirc-time">[{clock(line.date)}] </span>
+                  {line.kind === 'action' ? (
+                    <span className="nb-mirc-action">* {line.nick} {line.content}</span>
+                  ) : (
+                    <>
+                      <span style={{ color: nickColor(line.nick) }}>&lt;{line.nick}&gt;</span>
+                      {' '}
+                      {line.content}
+                    </>
+                  )}
+                </p>
+              ))}
+            </>
+          ) : (
+            <>
+              <p className="nb-mirc-time">@{query?.username} ile özel. mesajlar sayfasındaki konuşmayla aynı.</p>
+              {(query?.lines || []).map((line) => (
+                <p key={line.id} className="nb-mirc-line">
+                  <span className="nb-mirc-time">[{clock(line.date)}] </span>
+                  <span style={{ color: nickColor(line.from || '') }}>&lt;{line.from}&gt;</span>
+                  {' '}
+                  {line.content}
+                </p>
+              ))}
+            </>
+          )}
+        </div>
+        <aside className={`nb-mirc-nicks ${nicksOpen ? 'is-open' : ''}`}>
+          {nicks.map((nick) => (
+            <button
+              key={nick.username}
+              type="button"
+              className={`nb-mirc-nick ${nick.online ? '' : 'is-off'}`}
+              style={nick.online ? { color: nickColor(nick.username) } : undefined}
+              title={ago(nick.lastAt)}
+              onClick={() => openQuery(nick.username)}
+            >
+              {nick.username}
+            </button>
+          ))}
+        </aside>
+      </div>
+      <form className="nb-mirc-form" onSubmit={onSubmit}>
+        <input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={active === '#zurna' ? '#zurna' : active}
+          autoComplete="off"
+          aria-label="satır"
+        />
+      </form>
+      <div className="nb-mirc-status">
+        <span>{active}</span>
+        <span>· {onlineCount} çevrimiçi</span>
+        {note ? <span>· {note}</span> : null}
+      </div>
+    </section>
+  );
+}
