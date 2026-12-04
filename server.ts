@@ -193,7 +193,7 @@ function seoBlock(tags: SeoTags): string {
 }
 
 function isPrivatePath(pathname: string): boolean {
-  return /^\/(giris|kayit|mesajlar|bildirimler|profil|dogrula|sifre)(\/|$)/.test(pathname);
+  return /^\/(giris|kayit|mesajlar|bildirimler|profil|ayarlar|dogrula|sifre)(\/|$)/.test(pathname);
 }
 
 function defaultSeo(pathname = "/"): SeoTags {

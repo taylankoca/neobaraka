@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo, useRef, FormEvent } from 'react';
-import { Search, Menu, User, Bell, MessageSquare, X, ArrowLeft, Home } from 'lucide-react';
+import { Search, Menu, User, Bell, MessageSquare, X, ArrowLeft, Home, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
+import SettingsPage from './SettingsPage';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
 import ComposerTools, { insertAtCaret } from './ComposerTools';
@@ -31,7 +32,7 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'messages' | 'notifications' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms';
+type View = 'home' | 'profile' | 'messages' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms';
 type SidebarTab = 'all' | 'badi';
 const SHOW_SIDEBAR_BADI_TAB = false;
 
@@ -86,6 +87,7 @@ export default function App() {
   const [suggestIndex, setSuggestIndex] = useState(-1);
   const [remoteSuggest, setRemoteSuggest] = useState<NbTitle[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('all');
   const [messageModal, setMessageModal] = useState<{ isOpen: boolean; username: string | null }>({ isOpen: false, username: null });
   const [selectedMessageUser, setSelectedMessageUser] = useState<string | null>(null);
@@ -241,6 +243,7 @@ export default function App() {
     else if (view === 'reset') page = 'şifre';
     else if (view === 'messages') page = selectedMessageUser ? `@${decodeText(selectedMessageUser)}` : 'mesajlar';
     else if (view === 'notifications') page = 'bildirimler';
+    else if (view === 'settings') page = 'ayarlar';
     else if (view === 'profile') {
       const name = profileUser?.username || selectedUser?.username || user?.username;
       page = name ? `@${decodeText(name)}` : 'profil';
@@ -311,6 +314,8 @@ export default function App() {
     } else if (path === '/profil') {
       setView('profile');
       setSelectedUser(null);
+    } else if (path === '/ayarlar') {
+      setView('settings');
     } else if (path.startsWith('/dogrula/')) {
       setView('verify');
     } else if (path.startsWith('/sifre/')) {
@@ -473,6 +478,7 @@ export default function App() {
         navigate('/');
         break;
       case 'profile': navigate('/profil'); break;
+      case 'settings': navigate('/ayarlar'); break;
       case 'messages': navigate('/mesajlar'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
@@ -1254,6 +1260,19 @@ export default function App() {
     }
 
     switch (view) {
+      case 'settings':
+        if (!isLoggedIn) {
+          return (
+            <div className="nb-page">
+              <h1 className="text-2xl mb-3">ayarlar</h1>
+              <p className="text-sm text-metu-gray">
+                ayarlar için{' '}
+                <button type="button" className="text-metu-red hover:underline" onClick={() => navigateToView('login')}>giriş yap</button>.
+              </p>
+            </div>
+          );
+        }
+        return <SettingsPage onFlash={showFlash} />;
       case 'profile': {
         const isOwn = !selectedUser || selectedUser.username === user?.username;
         return (
@@ -1615,20 +1634,40 @@ export default function App() {
             <button type="button" onClick={() => bumpFont(-1)} disabled={fontSize <= FONT_MIN} className="px-1 text-[11px] text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı küçült">A−</button>
             <button type="button" onClick={() => bumpFont(1)} disabled={fontSize >= FONT_MAX} className="px-1 text-[16px] leading-none text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı büyüt">A+</button>
           </div>
-          <div className="hidden sm:flex items-center gap-3">
-          {isLoggedIn ? (
-            <>
-              <button onClick={() => navigateToView('messages')} className={view === 'messages' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>mesajlar</button>
-              <button onClick={() => navigateToView('notifications')} className={view === 'notifications' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>bildirim</button>
-              <button onClick={() => navigateToView('profile')} className={view === 'profile' && !selectedUser ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>@{decodeText(currentUser.username)}</button>
-              <button onClick={handleLogout} className="text-metu-gray hover:text-metu-red">çıkış</button>
-            </>
-          ) : (
-            <>
-              <button onClick={() => navigateToView('login')} className="text-metu-gray hover:text-metu-red">giriş</button>
-              <button onClick={() => navigateToView('signup')} className="text-metu-red">kayıt</button>
-            </>
+          {isLoggedIn && (
+            <button onClick={() => navigateToView('messages')} className={view === 'messages' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}>mesajlar</button>
           )}
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={accountOpen}
+              aria-haspopup="menu"
+              onClick={() => setAccountOpen((open) => !open)}
+              className={`inline-flex items-center gap-1 max-w-[9rem] sm:max-w-[12rem] ${accountOpen || view === 'settings' || view === 'notifications' || (view === 'profile' && !selectedUser) ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}`}
+            >
+              <span className="truncate">{isLoggedIn ? `@${decodeText(currentUser.username)}` : 'menü'}</span>
+              <ChevronDown size={14} className="shrink-0" />
+            </button>
+            {accountOpen && (
+              <>
+                <button type="button" className="fixed inset-0 z-30 cursor-default" aria-label="kapat" onClick={() => setAccountOpen(false)} />
+                <div role="menu" className="absolute right-0 top-full mt-1 z-40 min-w-[11rem] border border-metu-border bg-white py-1 text-left">
+                  {isLoggedIn ? (
+                    <>
+                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('notifications'); }}>bildirim</button>
+                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('profile'); }}>profil</button>
+                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('settings'); }}>ayarlar</button>
+                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); handleLogout(); }}>çıkış</button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('login'); }}>giriş</button>
+                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('signup'); }}>kayıt</button>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </header>

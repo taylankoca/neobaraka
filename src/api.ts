@@ -377,6 +377,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ token, password }),
     }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('/auth/password', {
+      method: 'PUT',
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   me: () => request<NbUser>('/me'),
   updateMe: (payload: Record<string, string | null>) =>
