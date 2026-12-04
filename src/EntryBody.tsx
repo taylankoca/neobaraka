@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { MathJax } from 'better-react-mathjax';
 import { parseMarkup } from './markup';
 
@@ -55,9 +56,11 @@ export default function EntryBody({
               target="_blank"
               rel="noopener noreferrer"
               className="nb-link break-all"
-              title={token.href}
+              title="yeni pencerede açılır"
+              aria-label={`${token.label}, yeni pencerede açılır`}
             >
               {token.label}
+              <ArrowUpRight className="nb-ext" size={13} strokeWidth={2.25} aria-hidden="true" />
             </a>
           );
         }

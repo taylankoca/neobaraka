@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, formatDate, type NbAttachment, type NbEntry } from './api';
-import { fileLabel, hostLabel } from './AttachmentComposer';
+import { fileLabel } from './AttachmentComposer';
 
 type OpenRequest = { n: number; token: number };
 
@@ -27,6 +27,11 @@ export default function EntryAttachments({
   const attachments = entry.attachments || [];
   const [active, setActive] = useState<NbAttachment | null>(null);
   const [comment, setComment] = useState('');
+  const cited = new Set<number>();
+  for (const match of (entry.content || '').matchAll(/\(ek:\s*(\d+)\)/gi)) {
+    cited.add(parseInt(match[1], 10));
+  }
+  const uncited = attachments.filter((att) => !cited.has(att.n));
 
   const openByN = async (n: number) => {
     const att = attachments.find((a) => a.n === n);
@@ -100,27 +105,20 @@ export default function EntryAttachments({
 
   return (
     <>
-      {attachments.length > 0 && (
-        <ul className="nb-atts">
-          {attachments.map((att) => (
-            <li key={att.id} id={`entry-${entry.id}-att-${att.n}`}>
-              <button type="button" className="nb-att-item" onClick={() => void openByN(att.n)}>
-                {att.kind === 'image' ? (
-                  <img src={att.url} alt={att.caption || `ek ${att.n}`} className="nb-att-thumb" />
-                ) : (
-                  <span className="nb-att-linkbox">
-                    {att.kind === 'file' ? fileLabel(att.name, att.mime) : hostLabel(att.url)}
-                  </span>
-                )}
-                <span className="nb-att-n">{att.n}</span>
-                <span className="nb-att-meta">
-                  {att.kind === 'link' ? 'bağlantı' : att.kind === 'file' ? 'dosya' : 'resim'}
-                  {att.commentCount ? ` · ${att.commentCount} yorum` : ''}
-                </span>
-              </button>
-            </li>
+      {uncited.length > 0 && (
+        <p className="mt-2 text-sm">
+          {uncited.map((att) => (
+            <button
+              key={att.id}
+              id={`entry-${entry.id}-att-${att.n}`}
+              type="button"
+              className="nb-link mr-3"
+              onClick={() => void openByN(att.n)}
+            >
+              (ek: {att.n})
+            </button>
           ))}
-        </ul>
+        </p>
       )}
       {active && createPortal(
         <div
