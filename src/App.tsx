@@ -267,7 +267,7 @@ export default function App() {
     else if (view === 'forgot-password') page = 'şifre';
     else if (view === 'verify') page = 'doğrulama';
     else if (view === 'reset') page = 'şifre';
-    else if (view === 'chat') page = 'neochat';
+    else if (view === 'chat') page = 'neobarakachat';
     else if (view === 'messages') page = selectedMessageUser ? `@${decodeText(selectedMessageUser)}` : 'mesajlar';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
@@ -1647,7 +1647,7 @@ export default function App() {
   const renderStrip = () => (
     <nav className="nb-strip" aria-label="bölüm">
       <button type="button" className={view === 'chat' ? '' : 'is-on'} onClick={() => navigateToView('home')}>neobaraka</button>
-      <button type="button" className={view === 'chat' ? 'is-on' : ''} onClick={() => navigateToView('chat')}>neochat</button>
+      <button type="button" className={view === 'chat' ? 'is-on' : ''} onClick={() => navigateToView('chat')}>neobarakachat</button>
     </nav>
   );
 
@@ -1950,7 +1950,7 @@ export default function App() {
           {view === 'chat' ? (
             isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} /> : (
               <div className="p-8 text-sm">
-                neochat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.
+                neobarakachat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.
               </div>
             )
           ) : renderContent()}
