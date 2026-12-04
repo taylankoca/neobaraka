@@ -1,4 +1,6 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 
 export function withEntryPrefix(entryId: number, raw: string) {
   const prefix = `(#${entryId})`;
@@ -9,6 +11,18 @@ export function withEntryPrefix(entryId: number, raw: string) {
     return rest ? `${prefix} ${rest}` : '';
   }
   return `${prefix} ${body}`;
+}
+
+function keepPrefix(prefix: string, value: string) {
+  if (value.startsWith(prefix)) return value;
+  const marker = prefix.trim();
+  const at = value.indexOf(marker);
+  if (at >= 0) {
+    const rest = value.slice(at + marker.length).replace(/^\s*/, '');
+    return rest ? `${prefix}${rest}` : prefix;
+  }
+  const rest = value.replace(/^\s*/, '');
+  return rest ? `${prefix}${rest}` : prefix;
 }
 
 export default function EntryMessage({
@@ -22,28 +36,21 @@ export default function EntryMessage({
   onSend: (author: string, body: string) => Promise<void>;
   onContinue: (author: string, draft: string) => void;
 }) {
-  const prefix = `(#${entryId})`;
+  const prefix = `(#${entryId}) `;
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(prefix);
   const [sending, setSending] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
   const ready = withEntryPrefix(entryId, text);
 
-  if (!open) {
-    return (
-      <div className="mt-2">
-        <button
-          type="button"
-          className="text-[12px] text-metu-gray hover:text-metu-red"
-          onClick={() => {
-            setText('');
-            setOpen(true);
-          }}
-        >
-          mesaj
-        </button>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!open) return;
+    const node = field.current;
+    if (!node) return;
+    node.focus();
+    const end = node.value.length;
+    node.setSelectionRange(end, end);
+  }, [open]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -51,6 +58,7 @@ export default function EntryMessage({
     setSending(true);
     try {
       await onSend(author, ready);
+      setOpen(false);
       onContinue(author, '');
     } catch {
       setSending(false);
@@ -58,28 +66,56 @@ export default function EntryMessage({
   };
 
   return (
-    <form className="mt-3 border border-metu-border bg-white" onSubmit={submit}>
-      <div className="flex items-start gap-2 px-3 py-2">
-        <span className="shrink-0 pt-2 text-sm text-metu-red">{prefix}</span>
-        <textarea
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          rows={2}
-          maxLength={5000}
-          autoFocus
-          placeholder="kardeşim burada ne demek istedin?"
-          className="nb-input min-h-0 flex-1 resize-none border-0 px-0 py-1.5"
-          aria-label={`${prefix} hakkında @${author} kullanıcısına mesaj`}
-        />
-      </div>
-      <div className="flex flex-wrap gap-3 border-t border-metu-border px-3 py-2 text-[12px]">
-        <button type="submit" disabled={sending || !ready} className="text-metu-red hover:underline disabled:opacity-40">
-          {sending ? 'gidiyor…' : 'gönder'}
-        </button>
-        <button type="button" className="text-metu-gray hover:text-metu-red" onClick={() => setOpen(false)}>
-          kapat
+    <>
+      <div className="mt-2">
+        <button
+          type="button"
+          className="text-[12px] text-metu-gray hover:text-metu-red"
+          onClick={() => {
+            setText(prefix);
+            setSending(false);
+            setOpen(true);
+          }}
+        >
+          mesaj
         </button>
       </div>
-    </form>
+      <AnimatePresence>
+        {open && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40">
+            <motion.div
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 24, opacity: 0 }}
+              className="bg-metu-bg border border-metu-border w-full sm:max-w-md"
+            >
+              <form className="p-5" onSubmit={submit}>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg">mesaj gönder</h3>
+                  <button type="button" onClick={() => setOpen(false)} className="text-metu-gray" aria-label="kapat">
+                    <X size={18} />
+                  </button>
+                </div>
+                <p className="text-sm mb-3">kime: <span className="text-metu-red">@{author}</span></p>
+                <textarea
+                  ref={field}
+                  value={text}
+                  onChange={(event) => setText(keepPrefix(prefix, event.target.value))}
+                  maxLength={5000}
+                  className="nb-input h-32 resize-none"
+                  aria-label={`${prefix.trim()} hakkında @${author} kullanıcısına mesaj`}
+                />
+                <div className="mt-4 flex gap-3">
+                  <button type="button" onClick={() => setOpen(false)} className="flex-1 py-2 text-sm text-metu-gray">vazgeç</button>
+                  <button type="submit" disabled={sending || !ready} className="nb-btn flex-1 disabled:opacity-40">
+                    {sending ? 'gidiyor…' : 'gönder'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
