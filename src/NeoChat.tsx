@@ -42,7 +42,6 @@ export default function NeoChat({ me }: { me: string }) {
   const [active, setActive] = useState('#zurna');
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
-  const [nicksOpen, setNicksOpen] = useState(false);
   const lastId = useRef(0);
   const activeRef = useRef(active);
   const logRef = useRef<HTMLDivElement>(null);
@@ -67,7 +66,6 @@ export default function NeoChat({ me }: { me: string }) {
     const nick = username.replace(/^@/, '');
     if (!nick || nick === me) return;
     setActive(`@${nick}`);
-    setNicksOpen(false);
     setQueries((prev) => {
       if (prev.some((tab) => tab.username === nick)) {
         return prev.map((tab) => (tab.username === nick ? { ...tab, hot: false } : tab));
@@ -184,102 +182,103 @@ export default function NeoChat({ me }: { me: string }) {
 
   return (
     <section className="nb-mirc">
-      <div className="nb-mirc-tabs">
-        <button
-          type="button"
-          className={`nb-mirc-tab ${active === '#zurna' ? 'is-on' : ''}`}
-          onClick={() => setActive('#zurna')}
-        >
-          #zurna
-        </button>
-        {queries.map((tab) => (
-          <span key={tab.username} className={`nb-mirc-tab ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}>
-            <button type="button" onClick={() => openQuery(tab.username)}>@{tab.username}</button>
-            <button
-              type="button"
-              aria-label="sekmeyi kapat"
-              onClick={() => {
-                setQueries((prev) => prev.filter((item) => item.username !== tab.username));
-                setActive((current) => (current === `@${tab.username}` ? '#zurna' : current));
-              }}
-            >
-              ×
-            </button>
-          </span>
-        ))}
-        <button type="button" className="nb-mirc-nicks-toggle" onClick={() => setNicksOpen((open) => !open)}>
-          nickler
-        </button>
-      </div>
       <div className="nb-mirc-body">
-        <div
-          className="nb-mirc-log"
-          ref={logRef}
-          onScroll={(event) => {
-            const node = event.currentTarget;
-            stick.current = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
-          }}
-        >
-          {active === '#zurna' ? (
-            <>
-              <p className="nb-mirc-time">#zurna — herkes üye. özel mesaj, sitedeki mesaj kutusuna da düşer.</p>
-              {lines.map((line) => (
-                <p key={line.id} className="nb-mirc-line">
-                  <span className="nb-mirc-time">[{clock(line.date)}] </span>
-                  {line.kind === 'action' ? (
-                    <span className="nb-mirc-action">* {line.nick} {line.content}</span>
-                  ) : (
-                    <>
-                      <span style={{ color: nickColor(line.nick) }}>&lt;{line.nick}&gt;</span>
-                      {' '}
-                      {line.content}
-                    </>
-                  )}
-                </p>
-              ))}
-            </>
-          ) : (
-            <>
-              <p className="nb-mirc-time">@{query?.username} ile özel. mesajlar sayfasındaki konuşmayla aynı.</p>
-              {(query?.lines || []).map((line) => (
-                <p key={line.id} className="nb-mirc-line">
-                  <span className="nb-mirc-time">[{clock(line.date)}] </span>
-                  <span style={{ color: nickColor(line.from || '') }}>&lt;{line.from}&gt;</span>
-                  {' '}
-                  {line.content}
-                </p>
-              ))}
-            </>
-          )}
-        </div>
-        <aside className={`nb-mirc-nicks ${nicksOpen ? 'is-open' : ''}`}>
-          {nicks.map((nick) => (
+        <aside className="nb-mirc-side">
+          <div className="nb-mirc-channels">
             <button
-              key={nick.username}
               type="button"
-              className={`nb-mirc-nick ${nick.online ? '' : 'is-off'}`}
-              style={nick.online ? { color: nickColor(nick.username) } : undefined}
-              title={ago(nick.lastAt)}
-              onClick={() => openQuery(nick.username)}
+              className={`nb-mirc-chan ${active === '#zurna' ? 'is-on' : ''}`}
+              onClick={() => setActive('#zurna')}
             >
-              {nick.username}
+              #zurna
             </button>
-          ))}
+            {queries.map((tab) => (
+              <div key={tab.username} className={`nb-mirc-chan ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}>
+                <button type="button" onClick={() => openQuery(tab.username)}>@{tab.username}</button>
+                <button
+                  type="button"
+                  aria-label="sekmeyi kapat"
+                  onClick={() => {
+                    setQueries((prev) => prev.filter((item) => item.username !== tab.username));
+                    setActive((current) => (current === `@${tab.username}` ? '#zurna' : current));
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="nb-mirc-nicks">
+            {nicks.map((nick) => (
+              <button
+                key={nick.username}
+                type="button"
+                className={`nb-mirc-nick ${nick.online ? '' : 'is-off'}`}
+                style={nick.online ? { color: nickColor(nick.username) } : undefined}
+                title={ago(nick.lastAt)}
+                onClick={() => openQuery(nick.username)}
+              >
+                {nick.username}
+              </button>
+            ))}
+          </div>
         </aside>
-      </div>
-      <form className="nb-mirc-form" onSubmit={onSubmit}>
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={active === '#zurna' ? '#zurna' : active}
-          autoComplete="off"
-          aria-label="satır"
-        />
-      </form>
-      <div className="nb-mirc-status">
-        <span>{active}</span>
-        <span>· {onlineCount} çevrimiçi</span>
-        {note ? <span>· {note}</span> : null}
+        <div className="nb-mirc-main">
+          <div
+            className="nb-mirc-log"
+            ref={logRef}
+            onScroll={(event) => {
+              const node = event.currentTarget;
+              stick.current = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
+            }}
+          >
+            {active === '#zurna' ? (
+              <>
+                <p className="nb-mirc-time">#zurna — herkes üye. özel mesaj, sitedeki mesaj kutusuna da düşer.</p>
+                {lines.map((line) => (
+                  <p key={line.id} className="nb-mirc-line">
+                    <span className="nb-mirc-time">[{clock(line.date)}] </span>
+                    {line.kind === 'action' ? (
+                      <span className="nb-mirc-action">* {line.nick} {line.content}</span>
+                    ) : (
+                      <>
+                        <span style={{ color: nickColor(line.nick) }}>&lt;{line.nick}&gt;</span>
+                        {' '}
+                        {line.content}
+                      </>
+                    )}
+                  </p>
+                ))}
+              </>
+            ) : (
+              <>
+                <p className="nb-mirc-time">@{query?.username} ile özel. mesajlar sayfasındaki konuşmayla aynı.</p>
+                {(query?.lines || []).map((line) => (
+                  <p key={line.id} className="nb-mirc-line">
+                    <span className="nb-mirc-time">[{clock(line.date)}] </span>
+                    <span style={{ color: nickColor(line.from || '') }}>&lt;{line.from}&gt;</span>
+                    {' '}
+                    {line.content}
+                  </p>
+                ))}
+              </>
+            )}
+          </div>
+          <form className="nb-mirc-form" onSubmit={onSubmit}>
+            <input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder={active === '#zurna' ? '#zurna' : active}
+              autoComplete="off"
+              aria-label="satır"
+            />
+          </form>
+          <div className="nb-mirc-status">
+            <span>{active}</span>
+            <span>· {onlineCount} çevrimiçi</span>
+            {note ? <span>· {note}</span> : null}
+          </div>
+        </div>
       </div>
     </section>
   );
