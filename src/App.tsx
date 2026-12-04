@@ -1073,7 +1073,7 @@ export default function App() {
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="block text-xs text-metu-gray mb-1">e-posta</label>
-                  <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="nb-input" placeholder="ad.soyad@metu.edu.tr" />
+                  <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="nb-input" placeholder="e-posta" />
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -1110,7 +1110,7 @@ export default function App() {
             <div className="p-8">
               <div className="mb-8">
                 <h1 className="text-3xl">şifremi unuttum</h1>
-                <p className="text-metu-gray text-sm mt-1">ad.soyad@metu.edu.tr adresine bağlantı gider</p>
+                <p className="text-metu-gray text-sm mt-1">kayıtlı e-posta adresine bağlantı gider</p>
               </div>
               {forgotDone ? (
                 <p className="text-sm">{forgotDone}</p>
@@ -1118,7 +1118,7 @@ export default function App() {
                 <form onSubmit={handleForgotPassword} className="space-y-4">
                   <div>
                     <label className="block text-xs text-metu-gray mb-1">e-posta</label>
-                    <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="nb-input" placeholder="ad.soyad@metu.edu.tr" />
+                    <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required className="nb-input" placeholder="e-posta" />
                   </div>
                   {authError && <p className="text-sm text-metu-red">{authError}</p>}
                   <button type="submit" disabled={loading} className="nb-btn w-full">
