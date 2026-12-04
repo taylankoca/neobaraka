@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Mail, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 export function withEntryPrefix(entryId: number, raw: string) {
@@ -67,19 +67,18 @@ export default function EntryMessage({
 
   return (
     <>
-      <div className="mt-2">
-        <button
-          type="button"
-          className="text-[12px] text-metu-gray hover:text-metu-red"
-          onClick={() => {
-            setText(prefix);
-            setSending(false);
-            setOpen(true);
-          }}
-        >
-          mesaj
-        </button>
-      </div>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 hover:text-metu-red"
+        onClick={() => {
+          setText(prefix);
+          setSending(false);
+          setOpen(true);
+        }}
+      >
+        <Mail size={14} aria-hidden />
+        mesaj
+      </button>
       <AnimatePresence>
         {open && (
           <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40">

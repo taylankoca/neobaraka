@@ -513,16 +513,16 @@ export default function ProfilePage({
                   <ShareButton onClick={() => shareUrl(`${window.location.origin}/girdi/${entry.id}`, `${decodeText(entry.title) || 'entry'} #${entry.id}`, onFlash)} />
                   <button onClick={() => onNavigateEntry(entry.id)} className="hover:text-metu-red">#{entry.id}</button>
                   <button onClick={() => dropFav(entry.id)} className="text-metu-red">çıkar</button>
+                  {isLoggedIn && entry.author && decodeText(entry.author) !== decodeText(me) && onSendMessage && onContinueMessage && (
+                    <EntryMessage
+                      entryId={entry.id}
+                      author={decodeText(entry.author)}
+                      onSend={onSendMessage}
+                      onContinue={onContinueMessage}
+                    />
+                  )}
                 </span>
               </div>
-              {isLoggedIn && entry.author && decodeText(entry.author) !== decodeText(me) && onSendMessage && onContinueMessage && (
-                <EntryMessage
-                  entryId={entry.id}
-                  author={decodeText(entry.author)}
-                  onSend={onSendMessage}
-                  onContinue={onContinueMessage}
-                />
-              )}
             </article>
             );
           })}
@@ -607,6 +607,16 @@ export default function ProfilePage({
                   <span className="min-w-0">
                     <span className="whitespace-nowrap">{editRange || formatDate(entry.date)}</span>
                     {entry.anonymous ? <span className="ml-2">anonim</span> : null}
+                    {isLoggedIn && !isOwn && entry.author && onSendMessage && onContinueMessage && (
+                      <span className="ml-3">
+                        <EntryMessage
+                          entryId={entry.id}
+                          author={decodeText(entry.author)}
+                          onSend={onSendMessage}
+                          onContinue={onContinueMessage}
+                        />
+                      </span>
+                    )}
                     {isOwn && !editingThis && (
                       <button
                         type="button"
@@ -627,14 +637,6 @@ export default function ProfilePage({
                     <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
                   </span>
                 </div>
-                {isLoggedIn && !isOwn && entry.author && onSendMessage && onContinueMessage && (
-                  <EntryMessage
-                    entryId={entry.id}
-                    author={decodeText(entry.author)}
-                    onSend={onSendMessage}
-                    onContinue={onContinueMessage}
-                  />
-                )}
                 {isOwn && historyEntryId === entry.id && (
                   <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} onOpenUser={onNavigateUser} />
                 )}

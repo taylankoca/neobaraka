@@ -1066,6 +1066,14 @@ export default function App() {
                 <button onClick={() => handleFavorite(entry.id)} className={`hover:text-metu-red ${favorited[entry.id] ? 'text-metu-red' : ''}`} title="favorilere ekle">
                   {favorited[entry.id] ? '★ fav' : '☆ fav'}
                 </button>
+                {entry.author && !own && (
+                  <EntryMessage
+                    entryId={entry.id}
+                    author={decodeText(entry.author)}
+                    onSend={sendToAuthor}
+                    onContinue={continueChat}
+                  />
+                )}
                 {own && !editing && (
                   <button onClick={() => startEditEntry(entry)} className="hover:text-metu-red">düzenle</button>
                 )}
@@ -1092,14 +1100,6 @@ export default function App() {
             </div>
           </div>
         </div>
-        {isLoggedIn && entry.author && !own && (
-          <EntryMessage
-            entryId={entry.id}
-            author={decodeText(entry.author)}
-            onSend={sendToAuthor}
-            onContinue={continueChat}
-          />
-        )}
         {own && historyEntryId === entry.id && (
           <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} onOpenUser={(u) => handleUserClick(u)} />
         )}
