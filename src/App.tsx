@@ -1602,7 +1602,25 @@ export default function App() {
 
       <header className="flex items-center gap-3 px-3 sm:px-4 py-2.5 border-b border-metu-border bg-white z-20">
         <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1 text-metu-gray lg:hidden" aria-label="başlıklar"><Menu size={20} /></button>
-        <button className="serif text-lg sm:text-xl tracking-tight shrink-0" onClick={() => navigateToView('home')}>neobaraka</button>
+        <button
+          className="serif text-lg sm:text-xl tracking-tight shrink-0"
+          onClick={() => {
+            setSearchQuery('');
+            setSearchFocus(false);
+            setDebouncedQuery('');
+            titleQueryRef.current = '';
+            if (location.pathname !== '/') navigate('/');
+            if (titlePage !== 1) setTitlePage(1);
+            const open = selectedTitle;
+            loadTitles('', 1)
+              .then(() => {
+                if (open) return loadTitleDetail(open.slug || open.id);
+              })
+              .catch(() => showFlash('başlıklar yüklenemedi'));
+          }}
+        >
+          neobaraka
+        </button>
         <div className="flex-1 relative min-w-0">
           <input
             type="text"
