@@ -2,7 +2,7 @@
   "entries": [
     {
       "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:::www.neobaraka.com:sozluk",
+      "identifier": "urn:air:www.neobaraka.com:sozluk",
       "displayName": "neobaraka",
       "description": "ODTÜ'nün sözlüğü. Başlıklar, entry'ler ve yazar sayfaları.",
       "type": "text/html",
