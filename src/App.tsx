@@ -1753,7 +1753,7 @@ export default function App() {
                     }}
                     className={`nb-rail-item ${view === 'home' && selectedTitle?.id === title.id && !searchQuery.startsWith('#') ? 'is-on' : ''}`}
                   >
-                    <span className="truncate">{decodeText(title.title)}</span>
+                    <span className="nb-rail-name">{decodeText(title.title)}</span>
                     <span className="nb-rail-count">{title.entryCount}</span>
                   </button>
                 ))
@@ -1774,7 +1774,7 @@ export default function App() {
                     }}
                     className={`nb-rail-item ${searchQuery === `#${entry.id}` ? 'is-on' : ''}`}
                   >
-                    <span className="truncate block">{decodeText(entry.title || '')}</span>
+                    <span className="nb-rail-name">{decodeText(entry.title || '')}</span>
                     <span className="text-[11px] text-metu-gray">
                       {entry.anonymous ? 'anonim' : entry.author ? `@${decodeText(entry.author)}` : ''}
                       {' · '}#{entry.id}

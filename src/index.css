@@ -637,9 +637,16 @@ input, textarea, select {
   padding: 0;
 }
 
-.nb-rail-item > .truncate {
+.nb-rail-item:has(.nb-rail-name) {
+  align-items: flex-start;
+}
+
+.nb-rail-name {
   min-width: 0;
   flex: 1;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.35;
 }
 
 .nb-rail-empty {
