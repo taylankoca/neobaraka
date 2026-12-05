@@ -1,6 +1,6 @@
 import { RefObject, useState } from 'react';
-import { MathJax } from 'better-react-mathjax';
 import { insertSnippet, insertText } from './markup';
+import MathView from './MathView';
 import Modal from './Modal';
 
 type Props = {
@@ -369,9 +369,7 @@ export default function ComposerTools({
           </div>
           <div className={`nb-math-preview mt-3 min-h-[3.5rem] border border-metu-border bg-white px-3 py-2 ${display ? 'nb-math-block' : ''}`}>
             {latex.trim() ? (
-              <MathJax dynamic inline={!display}>
-                {display ? `\\[${latex}\\]` : `\\(${latex}\\)`}
-              </MathJax>
+              <MathView tex={latex} display={display} />
             ) : (
               <span className="text-[12px] text-metu-gray">önizleme</span>
             )}

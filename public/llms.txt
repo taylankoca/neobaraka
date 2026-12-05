@@ -1,0 +1,7 @@
+# neobaraka
+
+ODTÜ'nün sözlüğü. Başlık açılır, entry girilir.
+
+- [Ana sayfa](https://www.neobaraka.com/): sözlük
+- [Kullanıcı sözleşmesi](https://www.neobaraka.com/sozlesme): kayıt koşulları
+- [Site haritası](https://www.neobaraka.com/sitemap.xml): başlık, girdi ve yazar adresleri

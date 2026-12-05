@@ -39,6 +39,16 @@ const SHOW_SIDEBAR_BADI_TAB = false;
 
 const startedVerify = new Set<string>();
 
+type HomeBoot = { titles: NbTitle[]; total: number; title: NbTitleDetail | null };
+
+function claimHomeBoot(): Promise<HomeBoot | null> | null {
+  const w = window as Window & { __nbHome?: Promise<HomeBoot | null> };
+  const pending = w.__nbHome;
+  if (!pending) return null;
+  delete w.__nbHome;
+  return pending;
+}
+
 function metuEmailReason(email: string): string | null {
   const value = email.trim().toLowerCase();
   const at = value.lastIndexOf('@');
@@ -167,6 +177,11 @@ export default function App() {
 
   const titlesReq = useRef(0);
   const skipTitleLoad = useRef(false);
+  const homeBoot = useRef<Promise<HomeBoot | null> | null | undefined>(undefined);
+  if (homeBoot.current === undefined) {
+    homeBoot.current = claimHomeBoot();
+    if (homeBoot.current) skipTitleLoad.current = true;
+  }
   const titleBlinkRef = useRef(0);
   const loadTitles = async (q = '', page = 1, fresh = false) => {
     const token = ++titlesReq.current;
@@ -298,6 +313,30 @@ export default function App() {
     }
     loadTitles(debouncedQuery, titlePage).catch(() => showFlash('başlıklar yüklenemedi'));
   }, [debouncedQuery, titlePage]);
+
+  useEffect(() => {
+    const boot = homeBoot.current;
+    if (!boot) return;
+    let live = true;
+    boot.then((data) => {
+      if (!live) return;
+      homeBoot.current = null;
+      if (data?.titles?.length) {
+        setTitles(data.titles);
+        setTitleTotal(typeof data.total === 'number' ? data.total : data.titles.length);
+        setTitlesReady(true);
+      } else {
+        loadTitles('', 1).catch(() => showFlash('başlıklar yüklenemedi'));
+      }
+      const detail = data?.title;
+      if (detail?.id) setSelectedTitle((current) => current ?? detail);
+    }).catch(() => {
+      if (live) loadTitles('', 1).catch(() => showFlash('başlıklar yüklenemedi'));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     loadPopular().catch(() => undefined);

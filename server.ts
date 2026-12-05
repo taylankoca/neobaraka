@@ -27,6 +27,33 @@ function edgeHeaders(req: express.Request): Record<string, string> {
   };
 }
 
+function publishedFile(...parts: string[]): string {
+  const fromPublic = path.join(process.cwd(), "public", ...parts);
+  if (fs.existsSync(fromPublic)) return fromPublic;
+  return path.join(process.cwd(), "dist", ...parts);
+}
+
+function inlineBuiltCss(html: string, distPath: string): string {
+  return html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*>/gi, (tag) => {
+    const href = tag.match(/\bhref="([^"]+\.css)"/i)?.[1];
+    if (!href || /^https?:/i.test(href)) return tag;
+    const rel = href.startsWith("/") ? href.slice(1) : href;
+    try {
+      const raw = fs.readFileSync(path.join(distPath, rel), "utf8");
+      const imports: string[] = [];
+      const css = raw
+        .replace(/@import\s+[^;]+;/g, (rule) => {
+          imports.push(rule);
+          return "";
+        })
+        .replace(/<\/style/gi, "<\\/style");
+      return `<style>${imports.join("")}${css}</style>`;
+    } catch {
+      return tag;
+    }
+  });
+}
+
 function isAssetPath(pathname: string): boolean {
   return pathname.startsWith("/assets/") || /\.(?:js|css|png|jpe?g|gif|webp|svg|ico|woff2?|map|txt|xml)$/i.test(pathname);
 }
@@ -433,6 +460,19 @@ async function startServer() {
     res.send(robotsTxt());
   });
 
+  app.get("/llms.txt", (_req, res) => {
+    res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.sendFile(publishedFile("llms.txt"));
+  });
+
+  app.get("/.well-known/ard.json", (_req, res) => {
+    const body = fs.readFileSync(publishedFile(".well-known", "ard.json"), "utf8");
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(body);
+  });
+
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -442,10 +482,20 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), "dist");
     const indexPath = path.join(distPath, "index.html");
-    app.use(express.static(distPath, { index: false, maxAge: "7d" }));
+    app.use(express.static(distPath, {
+      index: false,
+      setHeaders(res, filePath) {
+        const hashed = filePath.includes(`${path.sep}assets${path.sep}`);
+        res.setHeader(
+          "Cache-Control",
+          hashed ? "public, max-age=31536000, immutable" : "public, max-age=86400",
+        );
+      },
+    }));
     app.get("*all", async (req, res) => {
       const tags = await seoForPath(req.path || "/");
       let html = fs.readFileSync(indexPath, "utf8");
+      html = inlineBuiltCss(html, distPath);
       html = applySeo(html, tags);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=60");

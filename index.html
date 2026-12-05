@@ -5,11 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d0112b" />
     <meta name="color-scheme" content="light" />
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-M66NHHK2');</script>
+    <script>
+      if (location.pathname === '/' || location.pathname === '') {
+        window.__nbHome = fetch('/api/v1/titles?page=1', { headers: { Accept: 'application/json' } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (list) {
+            var items = list && list.items ? list.items : [];
+            var first = items[0];
+            if (!first) return { titles: items, total: 0, title: null };
+            var key = first.slug || first.id;
+            return fetch('/api/v1/titles/' + encodeURIComponent(key) + '?sort=old', { headers: { Accept: 'application/json' } })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (title) {
+                return { titles: items, total: list.total || items.length, title: title };
+              });
+          })
+          .catch(function () { return null; });
+      }
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -38,6 +51,22 @@
   </head>
   <body>
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M66NHHK2" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <script>
+      window.addEventListener('load', function () {
+        var start = function () {
+          var w = window, d = document, s = 'script', l = 'dataLayer', i = 'GTM-M66NHHK2';
+          w[l] = w[l] || [];
+          w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+          var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
+          var dl = l != 'dataLayer' ? '&l=' + l : '';
+          j.async = true;
+          j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+          f.parentNode.insertBefore(j, f);
+        };
+        if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 4000 });
+        else setTimeout(start, 4000);
+      });
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

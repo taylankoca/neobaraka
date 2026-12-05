@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { MathJax } from 'better-react-mathjax';
 import { parseMarkup } from './markup';
+import MathView from './MathView';
 
 function StarBkz({ title, onOpen }: { title: string; onOpen: (title: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -115,15 +115,9 @@ export default function EntryBody({
           );
         }
         return (
-          <MathJax
-            key={i}
-            dynamic
-            inline={!token.display}
-            hideUntilTypeset="first"
-            className={token.display ? 'nb-math-block' : 'nb-math-inline'}
-          >
-            {token.display ? `\\[${token.tex}\\]` : `\\(${token.tex}\\)`}
-          </MathJax>
+          <span key={i}>
+            <MathView tex={token.tex} display={token.display} />
+          </span>
         );
       })}
     </div>
