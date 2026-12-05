@@ -531,8 +531,8 @@ export default function ProfilePage({
 
       {tab === 'entries' && (
         <section className="space-y-6">
-          {entries.length === 0 && <p className="text-sm text-metu-gray">henüz hiç entry girilmemiş.</p>}
-          {entries.map((entry, idx) => {
+          {entries.filter((entry) => !entry.anonymous).length === 0 && <p className="text-sm text-metu-gray">henüz hiç entry girilmemiş.</p>}
+          {entries.filter((entry) => !entry.anonymous).map((entry, idx) => {
             const editingThis = editingEntryId === entry.id;
             const edited = (entry.revisionCount ?? 0) > 0;
             const editRange = formatEditRange(entry.date, entry.lastEditedAt || entry.updatedAt);
