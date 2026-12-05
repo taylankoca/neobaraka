@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d0112b" />
     <meta name="color-scheme" content="light" />
+    <!--nb-home-->
     <script>
-      if (location.pathname === '/' || location.pathname === '') {
+      if ((location.pathname === '/' || location.pathname === '') && !document.getElementById('nb-home')) {
         window.__nbHome = fetch('/api/v1/titles?page=1', { headers: { Accept: 'application/json' } })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (list) {

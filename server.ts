@@ -148,6 +148,48 @@ async function apiGet<T>(apiPath: string): Promise<T | null> {
   }
 }
 
+let homeBootCache: { at: number; json: string } | null = null;
+let homeBootFlight: Promise<string | null> | null = null;
+
+async function refreshHomeBoot(): Promise<string | null> {
+  if (homeBootFlight) return homeBootFlight;
+  homeBootFlight = (async () => {
+    try {
+      const list = await apiGet<{ items?: { id?: number; slug?: string }[]; total?: number }>("/api/v1/titles?page=1");
+      const items = Array.isArray(list?.items) ? list.items : [];
+      const first = items[0];
+      if (!first || (!first.slug && !first.id)) return homeBootCache?.json ?? null;
+      const key = first.slug || first.id;
+      const title = await apiGet<Record<string, unknown>>(
+        `/api/v1/titles/${encodeURIComponent(String(key))}?sort=old`,
+      );
+      if (!title || !title.id) return homeBootCache?.json ?? null;
+      const json = JSON.stringify({
+        titles: items,
+        total: list?.total || items.length,
+        title,
+      }).replace(/</g, "\\u003c");
+      homeBootCache = { at: Date.now(), json };
+      return json;
+    } catch {
+      return homeBootCache?.json ?? null;
+    } finally {
+      homeBootFlight = null;
+    }
+  })();
+  return homeBootFlight;
+}
+
+async function homeBootForHtml(): Promise<string | null> {
+  if (homeBootCache && Date.now() - homeBootCache.at < 60_000) return homeBootCache.json;
+  if (homeBootCache) refreshHomeBoot().catch(() => undefined);
+  if (homeBootCache) return homeBootCache.json;
+  return Promise.race([
+    refreshHomeBoot(),
+    new Promise<string | null>((resolve) => setTimeout(() => resolve(homeBootCache?.json ?? null), 700)),
+  ]);
+}
+
 type SeoTags = {
   title: string;
   description: string;
@@ -497,10 +539,20 @@ async function startServer() {
       let html = fs.readFileSync(indexPath, "utf8");
       html = inlineBuiltCss(html, distPath);
       html = applySeo(html, tags);
+      if ((req.path || "/") === "/") {
+        const boot = await homeBootForHtml();
+        if (boot) {
+          html = html.replace("<!--nb-home-->", `<script type="application/json" id="nb-home">${boot}</script>`);
+        }
+      }
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=60");
       res.send(html);
     });
+    refreshHomeBoot().catch(() => undefined);
+    setInterval(() => {
+      refreshHomeBoot().catch(() => undefined);
+    }, 60_000);
   }
 
   app.listen(PORT, "0.0.0.0", () => {

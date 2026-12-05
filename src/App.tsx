@@ -49,6 +49,20 @@ function claimHomeBoot(): Promise<HomeBoot | null> | null {
   return pending;
 }
 
+function embeddedHome(): HomeBoot | null {
+  const path = window.location.pathname;
+  if (path !== '/' && path !== '') return null;
+  const node = document.getElementById('nb-home');
+  if (!node?.textContent) return null;
+  try {
+    const data = JSON.parse(node.textContent) as HomeBoot;
+    if (!data?.title?.id || !Array.isArray(data.titles) || !data.titles.length) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 function metuEmailReason(email: string): string | null {
   const value = email.trim().toLowerCase();
   const at = value.lastIndexOf('@');
@@ -94,13 +108,14 @@ function readFontSize() {
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [titles, setTitles] = useState<NbTitle[]>([]);
+  const [seed] = useState(embeddedHome);
+  const [titles, setTitles] = useState<NbTitle[]>(seed?.titles ?? []);
   const [titlePage, setTitlePage] = useState(1);
-  const [titleTotal, setTitleTotal] = useState(0);
-  const [titlesReady, setTitlesReady] = useState(false);
+  const [titleTotal, setTitleTotal] = useState(seed?.total ?? 0);
+  const [titlesReady, setTitlesReady] = useState(!!seed?.titles?.length);
   const [titlesBlink, setTitlesBlink] = useState(false);
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [selectedTitle, setSelectedTitle] = useState<NbTitleDetail | null>(null);
+  const [selectedTitle, setSelectedTitle] = useState<NbTitleDetail | null>(seed?.title ?? null);
   const [popular, setPopular] = useState<NbEntry[]>([]);
   const [badi, setBadi] = useState<NbEntry[]>([]);
   const [soloEntry, setSoloEntry] = useState<NbEntry | null>(null);
@@ -180,7 +195,7 @@ export default function App() {
   const homeBoot = useRef<Promise<HomeBoot | null> | null | undefined>(undefined);
   if (homeBoot.current === undefined) {
     homeBoot.current = claimHomeBoot();
-    if (homeBoot.current) skipTitleLoad.current = true;
+    if (homeBoot.current || seed?.title) skipTitleLoad.current = true;
   }
   const titleBlinkRef = useRef(0);
   const loadTitles = async (q = '', page = 1, fresh = false) => {
@@ -1026,9 +1041,7 @@ export default function App() {
     const edited = (entry.revisionCount ?? 0) > 0;
     const editRange = formatEditRange(entry.date, entry.lastEditedAt || entry.updatedAt);
     return (
-      <motion.article
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
+      <article
         key={entry.id}
         className="group border-b border-metu-border pb-5 last:border-0"
       >
@@ -1147,7 +1160,7 @@ export default function App() {
         {own && historyEntryId === entry.id && (
           <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} onOpenUser={(u) => handleUserClick(u)} />
         )}
-      </motion.article>
+      </article>
     );
   };
 
