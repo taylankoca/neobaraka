@@ -60,7 +60,7 @@ export function applySeo(partial: {
   const type = partial.type || 'website';
 
   const path = partial.path || '/';
-  const robots = /^\/(giris|kayit|mesajlar|bildirimler|profil|ayarlar|dogrula|sifre)(\/|$)/.test(path)
+  const robots = /^\/(giris|kayit|mesajlar|bildirimler|profil|ayarlar|dogrula|sifre|ai)(\/|$)/.test(path)
     ? 'noindex,nofollow'
     : 'index,follow';
 

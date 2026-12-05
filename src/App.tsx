@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
 import NeoChat, { type ChatHandoff } from './NeoChat';
+import NeoAi from './NeoAi';
 import EntryMessage from './EntryMessage';
 import SettingsPage from './SettingsPage';
 import EntryHistory from './EntryHistory';
@@ -32,7 +33,7 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat';
+type View = 'home' | 'profile' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat' | 'ai';
 type SidebarTab = 'all' | 'badi';
 const SHOW_SIDEBAR_BADI_TAB = false;
 
@@ -260,6 +261,7 @@ export default function App() {
     else if (view === 'verify') page = 'doğrulama';
     else if (view === 'reset') page = 'şifre';
     else if (view === 'chat') page = 'neobarakachat';
+    else if (view === 'ai') page = 'neobaraka ai';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
     else if (view === 'profile') {
@@ -332,6 +334,8 @@ export default function App() {
       setView('profile');
     } else if (path === '/neochat') {
       setView('chat');
+    } else if (path === '/ai') {
+      setView('ai');
     } else if (path === '/mesajlar') {
       navigate('/neochat', { replace: true });
     } else if (path === '/bildirimler') {
@@ -517,6 +521,7 @@ export default function App() {
       case 'profile': navigate('/profil'); break;
       case 'settings': navigate('/ayarlar'); break;
       case 'chat': navigate('/neochat'); break;
+      case 'ai': navigate('/ai'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
       case 'signup': navigate('/kayit'); break;
@@ -1511,7 +1516,7 @@ export default function App() {
 
   const renderStrip = () => (
     <nav className="nb-strip" aria-label="bölüm">
-      <button type="button" className={view === 'chat' ? '' : 'is-on'} onClick={() => navigateToView('home')}>neobaraka</button>
+      <button type="button" className={view === 'chat' || view === 'ai' ? '' : 'is-on'} onClick={() => navigateToView('home')}>neobaraka</button>
       <button
         type="button"
         className={view === 'chat' ? 'is-on' : ''}
@@ -1524,6 +1529,7 @@ export default function App() {
         {isLoggedIn && unreadMessages > 0 && view !== 'chat' && <span className="nb-lamp-bulb" aria-hidden="true" />}
         neobarakachat
       </button>
+      <button type="button" className={view === 'ai' ? 'is-on' : ''} onClick={() => navigateToView('ai')}>neobaraka ai</button>
     </nav>
   );
 
@@ -1709,10 +1715,10 @@ export default function App() {
       </header>
 
       <div className="nb-columns flex flex-1 overflow-hidden relative">
-        {view !== 'chat' && isSidebarOpen && (
+        {view !== 'chat' && view !== 'ai' && isSidebarOpen && (
           <button className="fixed inset-0 bg-black/25 z-[9] lg:hidden" aria-label="kapat" onClick={() => setIsSidebarOpen(false)} />
         )}
-        {view !== 'chat' && (
+        {view !== 'chat' && view !== 'ai' && (
         <aside className={`nb-side fixed lg:relative lg:shrink-0 z-10 h-full bg-white border-r border-metu-border transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
           <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-metu-border flex gap-5">
@@ -1800,13 +1806,15 @@ export default function App() {
           </div>
         </aside>
         )}
-        <main className={`nb-read flex-1 min-w-0 ${view === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+        <main className={`nb-read flex-1 min-w-0 ${view === 'chat' || view === 'ai' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           {view === 'chat' ? (
             isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} handoff={chatHandoff} /> : (
               <div className="p-8 text-sm">
                 neobarakachat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.
               </div>
             )
+          ) : view === 'ai' ? (
+            <NeoAi />
           ) : renderContent()}
         </main>
       </div>
