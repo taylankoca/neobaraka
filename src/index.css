@@ -3,11 +3,11 @@
 
 @theme {
   --color-metu-red: #d0112b;
-  --color-metu-dark-red: #9c0d20;
-  --color-metu-gray: #6f675f;
+  --color-metu-dark-red: #a61025;
+  --color-metu-gray: #666666;
   --color-metu-bg: #ffffff;
-  --color-metu-text: #1c1917;
-  --color-metu-border: #e7e1d8;
+  --color-metu-text: #222222;
+  --color-metu-border: #dddddd;
   --font-mono: "IBM Plex Mono", "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
   --font-sans: var(--font-mono);
   --font-serif: var(--font-mono);
@@ -25,7 +25,7 @@ html, body, #root {
 
 html,
 body {
-  background: #e8e2d9;
+  background: #f2f2f2;
 }
 
 body {
@@ -89,7 +89,7 @@ input, textarea, select {
 .nb-mirc-side,
 .nb-ai-side {
   width: 288px;
-  background: #f7f4ef;
+  background: #f2f2f2;
   border-right: 1px solid var(--color-metu-border);
 }
 
@@ -198,7 +198,7 @@ input, textarea, select {
 }
 
 .nb-compose {
-  background: #f7f4ef;
+  background: #f2f2f2;
   border: 1px solid var(--color-metu-border);
   border-radius: 12px;
   padding: 0.85rem 0.85rem 0.95rem;
@@ -565,7 +565,7 @@ input, textarea, select {
   gap: 0.15rem;
   height: 2.4rem;
   padding: 0 0.45rem;
-  background: #f7f4ef;
+  background: #f2f2f2;
   border-bottom: 1px solid var(--color-metu-border);
   font-size: 13px;
   flex-shrink: 0;
@@ -594,7 +594,7 @@ input, textarea, select {
 
 .nb-strip button.is-on {
   background: #fff;
-  color: var(--color-metu-text);
+  color: var(--color-metu-dark-red);
   border-color: var(--color-metu-border);
   margin-bottom: -1px;
   height: calc(1.85rem + 1px);
@@ -606,7 +606,7 @@ input, textarea, select {
 
 .nb-search {
   width: 100%;
-  background: #f7f4ef;
+  background: #f2f2f2;
   border: 1px solid transparent;
   border-radius: 8px;
   padding: 0.45rem 0.7rem 0.45rem 1.85rem;
@@ -621,7 +621,7 @@ input, textarea, select {
 
 .nb-menu {
   border-radius: 8px;
-  box-shadow: 0 10px 28px rgba(28, 25, 23, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
 .nb-kicker,
@@ -630,7 +630,7 @@ input, textarea, select {
   padding: 10px 14px 4px;
   font-size: 11px;
   letter-spacing: 0.08em;
-  color: #8a8178;
+  color: #666666;
 }
 
 .nb-kicker {
@@ -646,7 +646,7 @@ input, textarea, select {
   margin: 0;
   padding: 8px 14px 12px;
   font-size: 13px;
-  color: #8a8178;
+  color: #666666;
 }
 
 .nb-rail-item {
@@ -663,12 +663,12 @@ input, textarea, select {
 }
 
 .nb-rail-item:hover:not(:disabled) {
-  background: #efe8e0;
+  background: #e6e6e6;
 }
 
 .nb-rail-item:disabled {
   cursor: default;
-  color: #8a8178;
+  color: #666666;
 }
 
 .nb-rail-item.is-on {
@@ -683,14 +683,14 @@ input, textarea, select {
 }
 
 .nb-rail-item.is-off {
-  color: #a39b93;
+  color: #999999;
 }
 
 .nb-rail-count {
   margin-left: auto;
   padding-left: 0.6rem;
   font-size: 11px;
-  color: #8a8178;
+  color: #666666;
   font-weight: 400;
 }
 
@@ -702,7 +702,7 @@ input, textarea, select {
   min-height: 2.25rem;
   padding: 0 12px;
   border-top: 1px solid var(--color-metu-border);
-  background: #f7f4ef;
+  background: #f2f2f2;
   color: var(--color-metu-gray);
   font-size: 12px;
   flex-shrink: 0;
@@ -714,7 +714,7 @@ input, textarea, select {
   height: 6px;
   margin-right: 8px;
   border-radius: 99px;
-  background: #c8c0b6;
+  background: #cccccc;
   vertical-align: 0.08em;
   flex-shrink: 0;
 }
@@ -754,7 +754,7 @@ input, textarea, select {
   gap: 8px;
   border: 1px solid var(--color-metu-border);
   border-radius: 12px;
-  background: #f7f4ef;
+  background: #f2f2f2;
   padding: 4px 4px 4px 12px;
 }
 
@@ -779,7 +779,7 @@ input, textarea, select {
 
 .nb-dock-field textarea:disabled,
 .nb-dock-field input:disabled {
-  color: #8a8178;
+  color: #666666;
 }
 
 .nb-dock-field input:focus-visible,
@@ -804,8 +804,8 @@ input, textarea, select {
 }
 
 .nb-dock-send:disabled {
-  background: #e7e1d8;
-  color: #8a8178;
+  background: #dddddd;
+  color: #666666;
 }
 
 .nb-tabbar button.is-on {
@@ -871,7 +871,7 @@ input, textarea, select {
 }
 
 .nb-mirc-time {
-  color: #8a8178;
+  color: #666666;
 }
 
 .nb-mirc-action {
