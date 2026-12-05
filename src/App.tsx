@@ -1466,9 +1466,9 @@ export default function App() {
 
         return (
           <div className="nb-page">
-            <div className="flex items-end justify-between mb-8 border-b border-metu-border pb-3">
+            <div className="flex items-end justify-between gap-4 mb-8 border-b border-metu-border pb-3">
               <h1 className="text-2xl sm:text-3xl leading-tight">{decodeText(selectedTitle.title)}</h1>
-              <div className="flex items-center gap-3 text-metu-gray shrink-0 ml-4">
+              <div className="flex items-center gap-3 text-metu-gray shrink-0">
                 <ShareButton onClick={shareTitle} className="text-sm" />
               </div>
             </div>
@@ -1478,7 +1478,7 @@ export default function App() {
             </div>
             {isLoggedIn ? (
               <div className="mt-10 pt-6 border-t border-metu-border">
-                <h3 className="text-xs uppercase tracking-wider text-metu-gray mb-3">entry gir</h3>
+                <h3 className="nb-kicker mb-3">entry gir</h3>
                 <form onSubmit={handleAddEntry}>
                   {renderIdentity()}
                   <div className="nb-compose">
@@ -1516,10 +1516,11 @@ export default function App() {
 
   const renderStrip = () => (
     <nav className="nb-strip" aria-label="bölüm">
-      <button type="button" className={view === 'chat' || view === 'ai' ? '' : 'is-on'} onClick={() => navigateToView('home')}>neobaraka</button>
+      <button type="button" className={view === 'chat' || view === 'ai' ? '' : 'is-on'} aria-current={view === 'chat' || view === 'ai' ? undefined : 'page'} onClick={() => navigateToView('home')}>neobaraka</button>
       <button
         type="button"
         className={view === 'chat' ? 'is-on' : ''}
+        aria-current={view === 'chat' ? 'page' : undefined}
         onClick={() => {
           setChatHandoff(null);
           navigateToView('chat');
@@ -1529,7 +1530,7 @@ export default function App() {
         {isLoggedIn && unreadMessages > 0 && view !== 'chat' && <span className="nb-lamp-bulb" aria-hidden="true" />}
         neobarakachat
       </button>
-      <button type="button" className={view === 'ai' ? 'is-on' : ''} onClick={() => navigateToView('ai')}>neobaraka ai</button>
+      <button type="button" className={view === 'ai' ? 'is-on' : ''} aria-current={view === 'ai' ? 'page' : undefined} onClick={() => navigateToView('ai')}>neobaraka ai</button>
     </nav>
   );
 
@@ -1551,7 +1552,7 @@ export default function App() {
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-metu-text text-metu-bg text-sm px-4 py-2">{flash}</div>
       )}
 
-      <header className="flex items-center gap-3 px-3 sm:px-4 py-2.5 border-b border-metu-border bg-white z-20">
+      <header className="nb-head flex flex-wrap items-center gap-x-3 gap-y-2 px-3 sm:px-4 py-2 border-b border-metu-border z-20">
         <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1 text-metu-gray lg:hidden" aria-label="başlıklar"><Menu size={20} /></button>
         <button
           className="serif text-lg sm:text-xl tracking-tight shrink-0"
@@ -1589,11 +1590,11 @@ export default function App() {
         >
           neobaraka
         </button>
-        <div className="flex-1 relative min-w-0">
+        <div className="relative min-w-0 basis-full order-last sm:order-none sm:basis-auto sm:flex-1">
           <input
             type="text"
             placeholder="başlık, #entry, @yazar"
-            className="w-full bg-transparent border-b border-metu-border py-1.5 pl-7 pr-2 text-sm outline-none focus:border-metu-red"
+            className="nb-search"
             value={searchQuery}
             autoComplete="off"
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -1614,9 +1615,9 @@ export default function App() {
               }
             }}
           />
-          <Search className="absolute left-0 top-2 text-metu-gray" size={14} />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-metu-gray pointer-events-none" size={14} />
           {searchFocus && (suggestions.length > 0 || canCreateFromQuery) && (
-            <ul className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-metu-border max-h-72 overflow-y-auto">
+            <ul className="nb-menu absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-metu-border max-h-72 overflow-y-auto">
               {canCreateFromQuery && (
                 <li>
                   <button
@@ -1648,7 +1649,7 @@ export default function App() {
             </ul>
           )}
         </div>
-        <div className="flex items-center gap-2 sm:gap-3 text-sm shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 text-sm shrink-0 ml-auto sm:ml-0">
           <div className="hidden lg:flex items-center gap-2 text-[11px]" role="group" aria-label="okuma çerçevesi">
             {([
               ['sheet', 'orta', 'sayfa ortada durur'],
@@ -1694,7 +1695,7 @@ export default function App() {
             {accountOpen && (
               <>
                 <button type="button" className="fixed inset-0 z-30 cursor-default" aria-label="kapat" onClick={() => setAccountOpen(false)} />
-                <div role="menu" className="absolute right-0 top-full mt-1 z-40 min-w-[11rem] border border-metu-border bg-white py-1 text-left">
+                <div role="menu" className="nb-menu absolute right-0 top-full mt-1 z-40 min-w-[11rem] border border-metu-border bg-white py-1 text-left">
                   {isLoggedIn ? (
                     <>
                       <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('profile'); }}>profil</button>
@@ -1719,17 +1720,17 @@ export default function App() {
           <button className="fixed inset-0 bg-black/25 z-[9] lg:hidden" aria-label="kapat" onClick={() => setIsSidebarOpen(false)} />
         )}
         {view !== 'chat' && view !== 'ai' && (
-        <aside className={`nb-side fixed lg:relative lg:shrink-0 z-10 h-full bg-white border-r border-metu-border transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+        <aside className={`nb-side fixed lg:relative lg:shrink-0 z-10 h-full transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
           <div className="h-full flex flex-col">
-            <div className="px-4 py-3 border-b border-metu-border flex gap-5">
-              <button onClick={() => setSidebarTab('all')} className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'all' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}>tümü</button>
+            <div className="flex items-center gap-4 pr-3">
+              <p className="nb-rail-label">başlıklar</p>
               {SHOW_SIDEBAR_BADI_TAB && (
                 <button
                   onClick={() => {
                     setSidebarTab('badi');
                     loadBadi();
                   }}
-                  className={`text-[11px] uppercase tracking-wider ${sidebarTab === 'badi' ? 'text-metu-red border-b border-metu-red pb-0.5' : 'text-metu-gray'}`}
+                  className={`text-[12px] ${sidebarTab === 'badi' ? 'text-metu-red' : 'text-metu-gray'}`}
                 >
                   badi
                 </button>
@@ -1739,7 +1740,7 @@ export default function App() {
               {sidebarTab === 'all' ? (
                 titles.length === 0 ? (
                   titlesReady ? (
-                    <p className="px-4 py-6 text-[12px] text-metu-gray">
+                    <p className="nb-rail-empty">
                       {debouncedQuery ? 'eşleşen başlık yok.' : 'henüz başlık yok.'}
                     </p>
                   ) : null
@@ -1750,10 +1751,10 @@ export default function App() {
                       navigateToTitle(title);
                       if (window.innerWidth < 1024) setIsSidebarOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2 text-[13px] flex items-baseline justify-between gap-2 ${view === 'home' && selectedTitle?.id === title.id && !searchQuery.startsWith('#') ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
+                    className={`nb-rail-item ${view === 'home' && selectedTitle?.id === title.id && !searchQuery.startsWith('#') ? 'is-on' : ''}`}
                   >
                     <span className="truncate">{decodeText(title.title)}</span>
-                    <span className="text-[11px] text-metu-gray shrink-0">{title.entryCount}</span>
+                    <span className="nb-rail-count">{title.entryCount}</span>
                   </button>
                 ))
               ) : !isLoggedIn ? (
@@ -1771,7 +1772,7 @@ export default function App() {
                       navigateToEntry(entry.id);
                       if (window.innerWidth < 1024) setIsSidebarOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2 text-[13px] ${searchQuery === `#${entry.id}` ? 'text-metu-red' : 'text-metu-text hover:text-metu-red'}`}
+                    className={`nb-rail-item ${searchQuery === `#${entry.id}` ? 'is-on' : ''}`}
                   >
                     <span className="truncate block">{decodeText(entry.title || '')}</span>
                     <span className="text-[11px] text-metu-gray">
@@ -1783,7 +1784,7 @@ export default function App() {
               )}
             </div>
             {sidebarTab === 'all' && titleTotal > 20 && (
-              <div className={`border-t border-metu-border px-4 py-2 flex items-center justify-between text-[12px] ${titlesBlink ? 'nb-side-blink' : ''}`}>
+              <div className={`nb-rail-foot ${titlesBlink ? 'nb-side-blink' : ''}`}>
                 <button
                   type="button"
                   disabled={titlePage <= 1}
@@ -1809,9 +1810,28 @@ export default function App() {
         <main className={`nb-read flex-1 min-w-0 ${view === 'chat' || view === 'ai' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           {view === 'chat' ? (
             isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} handoff={chatHandoff} /> : (
-              <div className="p-8 text-sm">
-                neobarakachat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.
-              </div>
+              <section className="nb-stage">
+                <div className="nb-stage-body">
+                  <aside className="nb-mirc-side">
+                    <p className="nb-rail-label">kanallar</p>
+                    <p className="nb-rail-item is-on">#zurna</p>
+                    <p className="nb-rail-label">yazarlar</p>
+                    <p className="nb-rail-empty">giriş yapınca</p>
+                  </aside>
+                  <div className="nb-stage-main">
+                    <div className="nb-topic"><strong>#zurna</strong></div>
+                    <div className="nb-mirc-log">
+                      <p className="nb-mirc-time">neobarakachat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.</p>
+                    </div>
+                    <form className="nb-dock" onSubmit={(event) => event.preventDefault()}>
+                      <div className="nb-dock-field">
+                        <input disabled placeholder="giriş yapınca yazılır" aria-label="satır" />
+                        <button type="submit" className="nb-dock-send" disabled>gönder</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </section>
             )
           ) : view === 'ai' ? (
             <NeoAi />
@@ -1819,14 +1839,14 @@ export default function App() {
         </main>
       </div>
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 border-t border-metu-border bg-white grid grid-cols-3 text-[11px]">
-        <button onClick={() => { setIsSidebarOpen(true); navigateToView('home'); }} className={`py-2.5 ${view === 'home' ? 'text-metu-red' : 'text-metu-gray'}`}>
+      <nav className="nb-tabbar lg:hidden fixed bottom-0 inset-x-0 z-20 border-t border-metu-border bg-white grid grid-cols-3 text-[11px]">
+        <button onClick={() => { setIsSidebarOpen(true); navigateToView('home'); }} className={`py-2.5 ${view === 'home' ? 'is-on' : 'text-metu-gray'}`}>
           <Home size={16} className="mx-auto mb-0.5" />başlıklar
         </button>
-        <button onClick={() => isLoggedIn ? navigateToView('notifications') : navigateToView('login')} className={`py-2.5 ${view === 'notifications' ? 'text-metu-red' : 'text-metu-gray'}`}>
+        <button onClick={() => isLoggedIn ? navigateToView('notifications') : navigateToView('login')} className={`py-2.5 ${view === 'notifications' ? 'is-on' : 'text-metu-gray'}`}>
           <Bell size={16} className="mx-auto mb-0.5" />bildirim
         </button>
-        <button onClick={() => isLoggedIn ? navigateToView('profile') : navigateToView('login')} className={`py-2.5 ${view === 'profile' || view === 'login' ? 'text-metu-red' : 'text-metu-gray'}`}>
+        <button onClick={() => isLoggedIn ? navigateToView('profile') : navigateToView('login')} className={`py-2.5 ${view === 'profile' || view === 'login' ? 'is-on' : 'text-metu-gray'}`}>
           <User size={16} className="mx-auto mb-0.5" />{isLoggedIn ? 'profil' : 'giriş'}
         </button>
       </nav>

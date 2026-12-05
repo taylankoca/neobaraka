@@ -243,13 +243,14 @@ export default function NeoChat({
   const onlineCount = nicks.filter((nick) => nick.online).length;
 
   return (
-    <section className="nb-mirc">
-      <div className="nb-mirc-body">
+    <section className="nb-stage">
+      <div className="nb-stage-body">
         <aside className="nb-mirc-side">
           <div className="nb-mirc-channels">
+            <p className="nb-rail-label">kanallar</p>
             <button
               type="button"
-              className={`nb-mirc-chan ${active === '#zurna' ? 'is-on' : ''}`}
+              className={`nb-rail-item ${active === '#zurna' ? 'is-on' : ''}`}
               onClick={() => setActive('#zurna')}
             >
               #zurna
@@ -258,7 +259,7 @@ export default function NeoChat({
               <button
                 key={tab.username}
                 type="button"
-                className={`nb-mirc-chan ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}
+                className={`nb-rail-item ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}
                 onClick={() => openQuery(tab.username)}
               >
                 @{tab.username}
@@ -266,21 +267,28 @@ export default function NeoChat({
             ))}
           </div>
           <div className="nb-mirc-nicks">
+            <p className="nb-rail-label">yazarlar</p>
             {nicks.map((nick) => (
               <button
                 key={nick.username}
                 type="button"
-                className={`nb-mirc-nick ${nick.online ? '' : 'is-off'}`}
+                className={`nb-rail-item ${nick.online ? '' : 'is-off'}`}
                 style={nick.online ? { color: nickColor(nick.username) } : undefined}
                 title={ago(nick.lastAt)}
                 onClick={() => openQuery(nick.username)}
               >
+                <span className={`nb-presence ${nick.online ? 'is-on' : ''}`} aria-hidden="true" />
                 {nick.username}
               </button>
             ))}
           </div>
         </aside>
-        <div className="nb-mirc-main">
+        <div className="nb-stage-main">
+          <div className="nb-topic">
+            <strong>{active}</strong>
+            <span>· {onlineCount} çevrimiçi</span>
+            {note ? <span>· {note}</span> : null}
+          </div>
           <div
             className="nb-mirc-log"
             ref={logRef}
@@ -291,7 +299,7 @@ export default function NeoChat({
           >
             {active === '#zurna' ? (
               <>
-                <p className="nb-mirc-time">#zurna — herkes üye. özel konuşma soldaki listede.</p>
+                <p className="nb-mirc-time">herkes bu kanalda. özel konuşma soldaki yazardan açılır.</p>
                 {lines.map((line) => (
                   <p key={line.id} className="nb-mirc-line">
                     <span className="nb-mirc-time">[{clock(line.date)}] </span>
@@ -309,7 +317,7 @@ export default function NeoChat({
               </>
             ) : (
               <>
-                <p className="nb-mirc-time">@{query?.username} ile özel.</p>
+                <p className="nb-mirc-time">bu konuşma ikinizin arasında.</p>
                 {(query?.lines || []).map((line) => (
                   <p key={line.id} className="nb-mirc-line">
                     <span className="nb-mirc-time">[{clock(line.date)}] </span>
@@ -321,20 +329,18 @@ export default function NeoChat({
               </>
             )}
           </div>
-          <form className="nb-mirc-form" onSubmit={onSubmit}>
-            <input
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder={active === '#zurna' ? '#zurna' : active}
-              autoComplete="off"
-              aria-label="satır"
-            />
+          <form className="nb-dock" onSubmit={onSubmit}>
+            <div className="nb-dock-field">
+              <input
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder={active === '#zurna' ? 'kanala yaz' : 'özel yaz'}
+                autoComplete="off"
+                aria-label="satır"
+              />
+              <button type="submit" className="nb-dock-send" disabled={!draft.trim()}>gönder</button>
+            </div>
           </form>
-          <div className="nb-mirc-status">
-            <span>{active}</span>
-            <span>· {onlineCount} çevrimiçi</span>
-            {note ? <span>· {note}</span> : null}
-          </div>
         </div>
       </div>
     </section>
