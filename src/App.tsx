@@ -1530,7 +1530,6 @@ export default function App() {
         {isLoggedIn && unreadMessages > 0 && view !== 'chat' && <span className="nb-lamp-bulb" aria-hidden="true" />}
         neobarakachat
       </button>
-      <button type="button" className={view === 'ai' ? 'is-on' : ''} aria-current={view === 'ai' ? 'page' : undefined} onClick={() => navigateToView('ai')}>neobaraka ai</button>
     </nav>
   );
 
