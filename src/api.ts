@@ -157,6 +157,13 @@ export type NbConversation = {
   unreadCount: number;
 };
 
+export type NbReactionKey = 'like' | 'dislike' | 'love' | 'haha' | 'wow' | 'sad' | 'thanks' | 'fire';
+
+export type NbReactions = {
+  counts: Partial<Record<NbReactionKey, number>>;
+  mine: NbReactionKey | null;
+};
+
 export type NbMessage = {
   id: number;
   from: string | null;
@@ -164,6 +171,8 @@ export type NbMessage = {
   content: string;
   date: string;
   isRead?: boolean;
+  parentId?: number | null;
+  reactions?: NbReactions;
 };
 
 export type NbChannelLine = {
@@ -172,6 +181,8 @@ export type NbChannelLine = {
   kind: 'say' | 'action';
   content: string;
   date: string;
+  parentId?: number | null;
+  reactions?: NbReactions;
 };
 
 export type NbNick = {
@@ -430,22 +441,32 @@ export const api = {
   deletePhoto: (id: number) => request<void>(`/photos/${id}`, { method: 'DELETE' }),
   getMessages: (quiet = false) =>
     request<{ items: NbConversation[] }>(`/messages${quiet ? '?quiet=1' : ''}`),
-  getChannel: (after = 0) =>
-    request<{ channel: string; lines: NbChannelLine[]; nicks: NbNick[] }>(
-      `/chat/zurna${after > 0 ? `?after=${after}` : ''}`,
+  getChannel: (after = 0, since = 0) =>
+    request<{
+      channel: string;
+      lines: NbChannelLine[];
+      nicks: NbNick[];
+      reactions?: Record<string, NbReactions>;
+    }>(
+      `/chat/zurna${after > 0 ? `?after=${after}${since > 0 ? `&since=${since}` : ''}` : ''}`,
     ),
-  postChannel: (content: string, kind: 'say' | 'action' = 'say') =>
+  postChannel: (content: string, kind: 'say' | 'action' = 'say', parentId?: number | null) =>
     request<NbChannelLine>('/chat/zurna', {
       method: 'POST',
-      body: JSON.stringify({ content, kind }),
+      body: JSON.stringify({ content, kind, ...(parentId ? { parentId } : {}) }),
+    }),
+  reactChat: (kind: 'line' | 'msg', id: number, reaction: NbReactionKey | null) =>
+    request<NbReactions>('/chat/react', {
+      method: 'POST',
+      body: JSON.stringify({ kind, id, reaction }),
     }),
   peekUnreadMessages: () => request<{ unread: number }>('/messages?peek=1'),
   getConversation: (username: string) =>
     request<{ items: NbMessage[] }>(`/messages/${encodeURIComponent(username)}`),
-  sendMessage: (username: string, content: string) =>
+  sendMessage: (username: string, content: string, parentId?: number | null) =>
     request<NbMessage>(`/messages/${encodeURIComponent(username)}`, {
       method: 'POST',
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, ...(parentId ? { parentId } : {}) }),
     }),
   getNotifications: () =>
     request<{ items: NbNotification[]; unreadCount: number }>('/notifications'),

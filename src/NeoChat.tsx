@@ -1,4 +1,12 @@
-import { FormEvent, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  FormEvent,
+  KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router-dom';
 import {
   api,
@@ -6,6 +14,8 @@ import {
   type NbChannelLine,
   type NbMessage,
   type NbNick,
+  type NbReactionKey,
+  type NbReactions,
 } from './api';
 
 type QueryTab = {
@@ -14,7 +24,39 @@ type QueryTab = {
   hot: boolean;
 };
 
+type LogItem = {
+  key: string;
+  kind: 'line' | 'msg';
+  id: number;
+  nick: string;
+  action: boolean;
+  content: string;
+  date: string;
+  parentId: number | null;
+  reactions: NbReactions;
+};
+
+type ReplyTarget = {
+  kind: 'line' | 'msg';
+  id: number;
+  nick: string;
+  snippet: string;
+};
+
 const COLORS = ['#1a3a8a', '#8a1a2b', '#0d6b32', '#6b4a00', '#5a1a6b', '#0d556b', '#8a3a00'];
+
+const REACTIONS: { key: NbReactionKey; emoji: string; label: string }[] = [
+  { key: 'like', emoji: '👍', label: 'beğen' },
+  { key: 'dislike', emoji: '👎', label: 'beğenme' },
+  { key: 'love', emoji: '❤️', label: 'sevdim' },
+  { key: 'haha', emoji: '😂', label: 'güldüm' },
+  { key: 'wow', emoji: '😮', label: 'şaşırdım' },
+  { key: 'sad', emoji: '😢', label: 'üzüldüm' },
+  { key: 'thanks', emoji: '🙏', label: 'sağ ol' },
+  { key: 'fire', emoji: '🔥', label: 'ateş' },
+];
+
+const NO_REACTIONS: NbReactions = { counts: {}, mine: null };
 
 function clock(value: string) {
   const full = formatDate(value);
@@ -34,6 +76,22 @@ function ago(value: string | null) {
   if (!value) return 'henüz bir işlem yok';
   const full = formatDate(value);
   return full ? `son işlem ${full}` : 'henüz bir işlem yok';
+}
+
+function snippetOf(text: string) {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > 70 ? `${flat.slice(0, 69)}…` : flat;
+}
+
+function withMine(current: NbReactions, next: NbReactionKey | null): NbReactions {
+  const counts = { ...current.counts };
+  if (current.mine) {
+    const left = (counts[current.mine] || 0) - 1;
+    if (left > 0) counts[current.mine] = left;
+    else delete counts[current.mine];
+  }
+  if (next) counts[next] = (counts[next] || 0) + 1;
+  return { counts, mine: next };
 }
 
 const CHAT_LINK_RE = /(^|[^a-zA-Z0-9._%+-])@([a-zA-Z0-9_]{3,30})\b|(^|[^a-zA-Z0-9_])#(\d{1,10})\b/gi;
@@ -72,6 +130,155 @@ function ChatText({ text }: { text: string }) {
   return <>{out}</>;
 }
 
+function NickLink({ nick, brackets }: { nick: string; brackets?: boolean }) {
+  const label = brackets ? `<${nick}>` : nick;
+  if (!nick || nick === '?') {
+    return <span style={{ color: nickColor(nick || '') }}>{label}</span>;
+  }
+  return (
+    <Link
+      to={`/yazar/${encodeURIComponent(nick)}`}
+      className="nb-nick"
+      style={{ color: nickColor(nick) }}
+      title={`@${nick} profili`}
+    >
+      {label}
+    </Link>
+  );
+}
+
+function ChatLine({
+  item,
+  nested,
+  onReply,
+  onReact,
+}: {
+  item: LogItem;
+  nested?: boolean;
+  onReply: (item: LogItem) => void;
+  onReact: (item: LogItem, key: NbReactionKey) => void;
+}) {
+  const [picker, setPicker] = useState(false);
+  const chips = REACTIONS.filter((r) => (item.reactions.counts[r.key] || 0) > 0);
+
+  useEffect(() => {
+    if (!picker) return undefined;
+    const close = () => setPicker(false);
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setPicker(false);
+    };
+    const timer = window.setTimeout(() => document.addEventListener('click', close), 0);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('click', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [picker]);
+
+  return (
+    <div className={`nb-chat-line ${nested ? 'is-reply' : ''}`} id={`chat-${item.key}`}>
+      <p className="nb-mirc-line">
+        <span className="nb-mirc-time">[{clock(item.date)}] </span>
+        {item.action ? (
+          <span className="nb-mirc-action">
+            * <NickLink nick={item.nick} /> <ChatText text={item.content} />
+          </span>
+        ) : (
+          <>
+            <NickLink nick={item.nick} brackets />
+            {' '}
+            <ChatText text={item.content} />
+          </>
+        )}
+      </p>
+      {chips.length > 0 && (
+        <div className="nb-line-foot">
+          {chips.map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              className={`nb-react-chip ${item.reactions.mine === r.key ? 'is-mine' : ''}`}
+              title={r.label}
+              aria-pressed={item.reactions.mine === r.key}
+              onClick={() => onReact(item, r.key)}
+            >
+              <span aria-hidden="true">{r.emoji}</span>
+              {' '}
+              {item.reactions.counts[r.key]}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="nb-line-actions">
+        <button type="button" onClick={() => onReply(item)} title="bu mesaja yanıt ver">
+          yanıtla
+        </button>
+        <button
+          type="button"
+          aria-label="tepki ver"
+          aria-expanded={picker}
+          title="tepki ver"
+          onClick={() => setPicker((v) => !v)}
+        >
+          ☺
+        </button>
+        {picker && (
+          <div className="nb-react-picker" role="menu">
+            {REACTIONS.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                role="menuitem"
+                title={r.label}
+                aria-label={r.label}
+                className={item.reactions.mine === r.key ? 'is-mine' : ''}
+                onClick={() => {
+                  setPicker(false);
+                  onReact(item, r.key);
+                }}
+              >
+                {r.emoji}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function groupThreads(items: LogItem[]) {
+  const byId = new Map<number, LogItem>(items.map((item) => [item.id, item]));
+  const roots: { root: LogItem; replies: LogItem[] }[] = [];
+  const slot = new Map<number, { root: LogItem; replies: LogItem[] }>();
+
+  items.forEach((item) => {
+    let rootId: number | null = null;
+    if (item.parentId) {
+      const parent = byId.get(item.parentId);
+      if (parent) {
+        rootId = parent.parentId && byId.has(parent.parentId) ? parent.parentId : parent.id;
+      }
+    }
+    if (rootId == null) {
+      const group = { root: item, replies: [] as LogItem[] };
+      slot.set(item.id, group);
+      roots.push(group);
+      return;
+    }
+    const group = slot.get(rootId);
+    if (group) group.replies.push(item);
+    else {
+      const orphan = { root: item, replies: [] as LogItem[] };
+      slot.set(item.id, orphan);
+      roots.push(orphan);
+    }
+  });
+
+  return roots;
+}
+
 export type ChatHandoff = { token: number; username: string; draft: string };
 
 export default function NeoChat({
@@ -82,16 +289,24 @@ export default function NeoChat({
   handoff?: ChatHandoff | null;
 }) {
   const [lines, setLines] = useState<NbChannelLine[]>([]);
+  const [lineReacts, setLineReacts] = useState<Record<number, NbReactions>>({});
   const [nicks, setNicks] = useState<NbNick[]>([]);
   const [queries, setQueries] = useState<QueryTab[]>([]);
   const [active, setActive] = useState('#zurna');
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
+  const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
+  const [caret, setCaret] = useState(0);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const [mentionOff, setMentionOff] = useState(false);
   const lastId = useRef(0);
+  const oldestId = useRef(0);
   const handoffSeen = useRef(0);
   const activeRef = useRef(active);
   const logRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const stick = useRef(true);
+  const scrollTo = useRef('');
   activeRef.current = active;
 
   const rememberLines = (incoming: NbChannelLine[]) => {
@@ -106,12 +321,30 @@ export default function NeoChat({
     });
     const tail = incoming[incoming.length - 1];
     if (tail && tail.id > lastId.current) lastId.current = tail.id;
+    const head = incoming[0];
+    if (head && (oldestId.current === 0 || head.id < oldestId.current)) oldestId.current = head.id;
+  };
+
+  const mergeLineReacts = (incoming: Record<string, NbReactions> | undefined, since: number) => {
+    if (!incoming) return;
+    setLineReacts((prev) => {
+      const next: Record<number, NbReactions> = {};
+      Object.keys(prev).forEach((key) => {
+        const id = Number(key);
+        if (id < since) next[id] = prev[id];
+      });
+      Object.keys(incoming).forEach((key) => {
+        next[Number(key)] = incoming[key];
+      });
+      return next;
+    });
   };
 
   const openQuery = (username: string) => {
     const nick = username.replace(/^@/, '');
     if (!nick || nick === me) return;
     setActive(`@${nick}`);
+    setReplyTo(null);
     setQueries((prev) => {
       if (prev.some((tab) => tab.username === nick)) {
         return prev.map((tab) => (tab.username === nick ? { ...tab, hot: false } : tab));
@@ -137,10 +370,15 @@ export default function NeoChat({
   useEffect(() => {
     let stopped = false;
     const pull = () => {
-      api.getChannel(lastId.current)
+      const after = lastId.current;
+      const since = oldestId.current;
+      api.getChannel(after, since)
         .then((res) => {
           if (stopped) return;
-          rememberLines(res.lines || []);
+          const incoming = res.lines || [];
+          rememberLines(incoming);
+          const floor = since > 0 ? since : incoming.length ? incoming[0].id : 1;
+          mergeLineReacts(res.reactions, floor);
           setNicks(res.nicks || []);
         })
         .catch(() => undefined);
@@ -194,16 +432,27 @@ export default function NeoChat({
 
   useEffect(() => {
     const node = logRef.current;
-    if (node && stick.current) node.scrollTop = node.scrollHeight;
+    if (!node) return;
+    if (scrollTo.current) {
+      const target = document.getElementById(`chat-${scrollTo.current}`);
+      if (target) {
+        scrollTo.current = '';
+        target.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+    }
+    if (stick.current) node.scrollTop = node.scrollHeight;
   }, [lines, queries, active]);
 
-  const sendChannel = async (content: string, kind: 'say' | 'action') => {
-    const line = await api.postChannel(content, kind);
+  const sendChannel = async (content: string, kind: 'say' | 'action', parentId: number | null) => {
+    const line = await api.postChannel(content, kind, parentId);
+    scrollTo.current = `line:${line.id}`;
     rememberLines([line]);
   };
 
-  const sendPrivate = async (username: string, content: string) => {
-    const message = await api.sendMessage(username, content);
+  const sendPrivate = async (username: string, content: string, parentId: number | null) => {
+    const message = await api.sendMessage(username, content, parentId);
+    scrollTo.current = `msg:${message.id}`;
     setQueries((prev) => prev.map((tab) => (
       tab.username === username ? { ...tab, lines: [...tab.lines, message], hot: false } : tab
     )));
@@ -213,13 +462,16 @@ export default function NeoChat({
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
+    const parentId = replyTo ? replyTo.id : null;
     setDraft('');
     setNote('');
+    setReplyTo(null);
+    setMentionOff(true);
     try {
       const msg = text.match(/^\/msg\s+(\S+)\s+([\s\S]+)$/i);
       if (msg) {
         openQuery(msg[1]);
-        await sendPrivate(msg[1].replace(/^@/, ''), msg[2].trim());
+        await sendPrivate(msg[1].replace(/^@/, ''), msg[2].trim(), null);
         return;
       }
       const query = text.match(/^\/query\s+(\S+)$/i);
@@ -229,18 +481,140 @@ export default function NeoChat({
       }
       if (active === '#zurna') {
         const action = text.match(/^\/me\s+([\s\S]+)$/i);
-        if (action) await sendChannel(action[1].trim(), 'action');
-        else await sendChannel(text, 'say');
+        if (action) await sendChannel(action[1].trim(), 'action', parentId);
+        else await sendChannel(text, 'say', parentId);
         return;
       }
-      await sendPrivate(active.slice(1), text);
+      await sendPrivate(active.slice(1), text, parentId);
     } catch (err) {
       setNote(err instanceof Error ? err.message : 'gönderilemedi');
     }
   };
 
+  const startReply = (item: LogItem) => {
+    setReplyTo({ kind: item.kind, id: item.id, nick: item.nick, snippet: snippetOf(item.content) });
+    if (item.parentId && item.nick && item.nick !== me && !draft.includes(`@${item.nick}`)) {
+      setDraft((prev) => `@${item.nick} ${prev}`);
+    }
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const react = async (item: LogItem, key: NbReactionKey) => {
+    const next = item.reactions.mine === key ? null : key;
+    const before = item.reactions;
+    const optimistic = withMine(before, next);
+    const apply = (value: NbReactions) => {
+      if (item.kind === 'line') {
+        setLineReacts((prev) => ({ ...prev, [item.id]: value }));
+      } else {
+        setQueries((prev) => prev.map((tab) => ({
+          ...tab,
+          lines: tab.lines.map((m) => (m.id === item.id ? { ...m, reactions: value } : m)),
+        })));
+      }
+    };
+    apply(optimistic);
+    try {
+      const saved = await api.reactChat(item.kind, item.id, next);
+      apply({ counts: saved.counts || {}, mine: saved.mine || null });
+    } catch (err) {
+      apply(before);
+      setNote(err instanceof Error ? err.message : 'tepki verilemedi');
+    }
+  };
+
   const query = queries.find((tab) => `@${tab.username}` === active);
   const onlineCount = nicks.filter((nick) => nick.online).length;
+
+  const items = useMemo<LogItem[]>(() => {
+    if (active === '#zurna') {
+      return lines.map((line) => ({
+        key: `line:${line.id}`,
+        kind: 'line' as const,
+        id: line.id,
+        nick: line.nick,
+        action: line.kind === 'action',
+        content: line.content,
+        date: line.date,
+        parentId: line.parentId || null,
+        reactions: lineReacts[line.id] || NO_REACTIONS,
+      }));
+    }
+    return (query?.lines || []).map((m) => ({
+      key: `msg:${m.id}`,
+      kind: 'msg' as const,
+      id: m.id,
+      nick: m.from || '?',
+      action: false,
+      content: m.content,
+      date: m.date,
+      parentId: m.parentId || null,
+      reactions: m.reactions || NO_REACTIONS,
+    }));
+  }, [active, lines, lineReacts, query]);
+
+  const threads = useMemo(() => groupThreads(items), [items]);
+
+  const mention = useMemo(() => {
+    if (mentionOff) return null;
+    const before = draft.slice(0, caret);
+    const hit = before.match(/(^|\s)@([a-zA-Z0-9_]*)$/);
+    if (!hit) return null;
+    const typed = hit[2].toLowerCase();
+    const pool = nicks.filter((nick) => nick.username !== me);
+    const starts = pool.filter((nick) => nick.username.toLowerCase().startsWith(typed));
+    const inside = typed
+      ? pool.filter((nick) => !nick.username.toLowerCase().startsWith(typed)
+        && nick.username.toLowerCase().includes(typed))
+      : [];
+    const list = [...starts, ...inside].slice(0, 30);
+    if (!list.length) return null;
+    return { typed, start: before.length - hit[2].length - 1, list };
+  }, [draft, caret, nicks, me, mentionOff]);
+
+  const mentionActive = mention ? Math.min(mentionIndex, mention.list.length - 1) : 0;
+
+  const pickMention = (nick: string) => {
+    if (!mention) return;
+    const after = draft.slice(caret);
+    const head = draft.slice(0, mention.start);
+    const insert = `@${nick} `;
+    const next = `${head}${insert}${after.replace(/^\s/, '')}`;
+    const pos = head.length + insert.length;
+    setDraft(next);
+    setCaret(pos);
+    setMentionIndex(0);
+    setMentionOff(false);
+    window.setTimeout(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(pos, pos);
+    }, 0);
+  };
+
+  const onDraftKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!mention) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setMentionIndex((mentionActive + 1) % mention.list.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setMentionIndex((mentionActive - 1 + mention.list.length) % mention.list.length);
+    } else if (event.key === 'Enter' || event.key === 'Tab') {
+      event.preventDefault();
+      pickMention(mention.list[mentionActive].username);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setMentionOff(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!mention) return;
+    const node = document.querySelector('.nb-mention-item.is-on');
+    node?.scrollIntoView({ block: 'nearest' });
+  }, [mentionActive, mention?.typed]);
 
   return (
     <section className="nb-stage">
@@ -251,7 +625,7 @@ export default function NeoChat({
             <button
               type="button"
               className={`nb-rail-item ${active === '#zurna' ? 'is-on' : ''}`}
-              onClick={() => setActive('#zurna')}
+              onClick={() => { setActive('#zurna'); setReplyTo(null); }}
             >
               #zurna
             </button>
@@ -297,44 +671,71 @@ export default function NeoChat({
               stick.current = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
             }}
           >
-            {active === '#zurna' ? (
-              <>
-                <p className="nb-mirc-time">herkes bu kanalda. özel konuşma soldaki yazardan açılır.</p>
-                {lines.map((line) => (
-                  <p key={line.id} className="nb-mirc-line">
-                    <span className="nb-mirc-time">[{clock(line.date)}] </span>
-                    {line.kind === 'action' ? (
-                      <span className="nb-mirc-action">* {line.nick} <ChatText text={line.content} /></span>
-                    ) : (
-                      <>
-                        <span style={{ color: nickColor(line.nick) }}>&lt;{line.nick}&gt;</span>
-                        {' '}
-                        <ChatText text={line.content} />
-                      </>
-                    )}
-                  </p>
-                ))}
-              </>
-            ) : (
-              <>
-                <p className="nb-mirc-time">bu konuşma ikinizin arasında.</p>
-                {(query?.lines || []).map((line) => (
-                  <p key={line.id} className="nb-mirc-line">
-                    <span className="nb-mirc-time">[{clock(line.date)}] </span>
-                    <span style={{ color: nickColor(line.from || '') }}>&lt;{line.from}&gt;</span>
-                    {' '}
-                    <ChatText text={line.content} />
-                  </p>
-                ))}
-              </>
-            )}
+            <p className="nb-mirc-time">
+              {active === '#zurna'
+                ? 'herkes bu kanalda. özel konuşma soldaki yazardan açılır.'
+                : 'bu konuşma ikinizin arasında.'}
+            </p>
+            {threads.map(({ root, replies }) => (
+              <div key={root.key} className="nb-thread-group">
+                <ChatLine item={root} onReply={startReply} onReact={react} />
+                {replies.length > 0 && (
+                  <div className="nb-thread">
+                    {replies.map((reply) => (
+                      <div key={reply.key}>
+                        <ChatLine item={reply} nested onReply={startReply} onReact={react} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
           <form className="nb-dock" onSubmit={onSubmit}>
+            {replyTo && (
+              <div className="nb-reply-bar">
+                <span>
+                  ↳ <strong>{replyTo.nick}</strong> kişisine yanıt: {replyTo.snippet}
+                </span>
+                <button type="button" aria-label="yanıtı iptal et" onClick={() => setReplyTo(null)}>×</button>
+              </div>
+            )}
+            {mention && (
+              <ul className="nb-mention" role="listbox" aria-label="yazarlar">
+                {mention.list.map((nick, index) => (
+                  <li key={nick.username} role="option" aria-selected={index === mentionActive}>
+                    <button
+                      type="button"
+                      className={`nb-mention-item ${index === mentionActive ? 'is-on' : ''}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pickMention(nick.username)}
+                    >
+                      <span className={`nb-presence ${nick.online ? 'is-on' : ''}`} aria-hidden="true" />
+                      <span style={nick.online ? { color: nickColor(nick.username) } : undefined}>
+                        {nick.username}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="nb-dock-field">
               <input
+                ref={inputRef}
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder={active === '#zurna' ? 'kanala yaz' : 'özel yaz'}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setCaret(event.target.selectionStart ?? event.target.value.length);
+                  setMentionIndex(0);
+                  setMentionOff(false);
+                }}
+                onKeyDown={onDraftKey}
+                onKeyUp={(event) => {
+                  if (['Tab', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+                  setCaret(event.currentTarget.selectionStart ?? draft.length);
+                }}
+                onClick={(event) => setCaret(event.currentTarget.selectionStart ?? draft.length)}
+                placeholder={replyTo ? 'yanıtını yaz' : active === '#zurna' ? 'kanala yaz  (@ ile yazar ekle)' : 'özel yaz'}
                 autoComplete="off"
                 aria-label="satır"
               />
