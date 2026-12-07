@@ -127,6 +127,7 @@ export default function App() {
   const [view, setView] = useState<View>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocus, setSearchFocus] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [suggestIndex, setSuggestIndex] = useState(-1);
   const [remoteSuggest, setRemoteSuggest] = useState<NbTitle[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -777,6 +778,12 @@ export default function App() {
       setPendingAtts([]);
       setAsHidden(false);
       requestAnimationFrame(() => {
+        const reel = document.querySelector<HTMLElement>('.nb-reel');
+        const cards = reel?.querySelectorAll<HTMLElement>('article.nb-card');
+        if (reel && cards?.length && reel.scrollHeight > reel.clientHeight + 1) {
+          cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
         const main = document.querySelector('main');
         if (main) main.scrollTo({ top: main.scrollHeight, behavior: 'smooth' });
       });
@@ -1098,8 +1105,11 @@ export default function App() {
     return (
       <article
         key={entry.id}
-        className="group border-b border-metu-border pb-5 last:border-0"
+        className="group nb-card border-b border-metu-border pb-5 last:border-0"
       >
+        {typeof idx === 'number' && selectedTitle && (
+          <span className="nb-card-count" aria-hidden="true">{idx + 1} / {selectedTitle.entries.length}</span>
+        )}
         {editing ? (
           <div className="nb-compose mb-3">
             {typeof idx === 'number' && <span className="mr-2 text-metu-gray text-[15px]">{idx + 1}.</span>}
@@ -1145,7 +1155,7 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <div className="text-[15px] leading-relaxed text-metu-text mb-3">
+          <div className="nb-card-body text-[15px] leading-relaxed text-metu-text mb-3">
             <EntryBody
               prefix={typeof idx === 'number' ? `${idx + 1}.` : undefined}
               content={entry.content}
@@ -1164,7 +1174,7 @@ export default function App() {
             />
           </div>
         )}
-        <div className="flex items-start justify-between gap-3 text-[12px] text-metu-gray">
+        <div className="nb-card-foot flex items-start justify-between gap-3 text-[12px] text-metu-gray">
           <div>
             <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1">
@@ -1567,19 +1577,25 @@ export default function App() {
         }
 
         return (
-          <div className="nb-page">
-            <div className="flex items-end justify-between gap-4 mb-8 border-b border-metu-border pb-3">
-              <h1 className="text-2xl sm:text-3xl leading-tight">{decodeText(selectedTitle.title)}</h1>
-              <div className="flex items-center gap-3 text-metu-gray shrink-0">
-                <ShareButton onClick={shareTitle} className="text-sm" />
+          <div className="nb-page nb-reel" key={selectedTitle.id}>
+            <div className="nb-reel-cover mb-8">
+              <div className="flex items-end justify-between gap-4 border-b border-metu-border pb-3">
+                <h1 className="text-2xl sm:text-3xl leading-tight">{decodeText(selectedTitle.title)}</h1>
+                <div className="flex items-center gap-3 text-metu-gray shrink-0">
+                  <ShareButton onClick={shareTitle} className="text-sm" />
+                </div>
               </div>
+              <p className="nb-reel-hint" aria-hidden="true">
+                {selectedTitle.entries.length > 0 ? `${selectedTitle.entries.length} entry` : 'henüz entry yok'}
+                <span>kaydırarak oku</span>
+              </p>
             </div>
-            <div className="space-y-6">
+            <div className="nb-entries">
               {[...selectedTitle.entries].sort((a, b) => a.id - b.id).map((entry, idx) => renderEntry(entry, idx))}
               {selectedTitle.entries.length === 0 && <p className="text-sm text-metu-gray">bu başlıkta henüz entry yok.</p>}
             </div>
             {isLoggedIn ? (
-              <div className="mt-10 pt-6 border-t border-metu-border">
+              <div className="nb-reel-end mt-10 pt-6 border-t border-metu-border">
                 <h3 className="nb-kicker mb-3">entry gir</h3>
                 <form onSubmit={handleAddEntry}>
                   {renderIdentity()}
@@ -1607,7 +1623,7 @@ export default function App() {
                 </form>
               </div>
             ) : (
-              <div className="mt-10 pt-6 border-t border-metu-border">
+              <div className="nb-reel-end mt-10 pt-6 border-t border-metu-border">
                 <p className="text-sm text-metu-gray">bu başlığa entry girmek için <button onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yapmalısın</button>.</p>
               </div>
             )}
@@ -1691,7 +1707,7 @@ export default function App() {
         >
           neobaraka
         </button>
-        <div className="relative min-w-0 basis-full order-last sm:order-none sm:basis-auto sm:flex-1">
+        <div className={`relative min-w-0 basis-full order-last sm:order-none sm:basis-auto sm:flex-1 ${searchOpen || searchQuery || searchFocus ? '' : 'max-sm:hidden'}`}>
           <input
             type="text"
             placeholder="başlık, #entry, @yazar"
@@ -1751,6 +1767,20 @@ export default function App() {
           )}
         </div>
         <div className="nb-tray ml-auto sm:ml-0" role="toolbar" aria-label="görünüm ve hesap">
+          <button
+            type="button"
+            className={`nb-tray-btn nb-search-toggle ${searchOpen ? 'is-on' : ''}`}
+            title="ara"
+            aria-label="ara"
+            aria-expanded={searchOpen}
+            onClick={() => {
+              const next = !searchOpen;
+              setSearchOpen(next);
+              if (next) window.setTimeout(() => document.querySelector<HTMLInputElement>('.nb-search')?.focus(), 30);
+            }}
+          >
+            <Search size={17} strokeWidth={1.8} />
+          </button>
           <div className="nb-seg hidden lg:flex" role="group" aria-label="okuma çerçevesi">
             {([
               ['sheet', RectangleVertical, 'orta: sayfa ortada durur'],
