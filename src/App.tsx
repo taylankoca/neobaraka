@@ -153,6 +153,7 @@ export default function App() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [notifications, setNotifications] = useState<NbNotification[]>([]);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
+  const [memberCount, setMemberCount] = useState<number | null>(null);
   const [freshNotifs, setFreshNotifs] = useState<Set<number>>(new Set());
   const [notifsLoading, setNotifsLoading] = useState(false);
   const viewRef = useRef<View>('home');
@@ -537,6 +538,21 @@ export default function App() {
       window.removeEventListener('focus', pull);
     };
   }, [isLoggedIn]);
+
+  useEffect(() => {
+    let stop = false;
+    const timer = window.setTimeout(() => {
+      api.getStats()
+        .then((r) => {
+          if (!stop && Number.isFinite(r.members)) setMemberCount(r.members);
+        })
+        .catch(() => undefined);
+    }, 1200);
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   const openNotifs = () => {
     setNotifsLoading(true);
@@ -1648,6 +1664,11 @@ export default function App() {
         {isLoggedIn && unreadMessages > 0 && view !== 'chat' && <span className="nb-lamp-bulb" aria-hidden="true" />}
         neochat
       </button>
+      {memberCount !== null && (
+        <span className="nb-strip-count" title="e-postasını doğrulayıp hesabını aktive eden üye sayısı">
+          üye: {memberCount}
+        </span>
+      )}
     </nav>
   );
 

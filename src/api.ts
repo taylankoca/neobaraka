@@ -499,6 +499,7 @@ export const api = {
     }),
   getNotifications: () =>
     request<{ items: NbNotification[]; unreadCount: number }>('/notifications'),
+  getStats: () => request<{ members: number }>('/stats'),
   peekUnreadNotifications: () => request<{ unreadCount: number }>('/notifications?peek=1'),
   markNotificationsRead: () => request<void>('/notifications', { method: 'POST' }),
 };
