@@ -1303,7 +1303,8 @@ input, textarea, select {
 
 /* ---- notifications page ---- */
 .nb-notifs {
-  max-width: 44rem;
+  max-width: none;
+  padding-top: 14px;
 }
 
 .nb-notifs-head {
@@ -1481,4 +1482,13 @@ input, textarea, select {
     align-items: flex-start;
     gap: 2px;
   }
+}
+
+.nb-app .nb-page.nb-notifs,
+.nb-app.nb-frame-wide .nb-page.nb-notifs,
+.nb-app.nb-frame-full .nb-page.nb-notifs {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 14px 16px 96px;
 }
