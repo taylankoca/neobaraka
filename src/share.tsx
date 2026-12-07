@@ -38,7 +38,7 @@ export function ShareButton({
         data-tip={label}
         aria-label={label}
       >
-        <Share2 size={17} aria-hidden />
+        <Share2 size={16} aria-hidden />
       </button>
     );
   }

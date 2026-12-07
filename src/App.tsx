@@ -1234,7 +1234,7 @@ export default function App() {
                   data-tip="artı oy ver"
                   aria-label="artı oy ver"
                 >
-                  <Plus size={20} strokeWidth={3} aria-hidden />
+                  <Plus size={17} strokeWidth={3} aria-hidden />
                 </button>
                 <span className="nb-vote-count" aria-label={`${entry.votes} oy`}>{entry.votes}</span>
                 <button
@@ -1244,9 +1244,10 @@ export default function App() {
                   data-tip="eksi oy ver"
                   aria-label="eksi oy ver"
                 >
-                  <Minus size={20} strokeWidth={3} aria-hidden />
+                  <Minus size={17} strokeWidth={3} aria-hidden />
                 </button>
               </div>
+              <div className="nb-keys">
               <ShareButton iconOnly onClick={() => shareEntry(entry)} />
               {isLoggedIn && (
                 <>
@@ -1258,7 +1259,7 @@ export default function App() {
                     aria-label={favorited[entry.id] ? 'favorilerden çıkar' : 'favorilere ekle'}
                     aria-pressed={!!favorited[entry.id]}
                   >
-                    <Star size={17} fill={favorited[entry.id] ? 'currentColor' : 'none'} aria-hidden />
+                    <Star size={16} fill={favorited[entry.id] ? 'currentColor' : 'none'} aria-hidden />
                   </button>
                   {entry.author && !own && (
                     <EntryMessage
@@ -1277,7 +1278,7 @@ export default function App() {
                       data-tip="düzenle"
                       aria-label="düzenle"
                     >
-                      <Pencil size={17} aria-hidden />
+                      <Pencil size={16} aria-hidden />
                     </button>
                   )}
                   {own && (edited || historyEntryId === entry.id) && (
@@ -1289,11 +1290,12 @@ export default function App() {
                       aria-label={historyEntryId === entry.id ? 'geçmişi kapat' : 'düzenleme geçmişi'}
                       aria-pressed={historyEntryId === entry.id}
                     >
-                      <HistoryIcon size={17} aria-hidden />
+                      <HistoryIcon size={16} aria-hidden />
                     </button>
                   )}
                 </>
               )}
+              </div>
             </div>
           </footer>
         )}

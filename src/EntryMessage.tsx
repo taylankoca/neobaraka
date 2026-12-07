@@ -79,7 +79,7 @@ export default function EntryMessage({
           setOpen(true);
         }}
       >
-        <Mail size={asKey ? 17 : 14} aria-hidden />
+        <Mail size={asKey ? 16 : 14} aria-hidden />
         {!asKey && 'mesaj'}
       </button>
       <AnimatePresence>
