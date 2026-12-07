@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
+import './chatReactions.css';
 import {
   api,
   formatDate,
@@ -83,15 +84,35 @@ function snippetOf(text: string) {
   return flat.length > 70 ? `${flat.slice(0, 69)}…` : flat;
 }
 
-function withMine(current: NbReactions, next: NbReactionKey | null): NbReactions {
+function withMine(current: NbReactions, next: NbReactionKey | null, me: string): NbReactions {
   const counts = { ...current.counts };
+  const users: Partial<Record<NbReactionKey, string[]>> = {};
+  Object.entries(current.users || {}).forEach(([key, names]) => {
+    users[key as NbReactionKey] = [...(names || [])];
+  });
   if (current.mine) {
     const left = (counts[current.mine] || 0) - 1;
     if (left > 0) counts[current.mine] = left;
     else delete counts[current.mine];
+    const rest = (users[current.mine] || []).filter((name) => name !== me);
+    if (rest.length) users[current.mine] = rest;
+    else delete users[current.mine];
   }
-  if (next) counts[next] = (counts[next] || 0) + 1;
-  return { counts, mine: next };
+  if (next) {
+    counts[next] = (counts[next] || 0) + 1;
+    users[next] = [...(users[next] || []).filter((name) => name !== me), me];
+  }
+  return { counts, users, mine: next };
+}
+
+function whoReacted(reactions: NbReactions, r: { key: NbReactionKey; emoji: string; label: string }, me: string) {
+  const total = reactions.counts[r.key] || 0;
+  const mine = reactions.mine === r.key;
+  const others = (reactions.users?.[r.key] || []).filter((name) => name !== me);
+  const names = mine ? ['sen', ...others] : others;
+  const extra = Math.max(0, total - names.length);
+  if (!names.length) return `${r.emoji} ${r.label}`;
+  return `${r.emoji} ${names.join(', ')}${extra > 0 ? ` +${extra}` : ''}`;
 }
 
 const CHAT_LINK_RE = /(^|[^a-zA-Z0-9._%+-])@([a-zA-Z0-9_]{3,30})\b|(^|[^a-zA-Z0-9_])#(\d{1,10})\b/gi;
@@ -150,11 +171,13 @@ function NickLink({ nick, brackets }: { nick: string; brackets?: boolean }) {
 function ChatLine({
   item,
   nested,
+  me,
   onReply,
   onReact,
 }: {
   item: LogItem;
   nested?: boolean;
+  me: string;
   onReply: (item: LogItem) => void;
   onReact: (item: LogItem, key: NbReactionKey) => void;
 }) {
@@ -194,20 +217,24 @@ function ChatLine({
       </p>
       {chips.length > 0 && (
         <div className="nb-line-foot">
-          {chips.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              className={`nb-react-chip ${item.reactions.mine === r.key ? 'is-mine' : ''}`}
-              title={r.label}
-              aria-pressed={item.reactions.mine === r.key}
-              onClick={() => onReact(item, r.key)}
-            >
-              <span aria-hidden="true">{r.emoji}</span>
-              {' '}
-              {item.reactions.counts[r.key]}
-            </button>
-          ))}
+          {chips.map((r) => {
+            const tip = whoReacted(item.reactions, r, me);
+            return (
+              <button
+                key={r.key}
+                type="button"
+                className={`nb-react-chip ${item.reactions.mine === r.key ? 'is-mine' : ''}`}
+                data-tip={tip}
+                aria-label={`${tip} (${item.reactions.counts[r.key]})`}
+                aria-pressed={item.reactions.mine === r.key}
+                onClick={() => onReact(item, r.key)}
+              >
+                <span aria-hidden="true">{r.emoji}</span>
+                {' '}
+                {item.reactions.counts[r.key]}
+              </button>
+            );
+          })}
         </div>
       )}
       <div className="nb-line-actions">
@@ -502,7 +529,7 @@ export default function NeoChat({
   const react = async (item: LogItem, key: NbReactionKey) => {
     const next = item.reactions.mine === key ? null : key;
     const before = item.reactions;
-    const optimistic = withMine(before, next);
+    const optimistic = withMine(before, next, me);
     const apply = (value: NbReactions) => {
       if (item.kind === 'line') {
         setLineReacts((prev) => ({ ...prev, [item.id]: value }));
@@ -516,7 +543,7 @@ export default function NeoChat({
     apply(optimistic);
     try {
       const saved = await api.reactChat(item.kind, item.id, next);
-      apply({ counts: saved.counts || {}, mine: saved.mine || null });
+      apply({ counts: saved.counts || {}, users: saved.users || {}, mine: saved.mine || null });
     } catch (err) {
       apply(before);
       setNote(err instanceof Error ? err.message : 'tepki verilemedi');
@@ -678,12 +705,12 @@ export default function NeoChat({
             </p>
             {threads.map(({ root, replies }) => (
               <div key={root.key} className="nb-thread-group">
-                <ChatLine item={root} onReply={startReply} onReact={react} />
+                <ChatLine item={root} me={me} onReply={startReply} onReact={react} />
                 {replies.length > 0 && (
                   <div className="nb-thread">
                     {replies.map((reply) => (
                       <div key={reply.key}>
-                        <ChatLine item={reply} nested onReply={startReply} onReact={react} />
+                        <ChatLine item={reply} nested me={me} onReply={startReply} onReact={react} />
                       </div>
                     ))}
                   </div>

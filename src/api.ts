@@ -161,6 +161,7 @@ export type NbReactionKey = 'like' | 'dislike' | 'love' | 'haha' | 'wow' | 'sad'
 
 export type NbReactions = {
   counts: Partial<Record<NbReactionKey, number>>;
+  users?: Partial<Record<NbReactionKey, string[]>>;
   mine: NbReactionKey | null;
 };
 
