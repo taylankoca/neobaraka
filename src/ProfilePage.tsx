@@ -8,24 +8,8 @@ import EntryAttachments from './EntryAttachments';
 import { lowerEntry, onEntryInput } from './entryCase';
 import { ShareButton, shareUrl } from './share';
 import EntryMessage from './EntryMessage';
-
-const REL: Record<string, string> = {
-  single: 'bekar',
-  relationship: 'ilişkisi var',
-  complicated: 'karmaşık',
-  engaged: 'nişanlı',
-  married: 'evli',
-  open: 'açık ilişki',
-  looking: 'arayışta',
-};
-
-const LOOK: Record<string, string> = {
-  friendship: 'arkadaşlık',
-  dating: 'flört',
-  serious: 'ciddi ilişki',
-  roommate: 'oda arkadaşı',
-  network: 'network / kariyer',
-};
+import Avatar, { thumbUrl } from './Avatar';
+import Kunye, { REL, LOOK } from './Kunye';
 
 type Props = {
   profileUser: NbUser | null;
@@ -44,6 +28,7 @@ type Props = {
   me?: string;
   onSendMessage?: (username: string, body: string) => Promise<void>;
   onContinueMessage?: (username: string, draft: string) => void;
+  onOpenBook?: (username: string) => void;
 };
 
 export default function ProfilePage({
@@ -63,6 +48,7 @@ export default function ProfilePage({
   me = '',
   onSendMessage,
   onContinueMessage,
+  onOpenBook,
 }: Props) {
   const [tab, setTab] = useState<'info' | 'photos' | 'entries' | 'favs'>('info');
   const [editing, setEditing] = useState(false);
@@ -196,23 +182,6 @@ export default function ProfilePage({
     return <div className="px-4 py-10 text-sm text-metu-gray">profil yükleniyor…</div>;
   }
 
-  const rows: [string, string | null | undefined][] = [
-    ['ad', profileUser.fullName],
-    ['bölüm', profileUser.dept],
-    ['mezuniyet', profileUser.gradYear],
-    ['ilişki durumu', profileUser.relationshipStatus ? REL[profileUser.relationshipStatus] || profileUser.relationshipStatus : null],
-    ['aradığı', profileUser.lookingFor ? LOOK[profileUser.lookingFor] || profileUser.lookingFor : null],
-    ['memleket', profileUser.hometown],
-    ['yurt / kaldığı yer', profileUser.dorm],
-    ['aldığı dersler', profileUser.courses],
-    ['kulüp / faaliyet', profileUser.activities],
-    ['siyasi görüş', profileUser.politicalViews],
-    ['favori müzik', profileUser.favoriteMusic],
-    ['favori kitaplar', profileUser.favoriteBooks],
-    ['favori filmler', profileUser.favoriteMovies],
-    ['web', profileUser.website],
-  ];
-
   const saveInfo = async (e: FormEvent) => {
     e.preventDefault();
     try {
@@ -286,6 +255,25 @@ export default function ProfilePage({
     }
   };
 
+  const photoIdOf = (url?: string | null) => {
+    const m = /\/photos\/(\d+)\/file/.exec(url || '');
+    return m ? Number(m[1]) : 0;
+  };
+  const isAvatarPhoto = (p: NbPhoto) => {
+    const id = photoIdOf(profileUser.avatar);
+    return id > 0 && id === p.id;
+  };
+
+  const chooseAvatar = async (photoId: number | null) => {
+    try {
+      const res = await api.setAvatar(photoId);
+      onUpdated({ ...profileUser, avatar: res.avatar });
+      onFlash(photoId ? 'profil fotoğrafı değişti' : 'profil fotoğrafı kaldırıldı');
+    } catch (err: any) {
+      onFlash(err.message || 'profil fotoğrafı değiştirilemedi');
+    }
+  };
+
   const toggleBadi = async () => {
     if (!username || badiBusy) return;
     setBadiBusy(true);
@@ -326,13 +314,17 @@ export default function ProfilePage({
   return (
     <div className="nb-page">
       <header className="border-b border-metu-border pb-4 mb-5">
-        <p className="text-[11px] tracking-[0.2em] uppercase text-metu-gray">yazar sayfası</p>
-        <h1 className="text-3xl sm:text-4xl mt-1">@{decodeText(profileUser.username)}</h1>
+        <div className="flex items-center gap-4">
+          <Avatar name={decodeText(profileUser.username)} src={profileUser.avatar} size={84} square />
+          <div className="min-w-0">
+            <p className="text-[11px] tracking-[0.2em] uppercase text-metu-gray">yazar sayfası</p>
+            <h1 className="text-3xl sm:text-4xl mt-1 break-words">@{decodeText(profileUser.username)}</h1>
+          </div>
+        </div>
         {profileUser.quote && <p className="serif italic text-[1.05rem] mt-2 text-metu-gray">“{profileUser.quote}”</p>}
         <p className="text-sm text-metu-gray mt-2">
           {profileUser.entryCount ?? 0} entry · {profileUser.followerCount ?? 0} takipçi · {receivedFavTotal} favorilenme · {profileUser.photoCount ?? photos.length} fotoğraf
         </p>
-        {profileUser.bio && <p className="mt-3 nb-justify text-sm leading-relaxed">{profileUser.bio}</p>}
         {isLoggedIn && !isOwn && (
           <div className="mt-4 flex flex-wrap gap-3">
             <button
@@ -350,6 +342,15 @@ export default function ProfilePage({
                 onClick={() => onContinueMessage(profileUser.username, '')}
               >
                 mesaj yaz
+              </button>
+            )}
+            {onOpenBook && (
+              <button
+                type="button"
+                className="px-4 py-2 text-sm border border-metu-border hover:text-metu-red"
+                onClick={() => onOpenBook(profileUser.username)}
+              >
+                neobook sayfası
               </button>
             )}
           </div>
@@ -424,15 +425,7 @@ export default function ProfilePage({
               <button className="px-4 py-2 bg-metu-red text-white text-sm">kaydet</button>
             </form>
           ) : (
-            <div>
-              {rows.filter(([, v]) => v).length === 0 && <p className="text-sm text-metu-gray">henüz künye doldurulmamış.</p>}
-              {rows.map(([label, value]) => value ? (
-                <div key={label} className="info-row">
-                  <span className="text-metu-gray">{label}</span>
-                  <span>{value}</span>
-                </div>
-              ) : null)}
-            </div>
+            <Kunye user={profileUser} empty={isOwn ? 'künyen boş. düzenle diyerek doldurabilirsin.' : undefined} />
           )}
           <div className="mt-8">
             <h2 className="text-sm uppercase tracking-wider text-metu-gray mb-2">favorilenen entry'ler</h2>
@@ -469,8 +462,9 @@ export default function ProfilePage({
           {photos.length === 0 && <p className="text-sm text-metu-gray">henüz fotoğraf yok.</p>}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {photos.map((p) => (
-              <button key={p.id} onClick={() => openPhoto(p.id)} className="text-left group">
-                <img src={p.url} alt={p.caption || ''} className="w-full aspect-square object-cover border border-metu-border bg-[#f3f3f3]" />
+              <button key={p.id} onClick={() => openPhoto(p.id)} className="text-left group relative">
+                <img src={thumbUrl(p.url, 384)} alt={p.caption || ''} loading="lazy" className="w-full aspect-square object-cover border border-metu-border bg-[#f3f3f3]" />
+                {isAvatarPhoto(p) && <span className="nb-ava-flag">profil fotoğrafı</span>}
                 <p className="text-[11px] text-metu-gray mt-1 truncate">{p.caption || 'fotoğraf'} · {p.commentCount} yorum · {p.viewCount} bakış</p>
               </button>
             ))}
@@ -654,6 +648,9 @@ export default function ProfilePage({
               <div className="flex justify-between gap-3">
                 <p className="serif">{active.caption || 'fotoğraf'}</p>
                 <div className="flex gap-3 text-sm">
+                  {isOwn && (isAvatarPhoto(active)
+                    ? <button onClick={() => chooseAvatar(null)} className="text-metu-gray hover:text-metu-red">profil fotoğrafını kaldır</button>
+                    : <button onClick={() => chooseAvatar(active.id)} className="text-metu-red">profil fotoğrafı yap</button>)}
                   {isOwn && <button onClick={removePhoto} className="text-metu-red">sil</button>}
                   <button onClick={() => setActive(null)} className="text-metu-gray">kapat</button>
                 </div>

@@ -1,0 +1,464 @@
+/* ---- NeoBook: people on the left, an old-facebook style page on the right ---- */
+.nbk {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: #fff;
+  padding-bottom: 3.4rem;
+}
+
+@media (min-width: 1024px) {
+  .nbk {
+    padding-bottom: 0;
+  }
+}
+
+.nbk-locked {
+  align-items: center;
+  justify-content: center;
+}
+
+.nbk-side {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 15.5rem;
+  min-height: 0;
+  background: #f5f5f5;
+  border-right: 1px solid var(--color-metu-border);
+}
+
+.nbk-side-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-metu-gray);
+}
+
+.nbk-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 10px 8px;
+  padding: 0 9px;
+  height: 30px;
+  border: 1px solid var(--color-metu-border);
+  border-radius: 8px;
+  background: #fff;
+  color: #888;
+}
+
+.nbk-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--color-metu-text);
+}
+
+.nbk-search:focus-within {
+  border-color: var(--color-metu-red);
+}
+
+.nbk-people {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.nbk-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 12px;
+  border-left: 2px solid transparent;
+  text-align: left;
+}
+
+.nbk-person:hover {
+  background: #e9e9e9;
+}
+
+.nbk-person.is-on {
+  background: #fff;
+  border-left-color: var(--color-metu-red);
+}
+
+.nbk-person-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.nbk-person-text strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-metu-text);
+}
+
+.nbk-person.is-on .nbk-person-text strong {
+  color: var(--color-metu-dark-red);
+}
+
+.nbk-person-text small {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #888;
+}
+
+.nbk-person-count {
+  flex: none;
+  min-width: 1.4em;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e4e4e4;
+  font-size: 10.5px;
+  line-height: 1.6;
+  text-align: center;
+  color: #666;
+}
+
+.nbk-note {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--color-metu-gray);
+}
+
+.nbk-note-pad {
+  padding: 24px 6px;
+}
+
+.nbk-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 22px 48px;
+}
+
+.nbk-back {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--color-metu-gray);
+}
+
+.nbk-welcome {
+  max-width: 28rem;
+  padding: 18px 4px;
+  color: var(--color-metu-gray);
+}
+
+.nbk-welcome h1 {
+  margin: 0 0 6px;
+  font-size: 1.9rem;
+  color: var(--color-metu-text);
+}
+
+.nbk-page {
+  max-width: 860px;
+}
+
+/* the profile card */
+.nbk-card {
+  border: 1px solid #d3d3d3;
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.nbk-titlebar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--color-metu-dark-red);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nbk-titlebar small {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  opacity: 0.75;
+}
+
+.nbk-profile {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 20px;
+  padding: 14px;
+}
+
+.nbk-left {
+  min-width: 0;
+}
+
+.nb-ava-sq {
+  border-radius: 5px;
+}
+
+.nbk-links {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nbk-links button {
+  display: block;
+  padding: 3px 0;
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--color-metu-red);
+}
+
+.nbk-links button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.nbk-links button:disabled {
+  opacity: 0.5;
+}
+
+.nbk-stats {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px dotted #ccc;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #777;
+}
+
+.nbk-right h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.nbk-nick {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--color-metu-red);
+}
+
+.nbk-quote {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--color-metu-gray);
+}
+
+.nbk-right .nb-kunye,
+.nbk-right .nb-kunye-empty {
+  margin-top: 14px;
+}
+
+/* the wall */
+.nbk-wall h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 24px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-metu-border);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nbk-wall h2 small {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: #888;
+}
+
+.nbk-compose {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-metu-border);
+}
+
+@media (max-width: 1023px) {
+  .nbk-side {
+    width: 100%;
+    border-right: 0;
+  }
+
+  .nbk:not(.has-sel) .nbk-main {
+    display: none;
+  }
+
+  .nbk.has-sel .nbk-side {
+    display: none;
+  }
+
+  .nbk-back {
+    display: inline-flex;
+  }
+
+  .nbk-main {
+    padding: 12px 12px 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nbk-profile {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .nbk-left {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .nbk-left .nb-ava {
+    width: 96px !important;
+    height: 96px !important;
+  }
+
+  .nbk-links {
+    margin-top: 0;
+  }
+
+  .nbk-stats {
+    margin-top: 6px;
+  }
+}
+
+/* ---- künye box (NeoBook and profile page) ---- */
+.nb-kunye {
+  border: 1px solid #dcdcdc;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.nb-kunye-group + .nb-kunye-group {
+  border-top: 1px solid #e6e6e6;
+}
+
+.nb-kunye-group h3 {
+  margin: 0;
+  padding: 5px 10px;
+  border-bottom: 1px solid #e6e6e6;
+  background: #f3f3f3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #666;
+}
+
+.nb-kunye-group dl {
+  margin: 0;
+}
+
+.nb-kunye-row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px dotted #e2e2e2;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.nb-kunye-row:last-child {
+  border-bottom: 0;
+}
+
+.nb-kunye-row dt {
+  text-align: right;
+  color: #7a7a7a;
+}
+
+.nb-kunye-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.nb-kunye-bio {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.nb-kunye-empty {
+  margin: 0;
+  font-size: 13px;
+  color: #777;
+}
+
+@media (max-width: 520px) {
+  .nb-kunye-row {
+    grid-template-columns: 6.6rem minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+/* ---- account button: avatar + nick ---- */
+.nb-tray-btn.nb-tray-acct {
+  width: auto;
+  gap: 7px;
+  padding: 0 10px 0 5px;
+}
+
+.nb-tray-nick {
+  max-width: 9rem;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .nb-tray-nick {
+    display: none;
+  }
+
+  .nb-tray-btn.nb-tray-acct {
+    padding: 0 5px;
+  }
+}
+
+.nb-ava-flag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-metu-red);
+  color: #fff;
+  font-size: 10.5px;
+  line-height: 1.6;
+}

@@ -10,6 +10,7 @@ type Props = {
   ekCount?: number;
   pendingCount?: number;
   onOpenEk?: () => void;
+  hideEk?: boolean;
 };
 
 type PromptKind = 'bkz' | 'smart' | 'star' | 'url' | 'mention';
@@ -75,6 +76,7 @@ export default function ComposerTools({
   ekCount = 0,
   pendingCount = 0,
   onOpenEk,
+  hideEk = false,
 }: Props) {
   const [prompt, setPrompt] = useState<PromptKind | null>(null);
   const [range, setRange] = useState({ start: 0, end: 0 });
@@ -202,19 +204,21 @@ export default function ComposerTools({
         <button type="button" title="yazara gitmek için @kullanıcı" onClick={() => openPrompt('mention')}>
           yazar
         </button>
-        <button
-          type="button"
-          title="dosya, görsel veya harici ek"
-          className={pendingCount > 0 ? 'is-on' : undefined}
-          onClick={() => {
-            const sel = selectionOf(textareaRef.current, value);
-            setRange({ start: sel.start, end: sel.end });
-            if (onOpenEk) onOpenEk();
-            else applyInsert(textareaRef, value, onChange, sel.start, sel.end, `(ek: ${Math.max(1, ekCount || 1)})`);
-          }}
-        >
-          {ekLabel}
-        </button>
+        {!hideEk && (
+          <button
+            type="button"
+            title="dosya, görsel veya harici ek"
+            className={pendingCount > 0 ? 'is-on' : undefined}
+            onClick={() => {
+              const sel = selectionOf(textareaRef.current, value);
+              setRange({ start: sel.start, end: sel.end });
+              if (onOpenEk) onOpenEk();
+              else applyInsert(textareaRef, value, onChange, sel.start, sel.end, `(ek: ${Math.max(1, ekCount || 1)})`);
+            }}
+          >
+            {ekLabel}
+          </button>
+        )}
         <button
           type="button"
           title="mathjax denklem"

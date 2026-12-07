@@ -17,16 +17,18 @@ type Props = {
   name?: string | null;
   src?: string | null;
   size?: number;
+  square?: boolean;
 };
 
-export default function Avatar({ name, src, size = 30 }: Props) {
+export default function Avatar({ name, src, size = 30, square = false }: Props) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   const style = { width: size, height: size, fontSize: Math.round(size * 0.46) };
+  const shape = square ? ' nb-ava-sq' : '';
 
   if (!name) {
     return (
-      <span className="nb-ava nb-ava-anon" style={style} aria-hidden="true">
+      <span className={`nb-ava nb-ava-anon${shape}`} style={style} aria-hidden="true">
         <User size={Math.round(size * 0.55)} />
       </span>
     );
@@ -35,7 +37,7 @@ export default function Avatar({ name, src, size = 30 }: Props) {
   if (src && !failed) {
     return (
       <img
-        className="nb-ava"
+        className={`nb-ava${shape}`}
         style={style}
         src={thumbUrl(src, size > 48 ? 192 : 96)}
         width={size}
@@ -50,7 +52,7 @@ export default function Avatar({ name, src, size = 30 }: Props) {
 
   return (
     <span
-      className="nb-ava"
+      className={`nb-ava${shape}`}
       style={{ ...style, background: `hsl(${hueOf(name)} 42% 44%)` }}
       aria-hidden="true"
     >

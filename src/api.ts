@@ -20,6 +20,7 @@ export function decodeText(value: string | null | undefined): string {
 export type NbUser = {
   id: number;
   username: string;
+  avatar?: string | null;
   fullName?: string | null;
   dept?: string | null;
   gradYear?: string | null;
@@ -45,6 +46,25 @@ export type NbUser = {
   followingCount?: number;
   favoriteCount?: number;
   favoredEntries?: NbFavoredEntry[];
+};
+
+export type NbPerson = {
+  username: string;
+  fullName?: string | null;
+  dept?: string | null;
+  gradYear?: string | null;
+  avatar?: string | null;
+  commentCount: number;
+};
+
+export type NbWallComment = {
+  id: number;
+  content: string;
+  author: string | null;
+  authorAvatar?: string | null;
+  date: string;
+  mine?: boolean;
+  canDelete?: boolean;
 };
 
 export type NbFavoredEntry = {
@@ -469,6 +489,20 @@ export const api = {
       body: JSON.stringify({ content }),
     }),
   deletePhoto: (id: number) => request<void>(`/photos/${id}`, { method: 'DELETE' }),
+  setAvatar: (photoId: number | null) =>
+    request<{ avatar: string | null }>('/me/avatar', {
+      method: 'POST',
+      body: JSON.stringify({ photoId }),
+    }),
+  getNeobook: () => request<{ items: NbPerson[] }>('/neobook'),
+  getNeobookPage: (username: string) =>
+    request<{ user: NbUser; comments: NbWallComment[] }>(`/neobook/${encodeURIComponent(username)}`),
+  postNeobookComment: (username: string, content: string) =>
+    request<NbWallComment>(`/neobook/${encodeURIComponent(username)}`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    }),
+  deleteNeobookComment: (id: number) => request<void>(`/neobook-comment/${id}`, { method: 'DELETE' }),
   getMessages: (quiet = false) =>
     request<{ items: NbConversation[] }>(`/messages${quiet ? '?quiet=1' : ''}`),
   getChannel: (after = 0, since = 0) =>

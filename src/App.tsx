@@ -10,6 +10,7 @@ import { motion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
 import NeoChat, { type ChatHandoff } from './NeoChat';
+import NeoBook from './NeoBook';
 import NeoAi from './NeoAi';
 import EntryMessage from './EntryMessage';
 import SettingsPage from './SettingsPage';
@@ -39,7 +40,7 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat' | 'ai';
+type View = 'home' | 'profile' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat' | 'book' | 'ai';
 type SidebarTab = 'all' | 'badi';
 const SHOW_SIDEBAR_BADI_TAB = false;
 
@@ -136,6 +137,7 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('all');
   const [chatHandoff, setChatHandoff] = useState<ChatHandoff | null>(null);
+  const [bookUser, setBookUser] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<{ username: string } | null>(null);
   const [newEntryContent, setNewEntryContent] = useState('');
   const [authError, setAuthError] = useState('');
@@ -304,6 +306,7 @@ export default function App() {
     else if (view === 'verify') page = 'doğrulama';
     else if (view === 'reset') page = 'şifre';
     else if (view === 'chat') page = 'neochat';
+    else if (view === 'book') page = bookUser ? `neobook · @${decodeText(bookUser)}` : 'neobook';
     else if (view === 'ai') page = 'neobaraka ai';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
@@ -401,6 +404,10 @@ export default function App() {
       setView('profile');
     } else if (path === '/neochat') {
       setView('chat');
+    } else if (path === '/neobook' || path.startsWith('/neobook/')) {
+      const name = decodeText(path.replace('/neobook', '').split('/').filter(Boolean)[0] || '');
+      setBookUser(name || null);
+      setView('book');
     } else if (path === '/ai') {
       setView('ai');
     } else if (path === '/mesajlar') {
@@ -649,6 +656,7 @@ export default function App() {
       case 'profile': navigate('/profil'); break;
       case 'settings': navigate('/ayarlar'); break;
       case 'chat': navigate('/neochat'); break;
+      case 'book': navigate('/neobook'); break;
       case 'ai': navigate('/ai'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
@@ -1552,6 +1560,7 @@ export default function App() {
             me={decodeText(user?.username || '')}
             onSendMessage={sendToAuthor}
             onContinueMessage={continueChat}
+            onOpenBook={(name) => navigate(`/neobook/${encodeURIComponent(decodeText(name))}`)}
           />
         );
       }
@@ -1566,6 +1575,7 @@ export default function App() {
             onOpen={(n) => {
               if (n.entryId) navigateToEntry(n.entryId);
               else if (n.type === 'message' && n.user) continueChat(n.user, '');
+              else if (n.type === 'neobook') navigate(`/neobook/${encodeURIComponent(decodeText(currentUser.username))}`);
               else if (n.type === 'follow' || n.type === 'mention') {
                 if (n.user) navigateToUser(n.user);
               } else navigateToView('profile');
@@ -1722,7 +1732,7 @@ export default function App() {
 
   const renderStrip = () => (
     <nav className="nb-strip" aria-label="bölüm">
-      <button type="button" className={view === 'chat' || view === 'ai' ? '' : 'is-on'} aria-current={view === 'chat' || view === 'ai' ? undefined : 'page'} onClick={() => navigateToView('home')}>neobaraka</button>
+      <button type="button" className={view === 'chat' || view === 'ai' || view === 'book' ? '' : 'is-on'} aria-current={view === 'chat' || view === 'ai' || view === 'book' ? undefined : 'page'} onClick={() => navigateToView('home')}>neobaraka</button>
       <button
         type="button"
         className={view === 'chat' ? 'is-on' : ''}
@@ -1735,6 +1745,14 @@ export default function App() {
       >
         {isLoggedIn && unreadMessages > 0 && view !== 'chat' && <span className="nb-lamp-bulb" aria-hidden="true" />}
         neochat
+      </button>
+      <button
+        type="button"
+        className={view === 'book' ? 'is-on' : ''}
+        aria-current={view === 'book' ? 'page' : undefined}
+        onClick={() => navigate('/neobook')}
+      >
+        neobook
       </button>
       {memberCount !== null && (
         <span className="nb-strip-count" title="e-postasını doğrulayıp hesabını aktive eden üye sayısı">
@@ -1922,10 +1940,13 @@ export default function App() {
               aria-label={isLoggedIn ? `hesap menüsü, @${decodeText(currentUser.username)}` : 'giriş ve kayıt menüsü'}
               title={isLoggedIn ? `@${decodeText(currentUser.username)}` : 'menü'}
               onClick={() => setAccountOpen((open) => !open)}
-              className={`nb-tray-btn ${accountOpen || view === 'settings' || (view === 'profile' && !selectedUser) ? 'is-on' : ''}`}
+              className={`nb-tray-btn ${isLoggedIn ? 'nb-tray-acct' : ''} ${accountOpen || view === 'settings' || (view === 'profile' && !selectedUser) ? 'is-on' : ''}`}
             >
               {isLoggedIn ? (
-                <span className="nb-avatar" aria-hidden="true">{decodeText(currentUser.username).slice(0, 1)}</span>
+                <>
+                  <Avatar name={decodeText(currentUser.username)} src={currentUser.avatar} size={22} />
+                  <span className="nb-tray-nick">@{decodeText(currentUser.username)}</span>
+                </>
               ) : (
                 <CircleUserRound size={18} strokeWidth={1.8} />
               )}
@@ -1955,10 +1976,10 @@ export default function App() {
       </header>
 
       <div className="nb-columns flex flex-1 overflow-hidden relative">
-        {view !== 'chat' && view !== 'ai' && isSidebarOpen && (
+        {view !== 'chat' && view !== 'ai' && view !== 'book' && isSidebarOpen && (
           <button className="fixed inset-0 bg-black/25 z-[9] lg:hidden" aria-label="kapat" onClick={() => setIsSidebarOpen(false)} />
         )}
-        {view !== 'chat' && view !== 'ai' && (
+        {view !== 'chat' && view !== 'ai' && view !== 'book' && (
         <aside className={`nb-side fixed lg:relative lg:shrink-0 z-10 h-full transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
           <div className="h-full flex flex-col">
             <div className="flex items-center gap-4 pr-3">
@@ -2046,8 +2067,20 @@ export default function App() {
           </div>
         </aside>
         )}
-        <main className={`nb-read flex-1 min-w-0 ${view === 'chat' || view === 'ai' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-          {view === 'chat' ? (
+        <main className={`nb-read flex-1 min-w-0 ${view === 'chat' || view === 'ai' || view === 'book' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          {view === 'book' ? (
+            <NeoBook
+              me={isLoggedIn ? decodeText(currentUser.username) : ''}
+              isLoggedIn={isLoggedIn}
+              selected={bookUser}
+              onSelect={(name) => navigate(name ? `/neobook/${encodeURIComponent(decodeText(name))}` : '/neobook')}
+              onLogin={() => navigateToView('login')}
+              onOpenTitle={openTitleByName}
+              onProfile={(name) => navigateToUser(name)}
+              onMessage={(name) => continueChat(name, '')}
+              onFlash={showFlash}
+            />
+          ) : view === 'chat' ? (
             isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} handoff={chatHandoff} /> : (
               <section className="nb-stage">
                 <div className="nb-stage-body">
