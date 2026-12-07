@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { api, formatDate, formatEditRange, decodeText, type NbAttachment, type NbEntry, type NbFavoredEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
@@ -28,8 +28,13 @@ type Props = {
   me?: string;
   onSendMessage?: (username: string, body: string) => Promise<void>;
   onContinueMessage?: (username: string, draft: string) => void;
-  onOpenBook?: (username: string) => void;
+  wall?: ReactNode;
+  wallCount?: number;
 };
+
+export type ProfileHandlers = Pick<Props,
+  'onNavigateTitle' | 'onOpenTitleName' | 'onNavigateEntry' | 'onFlash' | 'onEntryUpdated'
+  | 'onFavChange' | 'onBadiChange' | 'onSendMessage' | 'onContinueMessage'>;
 
 export default function ProfilePage({
   profileUser,
@@ -48,9 +53,10 @@ export default function ProfilePage({
   me = '',
   onSendMessage,
   onContinueMessage,
-  onOpenBook,
+  wall = null,
+  wallCount = 0,
 }: Props) {
-  const [tab, setTab] = useState<'info' | 'photos' | 'entries' | 'favs'>('info');
+  const [tab, setTab] = useState<'wall' | 'photos' | 'entries' | 'recv' | 'favs'>('wall');
   const [editing, setEditing] = useState(false);
   const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
@@ -84,7 +90,7 @@ export default function ProfilePage({
     setHistoryEntryId(null);
     setEditPendingAtts([]);
     setAttOpen(null);
-    setTab('info');
+    setTab('wall');
     setReceivedFavs([]);
     setReceivedFavTotal(0);
   }, [username]);
@@ -92,7 +98,7 @@ export default function ProfilePage({
   useEffect(() => {
     if (!isOwn) {
       setFavs([]);
-      if (tab === 'favs') setTab('info');
+      if (tab === 'favs') setTab('wall');
       return;
     }
     if (tab !== 'favs') return;
@@ -311,74 +317,53 @@ export default function ProfilePage({
     }
   };
 
+  const nick = decodeText(profileUser.username);
+  const realName = decodeText(profileUser.fullName || '').trim();
+  const tabs: [typeof tab, string][] = [
+    ['wall', `yorumlar${wallCount ? ' ' + wallCount : ''}`],
+    ['entries', "entry'ler"],
+    ['photos', 'fotoğraflar'],
+    ['recv', 'favorilenenler'],
+    ...(isOwn ? [['favs', 'favorilerim'] as [typeof tab, string]] : []),
+  ];
+
   return (
-    <div className="nb-page">
-      <header className="border-b border-metu-border pb-4 mb-5">
-        <div className="flex items-center gap-4">
-          <Avatar name={decodeText(profileUser.username)} src={profileUser.avatar} size={84} square />
-          <div className="min-w-0">
-            <p className="text-[11px] tracking-[0.2em] uppercase text-metu-gray">yazar sayfası</p>
-            <h1 className="text-3xl sm:text-4xl mt-1 break-words">@{decodeText(profileUser.username)}</h1>
-          </div>
+    <div className="nbk-page">
+      <div className="nbk-card">
+        <div className="nbk-titlebar">
+          <span>{realName || `@${nick}`}</span>
+          <small>neobook</small>
         </div>
-        {profileUser.quote && <p className="serif italic text-[1.05rem] mt-2 text-metu-gray">“{profileUser.quote}”</p>}
-        <p className="text-sm text-metu-gray mt-2">
-          {profileUser.entryCount ?? 0} entry · {profileUser.followerCount ?? 0} takipçi · {receivedFavTotal} favorilenme · {profileUser.photoCount ?? photos.length} fotoğraf
-        </p>
-        {isLoggedIn && !isOwn && (
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              disabled={badiBusy}
-              className={profileUser.following ? 'px-4 py-2 text-sm border border-metu-border hover:text-metu-red' : 'nb-btn'}
-              onClick={toggleBadi}
-            >
-              {profileUser.following ? 'badi çık' : 'badi yap'}
-            </button>
-            {onContinueMessage && (
-              <button
-                type="button"
-                className="px-4 py-2 text-sm border border-metu-border hover:text-metu-red"
-                onClick={() => onContinueMessage(profileUser.username, '')}
-              >
-                mesaj yaz
-              </button>
-            )}
-            {onOpenBook && (
-              <button
-                type="button"
-                className="px-4 py-2 text-sm border border-metu-border hover:text-metu-red"
-                onClick={() => onOpenBook(profileUser.username)}
-              >
-                neobook sayfası
-              </button>
-            )}
+        <div className="nbk-profile">
+          <div className="nbk-left">
+            <Avatar name={nick} src={profileUser.avatar} size={150} square />
+            <ul className="nbk-links">
+              {isLoggedIn && !isOwn && (
+                <>
+                  <li><button type="button" disabled={badiBusy} onClick={toggleBadi}>{profileUser.following ? 'badiliği bırak' : 'badi yap'}</button></li>
+                  {onContinueMessage && <li><button type="button" onClick={() => onContinueMessage(profileUser.username, '')}>mesaj yaz</button></li>}
+                </>
+              )}
+              {isOwn && (
+                <>
+                  <li><button type="button" onClick={() => setEditing(!editing)}>{editing ? 'vazgeç' : 'künyemi düzenle'}</button></li>
+                  <li><button type="button" onClick={() => setTab('photos')}>fotoğraflarım / profil fotoğrafı</button></li>
+                </>
+              )}
+            </ul>
+            <p className="nbk-stats">
+              {profileUser.entryCount ?? 0} entry<br />
+              {profileUser.followerCount ?? 0} takipçi<br />
+              {receivedFavTotal} favorilenme<br />
+              {profileUser.photoCount ?? photos.length} fotoğraf
+            </p>
           </div>
-        )}
-      </header>
-
-      <nav className="flex gap-4 text-sm border-b border-metu-border mb-5 overflow-x-auto">
-        {(isOwn ? (['info', 'photos', 'entries', 'favs'] as const) : (['info', 'photos', 'entries'] as const)).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`pb-2 shrink-0 ${tab === t ? 'text-metu-red border-b border-metu-red' : 'text-metu-gray'}`}
-          >
-            {t === 'info' ? 'künye' : t === 'photos' ? 'fotoğraflar' : t === 'favs' ? 'favoriler' : "entry'ler"}
-          </button>
-        ))}
-      </nav>
-
-      {tab === 'info' && (
-        <section>
-          {isOwn && (
-            <div className="mb-3 text-right">
-              <button onClick={() => setEditing(!editing)} className="text-sm text-metu-red underline underline-offset-2">
-                {editing ? 'vazgeç' : 'düzenle'}
-              </button>
-            </div>
-          )}
-          {editing && isOwn ? (
+          <div className="nbk-right">
+            <h1>{realName || `@${nick}`}</h1>
+            {realName && <p className="nbk-nick">@{nick}</p>}
+            {profileUser.quote && <p className="nbk-quote">“{decodeText(profileUser.quote)}”</p>}
+            {editing && isOwn ? (
+              <div className="mt-4">
             <form onSubmit={saveInfo} className="space-y-3">
               {[
                 ['full_name', 'ad soyad'],
@@ -424,9 +409,31 @@ export default function ProfilePage({
               </label>
               <button className="px-4 py-2 bg-metu-red text-white text-sm">kaydet</button>
             </form>
-          ) : (
-            <Kunye user={profileUser} empty={isOwn ? 'künyen boş. düzenle diyerek doldurabilirsin.' : undefined} />
-          )}
+              </div>
+            ) : (
+              <Kunye user={profileUser} empty={isOwn ? 'künyen boş. "künyemi düzenle" diyerek doldurabilirsin.' : undefined} />
+            )}
+          </div>
+        </div>
+      </div>
+
+      <nav className="nbk-tabs">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={tab === key ? 'is-on' : ''}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'wall' && <section>{wall}</section>}
+
+      {tab === 'recv' && (
+        <section>
           <div className="mt-8">
             <h2 className="text-sm uppercase tracking-wider text-metu-gray mb-2">favorilenen entry'ler</h2>
             {receivedFavs.length === 0 && <p className="text-sm text-metu-gray">henüz favorilenmiş entry yok.</p>}
@@ -445,7 +452,6 @@ export default function ProfilePage({
           </div>
         </section>
       )}
-
       {tab === 'photos' && (
         <section>
           {isOwn && (

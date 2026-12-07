@@ -8,7 +8,6 @@ import Avatar from './Avatar';
 import NotificationsPage from './NotificationsPage';
 import { motion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import ProfilePage from './ProfilePage';
 import NeoChat, { type ChatHandoff } from './NeoChat';
 import NeoBook from './NeoBook';
 import NeoAi from './NeoAi';
@@ -400,8 +399,7 @@ export default function App() {
       setView('home');
     } else if (path.startsWith('/yazar/')) {
       const username = decodeText(path.replace('/yazar/', '').split('/')[0]);
-      setSelectedUser({ username });
-      setView('profile');
+      navigate(`/neobook/${encodeURIComponent(username)}`, { replace: true });
     } else if (path === '/neochat') {
       setView('chat');
     } else if (path === '/neobook' || path.startsWith('/neobook/')) {
@@ -415,8 +413,10 @@ export default function App() {
     } else if (path === '/bildirimler') {
       setView('notifications');
     } else if (path === '/profil') {
-      setView('profile');
-      setSelectedUser(null);
+      const mine = user?.username || (() => {
+        try { return JSON.parse(localStorage.getItem('nb_user') || 'null')?.username as string | undefined; } catch { return undefined; }
+      })();
+      navigate(mine ? `/neobook/${encodeURIComponent(decodeText(mine))}` : '/neobook', { replace: true });
     } else if (path === '/ayarlar') {
       setView('settings');
     } else if (path.startsWith('/dogrula/')) {
@@ -643,7 +643,7 @@ export default function App() {
   };
 
   const navigateToUser = (username: string) => {
-    navigate(`/yazar/${encodeURIComponent(decodeText(username))}`);
+    navigate(`/neobook/${encodeURIComponent(decodeText(username))}`);
   };
 
   const navigateToView = (v: View) => {
@@ -653,7 +653,7 @@ export default function App() {
         setSearchFocus(false);
         navigate('/');
         break;
-      case 'profile': navigate('/profil'); break;
+      case 'profile': navigate(user?.username ? `/neobook/${encodeURIComponent(decodeText(user.username))}` : '/neobook'); break;
       case 'settings': navigate('/ayarlar'); break;
       case 'chat': navigate('/neochat'); break;
       case 'book': navigate('/neobook'); break;
@@ -1533,37 +1533,6 @@ export default function App() {
           );
         }
         return <SettingsPage onFlash={showFlash} />;
-      case 'profile': {
-        const isOwn = !selectedUser || selectedUser.username === user?.username;
-        return (
-          <ProfilePage
-            profileUser={profileUser || (isOwn ? user : null)}
-            entries={profileEntries}
-            isOwn={!!isOwn && isLoggedIn}
-            isLoggedIn={isLoggedIn}
-            onNavigateTitle={(titleId) => titleId && navigate(`/baslik/${titleId}`)}
-            onNavigateEntry={navigateToEntry}
-            onNavigateUser={navigateToUser}
-            onUpdated={(updated) => {
-              setProfileUser(updated);
-              if (isOwn) {
-                setUser(updated);
-                const token = localStorage.getItem('nb_token');
-                if (token) setSession(token, updated);
-              }
-            }}
-            onFlash={showFlash}
-            onEntryUpdated={patchEntryInLists}
-            onOpenTitleName={openTitleByName}
-            onFavChange={(id, on) => setFavorited((prev) => ({ ...prev, [id]: on }))}
-            onBadiChange={loadBadi}
-            me={decodeText(user?.username || '')}
-            onSendMessage={sendToAuthor}
-            onContinueMessage={continueChat}
-            onOpenBook={(name) => navigate(`/neobook/${encodeURIComponent(decodeText(name))}`)}
-          />
-        );
-      }
       case 'notifications':
         return (
           <NotificationsPage
@@ -1940,7 +1909,7 @@ export default function App() {
               aria-label={isLoggedIn ? `hesap menüsü, @${decodeText(currentUser.username)}` : 'giriş ve kayıt menüsü'}
               title={isLoggedIn ? `@${decodeText(currentUser.username)}` : 'menü'}
               onClick={() => setAccountOpen((open) => !open)}
-              className={`nb-tray-btn ${isLoggedIn ? 'nb-tray-acct' : ''} ${accountOpen || view === 'settings' || (view === 'profile' && !selectedUser) ? 'is-on' : ''}`}
+              className={`nb-tray-btn ${isLoggedIn ? 'nb-tray-acct' : ''} ${accountOpen || view === 'settings' || (view === 'book' && !!bookUser && decodeText(bookUser).toLowerCase() === decodeText(currentUser.username).toLowerCase()) ? 'is-on' : ''}`}
             >
               {isLoggedIn ? (
                 <>
@@ -2075,10 +2044,23 @@ export default function App() {
               selected={bookUser}
               onSelect={(name) => navigate(name ? `/neobook/${encodeURIComponent(decodeText(name))}` : '/neobook')}
               onLogin={() => navigateToView('login')}
-              onOpenTitle={openTitleByName}
-              onProfile={(name) => navigateToUser(name)}
-              onMessage={(name) => continueChat(name, '')}
-              onFlash={showFlash}
+              onSelfUpdated={(updated) => {
+                setUser(updated);
+                setProfileUser(updated);
+                const token = localStorage.getItem('nb_token');
+                if (token) setSession(token, updated);
+              }}
+              handlers={{
+                onNavigateTitle: (titleId) => titleId && navigate(`/baslik/${titleId}`),
+                onNavigateEntry: navigateToEntry,
+                onOpenTitleName: openTitleByName,
+                onFlash: showFlash,
+                onEntryUpdated: patchEntryInLists,
+                onFavChange: (id, on) => setFavorited((prev) => ({ ...prev, [id]: on })),
+                onBadiChange: loadBadi,
+                onSendMessage: sendToAuthor,
+                onContinueMessage: continueChat,
+              }}
             />
           ) : view === 'chat' ? (
             isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} handoff={chatHandoff} /> : (
@@ -2121,7 +2103,7 @@ export default function App() {
             {isLoggedIn && unreadNotifs > 0 && <span className="nb-badge" aria-label={`${unreadNotifs} okunmamış`}>{unreadNotifs > 99 ? '99+' : unreadNotifs}</span>}
           </span>bildirim
         </button>
-        <button onClick={() => isLoggedIn ? navigateToView('profile') : navigateToView('login')} className={`py-2.5 ${view === 'profile' || view === 'login' ? 'is-on' : 'text-metu-gray'}`}>
+        <button onClick={() => isLoggedIn ? navigateToView('profile') : navigateToView('login')} className={`py-2.5 ${view === 'book' || view === 'login' ? 'is-on' : 'text-metu-gray'}`}>
           <User size={16} className="mx-auto mb-0.5" />{isLoggedIn ? 'profil' : 'giriş'}
         </button>
       </nav>

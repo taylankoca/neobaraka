@@ -462,3 +462,32 @@
   font-size: 10.5px;
   line-height: 1.6;
 }
+
+/* ---- tabs under the profile card ---- */
+.nbk-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 18px 0 16px;
+  border-bottom: 1px solid var(--color-metu-border);
+  overflow-x: auto;
+}
+
+.nbk-tabs button {
+  flex: none;
+  margin-bottom: -1px;
+  padding: 7px 12px;
+  border-bottom: 2px solid transparent;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--color-metu-gray);
+}
+
+.nbk-tabs button:hover {
+  color: var(--color-metu-red);
+}
+
+.nbk-tabs button.is-on {
+  border-bottom-color: var(--color-metu-red);
+  color: var(--color-metu-red);
+  font-weight: 600;
+}
