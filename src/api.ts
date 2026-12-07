@@ -268,6 +268,34 @@ export function formatDate(value: string | Date | null | undefined): string {
   return turkeyStamp(dt);
 }
 
+export function timeAgo(value: string | Date | null | undefined): string {
+  const dt = parseInstant(value);
+  if (!dt) return '';
+  const secs = Math.max(0, Math.round((Date.now() - dt.getTime()) / 1000));
+  if (secs < 60) return 'şimdi';
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins} dk`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} sa`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} gün`;
+  return formatDate(value).split('\u00a0')[0];
+}
+
+export function dayBucket(value: string | Date | null | undefined): 'bugün' | 'dün' | 'bu hafta' | 'daha eski' {
+  const dt = parseInstant(value);
+  if (!dt) return 'daha eski';
+  const key = (d: Date) => {
+    const p = turkeyParts(d);
+    return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day));
+  };
+  const diff = Math.round((key(new Date()) - key(dt)) / 86400000);
+  if (diff <= 0) return 'bugün';
+  if (diff === 1) return 'dün';
+  if (diff < 7) return 'bu hafta';
+  return 'daha eski';
+}
+
 export function formatEditRange(
   first?: string | Date | null,
   last?: string | Date | null,
@@ -470,5 +498,6 @@ export const api = {
     }),
   getNotifications: () =>
     request<{ items: NbNotification[]; unreadCount: number }>('/notifications'),
+  peekUnreadNotifications: () => request<{ unreadCount: number }>('/notifications?peek=1'),
   markNotificationsRead: () => request<void>('/notifications', { method: 'POST' }),
 };

@@ -1,5 +1,9 @@
 import { useState, useEffect, useMemo, useRef, FormEvent } from 'react';
-import { Search, Menu, User, Bell, ArrowLeft, Home, ChevronDown } from 'lucide-react';
+import {
+  Search, Menu, User, Bell, ArrowLeft, Home, ZoomIn, ZoomOut, Maximize, RectangleHorizontal, RectangleVertical,
+  CircleUserRound, UserRound, Settings, LogOut, LogIn, UserPlus,
+} from 'lucide-react';
+import NotificationsPage from './NotificationsPage';
 import { motion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfilePage from './ProfilePage';
@@ -147,6 +151,11 @@ export default function App() {
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [notifications, setNotifications] = useState<NbNotification[]>([]);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
+  const [freshNotifs, setFreshNotifs] = useState<Set<number>>(new Set());
+  const [notifsLoading, setNotifsLoading] = useState(false);
+  const viewRef = useRef<View>('home');
+  const openNotifsRef = useRef<() => void>(() => undefined);
   const [profileEntries, setProfileEntries] = useState<NbEntry[]>([]);
   const [profileUser, setProfileUser] = useState<NbUser | null>(null);
   const [loading, setLoading] = useState(false);
@@ -487,9 +496,8 @@ export default function App() {
   }, [titles, location.pathname]);
 
   useEffect(() => {
-    if (view === 'notifications' && isLoggedIn) {
-      api.getNotifications().then((r) => setNotifications(r.items || [])).catch(() => setNotifications([]));
-    }
+    viewRef.current = view;
+    if (view === 'notifications' && isLoggedIn) openNotifsRef.current();
     if (view === 'profile') {
       const username = selectedUser?.username || user?.username;
       if (username) {
@@ -521,6 +529,53 @@ export default function App() {
     };
     pull();
     const timer = window.setInterval(pull, 20000);
+    window.addEventListener('focus', pull);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', pull);
+    };
+  }, [isLoggedIn]);
+
+  const openNotifs = () => {
+    setNotifsLoading(true);
+    api.getNotifications()
+      .then((r) => {
+        const items = r.items || [];
+        setNotifications(items);
+        setFreshNotifs(new Set(items.filter((n) => n.isRead === false).map((n) => n.id)));
+        if ((r.unreadCount || 0) > 0) {
+          api.markNotificationsRead().then(() => setUnreadNotifs(0)).catch(() => undefined);
+        } else {
+          setUnreadNotifs(0);
+        }
+      })
+      .catch(() => setNotifications([]))
+      .finally(() => setNotifsLoading(false));
+  };
+  openNotifsRef.current = openNotifs;
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setUnreadNotifs(0);
+      return;
+    }
+    let stop = false;
+    const pull = () => {
+      api.peekUnreadNotifications()
+        .then((r) => {
+          if (stop) return;
+          const count = r.unreadCount || 0;
+          if (viewRef.current === 'notifications') {
+            if (count > 0) openNotifsRef.current();
+          } else {
+            setUnreadNotifs(count);
+          }
+        })
+        .catch(() => undefined);
+    };
+    pull();
+    const timer = window.setInterval(pull, 30000);
     window.addEventListener('focus', pull);
     return () => {
       stop = true;
@@ -1404,25 +1459,20 @@ export default function App() {
       }
       case 'notifications':
         return (
-          <div className="nb-page">
-            <h1 className="text-2xl mb-5">bildirimler</h1>
-            <div className="divide-y divide-metu-border">
-              {notifications.length === 0 && <p className="text-sm text-metu-gray py-8">bildirim yok.</p>}
-              {notifications.map((n) => (
-                <div key={n.id} className="py-3 text-sm">
-                  {n.user && <button onClick={() => navigateToUser(n.user!)} className="text-metu-red hover:underline">@{n.user}</button>}
-                  {' '}{n.content}
-                  {n.entryId ? (
-                    <>
-                      {' '}
-                      <button type="button" onClick={() => navigateToEntry(n.entryId!)} className="text-metu-red hover:underline">#{n.entryId}</button>
-                    </>
-                  ) : null}
-                  <span className="block text-[11px] text-metu-gray mt-1">{formatDate(n.date)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <NotificationsPage
+            items={notifications}
+            fresh={freshNotifs}
+            loading={notifsLoading}
+            onUser={navigateToUser}
+            onEntry={navigateToEntry}
+            onOpen={(n) => {
+              if (n.entryId) navigateToEntry(n.entryId);
+              else if (n.type === 'message' && n.user) continueChat(n.user, '');
+              else if (n.type === 'follow' || n.type === 'mention') {
+                if (n.user) navigateToUser(n.user);
+              } else navigateToView('profile');
+            }}
+          />
         );
       default:
         if (searchQuery.startsWith('#')) {
@@ -1700,36 +1750,45 @@ export default function App() {
             </ul>
           )}
         </div>
-        <div className="flex items-center gap-2 sm:gap-3 text-sm shrink-0 ml-auto sm:ml-0">
-          <div className="hidden lg:flex items-center gap-2 text-[11px]" role="group" aria-label="okuma çerçevesi">
+        <div className="nb-tray ml-auto sm:ml-0" role="toolbar" aria-label="görünüm ve hesap">
+          <div className="nb-seg hidden lg:flex" role="group" aria-label="okuma çerçevesi">
             {([
-              ['sheet', 'orta', 'sayfa ortada durur'],
-              ['wide', 'geniş', 'daha geniş sayfa'],
-              ['full', 'tam', 'ekranın tamamı'],
-            ] as const).map(([id, label, hint]) => (
+              ['sheet', RectangleVertical, 'orta: sayfa ortada durur'],
+              ['wide', RectangleHorizontal, 'geniş: daha geniş sayfa'],
+              ['full', Maximize, 'tam: ekranın tamamı'],
+            ] as const).map(([id, Icon, hint]) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={frame === id}
+                aria-label={hint}
                 title={hint}
                 onClick={() => setFrame(id)}
-                className={`pb-0.5 ${frame === id ? 'text-metu-red border-b border-metu-red' : 'text-metu-gray hover:text-metu-red'}`}
+                className={frame === id ? 'is-on' : ''}
               >
-                {label}
+                <Icon size={15} strokeWidth={1.8} />
               </button>
             ))}
           </div>
-          <div className="flex items-baseline gap-1" title="yazı boyutu">
-            <button type="button" onClick={() => bumpFont(-1)} disabled={fontSize <= FONT_MIN} className="px-1 text-[11px] text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı küçült">A−</button>
-            <button type="button" onClick={() => bumpFont(1)} disabled={fontSize >= FONT_MAX} className="px-1 text-[16px] leading-none text-metu-gray hover:text-metu-red disabled:opacity-30" aria-label="yazıyı büyüt">A+</button>
+          <div className="nb-seg" role="group" aria-label="yazı boyutu">
+            <button type="button" onClick={() => bumpFont(-1)} disabled={fontSize <= FONT_MIN} title="yazıyı küçült" aria-label="yazıyı küçült">
+              <ZoomOut size={15} strokeWidth={1.8} />
+            </button>
+            <button type="button" onClick={() => bumpFont(1)} disabled={fontSize >= FONT_MAX} title="yazıyı büyüt" aria-label="yazıyı büyüt">
+              <ZoomIn size={15} strokeWidth={1.8} />
+            </button>
           </div>
           {isLoggedIn && (
             <button
               type="button"
               onClick={() => navigateToView('notifications')}
-              className={view === 'notifications' ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}
+              title="bildirimler"
+              aria-label={unreadNotifs > 0 ? `bildirimler, ${unreadNotifs} okunmamış` : 'bildirimler'}
+              aria-current={view === 'notifications' ? 'page' : undefined}
+              className={`nb-tray-btn ${view === 'notifications' ? 'is-on' : ''}`}
             >
-              bildirimler
+              <Bell size={17} strokeWidth={1.8} />
+              {unreadNotifs > 0 && <span className="nb-badge" aria-hidden="true">{unreadNotifs > 99 ? '99+' : unreadNotifs}</span>}
             </button>
           )}
           <div className="relative">
@@ -1737,26 +1796,32 @@ export default function App() {
               type="button"
               aria-expanded={accountOpen}
               aria-haspopup="menu"
+              aria-label={isLoggedIn ? `hesap menüsü, @${decodeText(currentUser.username)}` : 'giriş ve kayıt menüsü'}
+              title={isLoggedIn ? `@${decodeText(currentUser.username)}` : 'menü'}
               onClick={() => setAccountOpen((open) => !open)}
-              className={`inline-flex items-center gap-1 max-w-[9rem] sm:max-w-[12rem] ${accountOpen || view === 'settings' || (view === 'profile' && !selectedUser) ? 'text-metu-red' : 'text-metu-gray hover:text-metu-red'}`}
+              className={`nb-tray-btn ${accountOpen || view === 'settings' || (view === 'profile' && !selectedUser) ? 'is-on' : ''}`}
             >
-              <span className="truncate">{isLoggedIn ? `@${decodeText(currentUser.username)}` : 'menü'}</span>
-              <ChevronDown size={14} className="shrink-0" />
+              {isLoggedIn ? (
+                <span className="nb-avatar" aria-hidden="true">{decodeText(currentUser.username).slice(0, 1)}</span>
+              ) : (
+                <CircleUserRound size={18} strokeWidth={1.8} />
+              )}
             </button>
             {accountOpen && (
               <>
                 <button type="button" className="fixed inset-0 z-30 cursor-default" aria-label="kapat" onClick={() => setAccountOpen(false)} />
-                <div role="menu" className="nb-menu absolute right-0 top-full mt-1 z-40 min-w-[11rem] border border-metu-border bg-white py-1 text-left">
+                <div role="menu" className="nb-menu nb-account-menu absolute right-0 top-full mt-1.5 z-40 min-w-[12rem] border border-metu-border bg-white py-1 text-left">
                   {isLoggedIn ? (
                     <>
-                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('profile'); }}>profil</button>
-                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('settings'); }}>ayarlar</button>
-                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); handleLogout(); }}>çıkış</button>
+                      <p className="nb-account-who">@{decodeText(currentUser.username)}</p>
+                      <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); navigateToView('profile'); }}><UserRound size={15} strokeWidth={1.8} />profil</button>
+                      <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); navigateToView('settings'); }}><Settings size={15} strokeWidth={1.8} />ayarlar</button>
+                      <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); handleLogout(); }}><LogOut size={15} strokeWidth={1.8} />çıkış</button>
                     </>
                   ) : (
                     <>
-                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 hover:text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('login'); }}>giriş</button>
-                      <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 text-metu-red" onClick={() => { setAccountOpen(false); navigateToView('signup'); }}>kayıt</button>
+                      <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); navigateToView('login'); }}><LogIn size={15} strokeWidth={1.8} />giriş</button>
+                      <button type="button" role="menuitem" className="is-accent" onClick={() => { setAccountOpen(false); navigateToView('signup'); }}><UserPlus size={15} strokeWidth={1.8} />kayıt</button>
                     </>
                   )}
                 </div>
@@ -1895,7 +1960,10 @@ export default function App() {
           <Home size={16} className="mx-auto mb-0.5" />başlıklar
         </button>
         <button onClick={() => isLoggedIn ? navigateToView('notifications') : navigateToView('login')} className={`py-2.5 ${view === 'notifications' ? 'is-on' : 'text-metu-gray'}`}>
-          <Bell size={16} className="mx-auto mb-0.5" />bildirim
+          <span className="nb-tab-bell">
+            <Bell size={16} className="mx-auto mb-0.5" />
+            {isLoggedIn && unreadNotifs > 0 && <span className="nb-badge" aria-label={`${unreadNotifs} okunmamış`}>{unreadNotifs > 99 ? '99+' : unreadNotifs}</span>}
+          </span>bildirim
         </button>
         <button onClick={() => isLoggedIn ? navigateToView('profile') : navigateToView('login')} className={`py-2.5 ${view === 'profile' || view === 'login' ? 'is-on' : 'text-metu-gray'}`}>
           <User size={16} className="mx-auto mb-0.5" />{isLoggedIn ? 'profil' : 'giriş'}
