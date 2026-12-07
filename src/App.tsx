@@ -1128,20 +1128,6 @@ export default function App() {
         {typeof idx === 'number' && selectedTitle && (
           <span className="nb-card-count" aria-hidden="true">{idx + 1} / {selectedTitle.entries.length}</span>
         )}
-        <header className="nb-entry-head">
-          {typeof idx === 'number' && <span className="nb-entry-no" aria-hidden="true">{idx + 1}.</span>}
-          <span className="nb-entry-meta">
-            <span>{editRange || formatDate(entry.date)}</span>
-            <button
-              type="button"
-              onClick={() => navigateToEntry(entry.id)}
-              className="nb-entry-id nb-tip nb-tip-end"
-              data-tip="bu girdiye git"
-            >
-              #{entry.id}
-            </button>
-          </span>
-        </header>
         {editing ? (
           <div className="nb-compose nb-entry-body">
             <ComposerTools
@@ -1188,6 +1174,7 @@ export default function App() {
         ) : (
           <div className="nb-card-body nb-entry-body text-[15px] leading-relaxed text-metu-text">
             <EntryBody
+              prefix={typeof idx === 'number' ? `${idx + 1}.` : undefined}
               content={entry.content}
               onOpenTitle={openTitleByName}
               onOpenUser={(username) => handleUserClick(username)}
@@ -1206,25 +1193,6 @@ export default function App() {
           onFlash={showFlash}
         />
           <footer className="nb-entry-bar nb-card-foot">
-          {entry.author ? (
-            <button
-              type="button"
-              onClick={() => handleUserClick(entry.author)}
-              className="nb-entry-who nb-tip nb-tip-start"
-              data-tip={[
-                `@${decodeText(entry.author)} profiline git`,
-                [entry.authorDept, entry.authorGradYear].filter(Boolean).join(' · '),
-              ].filter(Boolean).join('\n')}
-            >
-              <Avatar name={decodeText(entry.author)} src={entry.authorAvatar} size={26} />
-              <span className="nb-entry-name">@{decodeText(entry.author)}</span>
-            </button>
-          ) : entry.anonymous ? (
-            <span className="nb-entry-who nb-entry-who-anon">
-              <Avatar name={null} size={26} />
-              <span className="nb-entry-name">anonim</span>
-            </span>
-          ) : null}
             <div className="nb-actions">
               <div className="nb-vote" role="group" aria-label="oylama">
                 <button
@@ -1296,6 +1264,49 @@ export default function App() {
                 </>
               )}
               </div>
+            </div>
+            <div className="nb-entry-by">
+              <div className="nb-entry-by-text">
+                {entry.author ? (
+                  <button
+                    type="button"
+                    onClick={() => handleUserClick(entry.author)}
+                    className="nb-entry-name nb-entry-nick nb-tip nb-tip-end"
+                    data-tip={[
+                      `@${decodeText(entry.author)} profiline git`,
+                      [entry.authorDept, entry.authorGradYear].filter(Boolean).join(' · '),
+                    ].filter(Boolean).join('\n')}
+                  >
+                    @{decodeText(entry.author)}
+                  </button>
+                ) : entry.anonymous ? (
+                  <span className="nb-entry-name nb-entry-nick nb-entry-who-anon">anonim</span>
+                ) : null}
+                <span className="nb-entry-meta">
+                  <span>{editRange || formatDate(entry.date)}</span>
+                  <button
+                    type="button"
+                    onClick={() => navigateToEntry(entry.id)}
+                    className="nb-entry-id nb-tip nb-tip-end"
+                    data-tip="bu girdiye git"
+                  >
+                    #{entry.id}
+                  </button>
+                </span>
+              </div>
+              {entry.author ? (
+                <button
+                  type="button"
+                  onClick={() => handleUserClick(entry.author)}
+                  className="nb-entry-ava"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                >
+                  <Avatar name={decodeText(entry.author)} src={entry.authorAvatar} size={34} />
+                </button>
+              ) : entry.anonymous ? (
+                <Avatar name={null} size={34} />
+              ) : null}
             </div>
           </footer>
         </>)}

@@ -42,7 +42,7 @@ export default function EntryBody({
   const tokens = parseMarkup(content || '');
   return (
     <div className={`entry-body whitespace-pre-wrap ${className}`.trim()}>
-      {prefix ? <span className="mr-2 text-metu-gray">{prefix}</span> : null}
+      {prefix ? <span className="nb-entry-no mr-2 text-metu-gray">{prefix}</span> : null}
       {tokens.map((token, i) => {
         if (token.kind === 'text') return <span key={i}>{token.value}</span>;
         if (token.kind === 'link') {
