@@ -41,7 +41,7 @@ function describe(n: NbNotification): string {
     case 'message':
       return raw || 'sana mesaj gönderdi';
     case 'neobook':
-      return raw || 'NeoBook sayfana yorum yazdı';
+      return raw || 'neoprofile sayfana yorum yazdı';
     default:
       return raw || 'bir şey yaptı';
   }

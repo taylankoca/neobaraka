@@ -260,7 +260,7 @@ export default function NeoBook({
     if (!selected) {
       return (
         <div className="nbk-welcome">
-          <h1>neobook</h1>
+          <h1>neoprofile</h1>
           <p>odtülülerin sayfaları. soldan birini seç, künyesine bak, hakkında bir şeyler yaz.</p>
         </div>
       );
@@ -296,9 +296,9 @@ export default function NeoBook({
     return (
       <section className="nbk nbk-locked">
         <div className="nbk-welcome">
-          <h1>neobook</h1>
+          <h1>neoprofile</h1>
           <p>
-            neobook için <button type="button" onClick={onLogin} className="text-metu-red hover:underline">giriş yap</button>.
+            neoprofile için <button type="button" onClick={onLogin} className="text-metu-red hover:underline">giriş yap</button>.
           </p>
         </div>
       </section>

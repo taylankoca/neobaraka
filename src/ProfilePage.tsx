@@ -332,7 +332,7 @@ export default function ProfilePage({
       <div className="nbk-card">
         <div className="nbk-titlebar">
           <span>{realName || `@${nick}`}</span>
-          <small>neobook</small>
+          <small>neoprofile</small>
         </div>
         <div className="nbk-profile">
           <div className="nbk-left">

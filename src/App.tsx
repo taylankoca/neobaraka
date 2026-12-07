@@ -305,7 +305,7 @@ export default function App() {
     else if (view === 'verify') page = 'doğrulama';
     else if (view === 'reset') page = 'şifre';
     else if (view === 'chat') page = 'neochat';
-    else if (view === 'book') page = bookUser ? `neobook · @${decodeText(bookUser)}` : 'neobook';
+    else if (view === 'book') page = bookUser ? `neoprofile · @${decodeText(bookUser)}` : 'neoprofile';
     else if (view === 'ai') page = 'neobaraka ai';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
@@ -388,6 +388,10 @@ export default function App() {
 
   useEffect(() => {
     const path = location.pathname;
+    if (path === '/neobook' || path.startsWith('/neobook/')) {
+      navigate(path.replace('/neobook', '/neoprofile'), { replace: true });
+      return;
+    }
     if (path.startsWith('/baslik/')) {
       const slug = decodeText(path.replace('/baslik/', '').split('/')[0]);
       setView('home');
@@ -399,11 +403,11 @@ export default function App() {
       setView('home');
     } else if (path.startsWith('/yazar/')) {
       const username = decodeText(path.replace('/yazar/', '').split('/')[0]);
-      navigate(`/neobook/${encodeURIComponent(username)}`, { replace: true });
+      navigate(`/neoprofile/${encodeURIComponent(username)}`, { replace: true });
     } else if (path === '/neochat') {
       setView('chat');
-    } else if (path === '/neobook' || path.startsWith('/neobook/')) {
-      const name = decodeText(path.replace('/neobook', '').split('/').filter(Boolean)[0] || '');
+    } else if (path === '/neoprofile' || path.startsWith('/neoprofile/')) {
+      const name = decodeText(path.replace('/neoprofile', '').split('/').filter(Boolean)[0] || '');
       setBookUser(name || null);
       setView('book');
     } else if (path === '/ai') {
@@ -416,7 +420,7 @@ export default function App() {
       const mine = user?.username || (() => {
         try { return JSON.parse(localStorage.getItem('nb_user') || 'null')?.username as string | undefined; } catch { return undefined; }
       })();
-      navigate(mine ? `/neobook/${encodeURIComponent(decodeText(mine))}` : '/neobook', { replace: true });
+      navigate(mine ? `/neoprofile/${encodeURIComponent(decodeText(mine))}` : '/neoprofile', { replace: true });
     } else if (path === '/ayarlar') {
       setView('settings');
     } else if (path.startsWith('/dogrula/')) {
@@ -643,7 +647,7 @@ export default function App() {
   };
 
   const navigateToUser = (username: string) => {
-    navigate(`/neobook/${encodeURIComponent(decodeText(username))}`);
+    navigate(`/neoprofile/${encodeURIComponent(decodeText(username))}`);
   };
 
   const navigateToView = (v: View) => {
@@ -653,10 +657,10 @@ export default function App() {
         setSearchFocus(false);
         navigate('/');
         break;
-      case 'profile': navigate(user?.username ? `/neobook/${encodeURIComponent(decodeText(user.username))}` : '/neobook'); break;
+      case 'profile': navigate(user?.username ? `/neoprofile/${encodeURIComponent(decodeText(user.username))}` : '/neoprofile'); break;
       case 'settings': navigate('/ayarlar'); break;
       case 'chat': navigate('/neochat'); break;
-      case 'book': navigate('/neobook'); break;
+      case 'book': navigate('/neoprofile'); break;
       case 'ai': navigate('/ai'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
@@ -1544,7 +1548,7 @@ export default function App() {
             onOpen={(n) => {
               if (n.entryId) navigateToEntry(n.entryId);
               else if (n.type === 'message' && n.user) continueChat(n.user, '');
-              else if (n.type === 'neobook') navigate(`/neobook/${encodeURIComponent(decodeText(currentUser.username))}`);
+              else if (n.type === 'neobook') navigate(`/neoprofile/${encodeURIComponent(decodeText(currentUser.username))}`);
               else if (n.type === 'follow' || n.type === 'mention') {
                 if (n.user) navigateToUser(n.user);
               } else navigateToView('profile');
@@ -1719,9 +1723,9 @@ export default function App() {
         type="button"
         className={view === 'book' ? 'is-on' : ''}
         aria-current={view === 'book' ? 'page' : undefined}
-        onClick={() => navigate('/neobook')}
+        onClick={() => navigate('/neoprofile')}
       >
-        neobook
+        neoprofile
       </button>
       {memberCount !== null && (
         <span className="nb-strip-count" title="e-postasını doğrulayıp hesabını aktive eden üye sayısı">
@@ -2042,7 +2046,7 @@ export default function App() {
               me={isLoggedIn ? decodeText(currentUser.username) : ''}
               isLoggedIn={isLoggedIn}
               selected={bookUser}
-              onSelect={(name) => navigate(name ? `/neobook/${encodeURIComponent(decodeText(name))}` : '/neobook')}
+              onSelect={(name) => navigate(name ? `/neoprofile/${encodeURIComponent(decodeText(name))}` : '/neoprofile')}
               onLogin={() => navigateToView('login')}
               onSelfUpdated={(updated) => {
                 setUser(updated);

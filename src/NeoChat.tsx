@@ -132,7 +132,7 @@ function ChatText({ text }: { text: string }) {
     if (nick != null) {
       const name = nick.toLowerCase();
       out.push(
-        <Link key={n} to={`/neobook/${encodeURIComponent(name)}`} className="nb-link">
+        <Link key={n} to={`/neoprofile/${encodeURIComponent(name)}`} className="nb-link">
           @{name}
         </Link>,
       );
@@ -158,7 +158,7 @@ function NickLink({ nick, brackets }: { nick: string; brackets?: boolean }) {
   }
   return (
     <Link
-      to={`/neobook/${encodeURIComponent(nick)}`}
+      to={`/neoprofile/${encodeURIComponent(nick)}`}
       className="nb-nick"
       style={{ color: nickColor(nick) }}
       title={`@${nick} profili`}
