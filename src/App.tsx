@@ -2,7 +2,9 @@ import { useState, useEffect, useMemo, useRef, FormEvent } from 'react';
 import {
   Search, Menu, User, Bell, ArrowLeft, Home, ZoomIn, ZoomOut, Maximize, RectangleHorizontal, RectangleVertical,
   CircleUserRound, UserRound, Settings, LogOut, LogIn, UserPlus,
+  Plus, Minus, Star, Pencil, History as HistoryIcon,
 } from 'lucide-react';
+import Avatar from './Avatar';
 import NotificationsPage from './NotificationsPage';
 import { motion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -1121,14 +1123,46 @@ export default function App() {
     return (
       <article
         key={entry.id}
-        className="group nb-card border-b border-metu-border pb-5 last:border-0"
+        className="group nb-card nb-entry"
       >
         {typeof idx === 'number' && selectedTitle && (
           <span className="nb-card-count" aria-hidden="true">{idx + 1} / {selectedTitle.entries.length}</span>
         )}
+        <header className="nb-entry-head">
+          {typeof idx === 'number' && <span className="nb-entry-no" aria-hidden="true">{idx + 1}.</span>}
+          {entry.author ? (
+            <button
+              type="button"
+              onClick={() => handleUserClick(entry.author)}
+              className="nb-entry-who nb-tip nb-tip-start"
+              data-tip={[
+                `@${decodeText(entry.author)} profiline git`,
+                [entry.authorDept, entry.authorGradYear].filter(Boolean).join(' · '),
+              ].filter(Boolean).join('\n')}
+            >
+              <Avatar name={decodeText(entry.author)} src={entry.authorAvatar} size={30} />
+              <span className="nb-entry-name">@{decodeText(entry.author)}</span>
+            </button>
+          ) : entry.anonymous ? (
+            <span className="nb-entry-who nb-entry-who-anon">
+              <Avatar name={null} size={30} />
+              <span className="nb-entry-name">anonim</span>
+            </span>
+          ) : null}
+          <span className="nb-entry-meta">
+            <span>{editRange || formatDate(entry.date)}</span>
+            <button
+              type="button"
+              onClick={() => navigateToEntry(entry.id)}
+              className="nb-entry-id nb-tip nb-tip-end"
+              data-tip="bu girdiye git"
+            >
+              #{entry.id}
+            </button>
+          </span>
+        </header>
         {editing ? (
-          <div className="nb-compose mb-3">
-            {typeof idx === 'number' && <span className="mr-2 text-metu-gray text-[15px]">{idx + 1}.</span>}
+          <div className="nb-compose nb-entry-body">
             <ComposerTools
               textareaRef={editRef}
               value={editDraft}
@@ -1171,14 +1205,17 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <div className="nb-card-body text-[15px] leading-relaxed text-metu-text mb-3">
+          <div className="nb-card-body nb-entry-body text-[15px] leading-relaxed text-metu-text">
             <EntryBody
-              prefix={typeof idx === 'number' ? `${idx + 1}.` : undefined}
               content={entry.content}
               onOpenTitle={openTitleByName}
               onOpenUser={(username) => handleUserClick(username)}
               onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
             />
+          </div>
+        )}
+        {!editing && (
+          <footer className="nb-entry-bar nb-card-foot">
             <EntryAttachments
               entry={entry}
               isOwn={own}
@@ -1188,56 +1225,78 @@ export default function App() {
               onNavigateUser={(username) => handleUserClick(username)}
               onFlash={showFlash}
             />
-          </div>
-        )}
-        <div className="nb-card-foot flex items-start justify-between gap-3 text-[12px] text-metu-gray">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1">
-              <button onClick={() => handleVote(entry.id, 'up')} className="hover:text-metu-red" title="upvote">+</button>
-              <span className="min-w-[1.2rem] text-center">{entry.votes}</span>
-              <button onClick={() => handleVote(entry.id, 'down')} className="hover:text-metu-red" title="downvote">−</button>
-            </span>
-            <ShareButton onClick={() => shareEntry(entry)} />
-            {isLoggedIn && (
-              <>
-                <button onClick={() => handleFavorite(entry.id)} className={`hover:text-metu-red ${favorited[entry.id] ? 'text-metu-red' : ''}`} title="favorilere ekle">
-                  {favorited[entry.id] ? '★ fav' : '☆ fav'}
+            <div className="nb-actions">
+              <div className="nb-vote" role="group" aria-label="oylama">
+                <button
+                  type="button"
+                  onClick={() => handleVote(entry.id, 'up')}
+                  className="nb-key nb-vote-btn nb-vote-up nb-tip"
+                  data-tip="artı oy ver"
+                  aria-label="artı oy ver"
+                >
+                  <Plus size={20} strokeWidth={3} aria-hidden />
                 </button>
-                {entry.author && !own && (
-                  <EntryMessage
-                    entryId={entry.id}
-                    author={decodeText(entry.author)}
-                    onSend={sendToAuthor}
-                    onContinue={continueChat}
-                  />
-                )}
-                {own && !editing && (
-                  <button onClick={() => startEditEntry(entry)} className="hover:text-metu-red">düzenle</button>
-                )}
-                {own && (edited || historyEntryId === entry.id) && (
-                  <button onClick={() => toggleHistory(entry.id)} className="hover:text-metu-red">
-                    {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
+                <span className="nb-vote-count" aria-label={`${entry.votes} oy`}>{entry.votes}</span>
+                <button
+                  type="button"
+                  onClick={() => handleVote(entry.id, 'down')}
+                  className="nb-key nb-vote-btn nb-vote-down nb-tip"
+                  data-tip="eksi oy ver"
+                  aria-label="eksi oy ver"
+                >
+                  <Minus size={20} strokeWidth={3} aria-hidden />
+                </button>
+              </div>
+              <ShareButton iconOnly onClick={() => shareEntry(entry)} />
+              {isLoggedIn && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleFavorite(entry.id)}
+                    className={`nb-key nb-key-fav nb-tip ${favorited[entry.id] ? 'is-on' : ''}`}
+                    data-tip={favorited[entry.id] ? 'favorilerden çıkar' : 'favorilere ekle'}
+                    aria-label={favorited[entry.id] ? 'favorilerden çıkar' : 'favorilere ekle'}
+                    aria-pressed={!!favorited[entry.id]}
+                  >
+                    <Star size={17} fill={favorited[entry.id] ? 'currentColor' : 'none'} aria-hidden />
                   </button>
-                )}
-              </>
-            )}
+                  {entry.author && !own && (
+                    <EntryMessage
+                      asKey
+                      entryId={entry.id}
+                      author={decodeText(entry.author)}
+                      onSend={sendToAuthor}
+                      onContinue={continueChat}
+                    />
+                  )}
+                  {own && (
+                    <button
+                      type="button"
+                      onClick={() => startEditEntry(entry)}
+                      className="nb-key nb-tip"
+                      data-tip="düzenle"
+                      aria-label="düzenle"
+                    >
+                      <Pencil size={17} aria-hidden />
+                    </button>
+                  )}
+                  {own && (edited || historyEntryId === entry.id) && (
+                    <button
+                      type="button"
+                      onClick={() => toggleHistory(entry.id)}
+                      className={`nb-key nb-tip ${historyEntryId === entry.id ? 'is-on' : ''}`}
+                      data-tip={historyEntryId === entry.id ? 'geçmişi kapat' : 'düzenleme geçmişi'}
+                      aria-label={historyEntryId === entry.id ? 'geçmişi kapat' : 'düzenleme geçmişi'}
+                      aria-pressed={historyEntryId === entry.id}
+                    >
+                      <HistoryIcon size={17} aria-hidden />
+                    </button>
+                  )}
+                </>
+              )}
             </div>
-          </div>
-          <div className="text-right shrink-0">
-            {entry.author ? (
-              <button onClick={() => handleUserClick(entry.author)} className="text-metu-red hover:underline">
-                @{decodeText(entry.author)}
-              </button>
-            ) : entry.anonymous ? (
-              <span>anonim</span>
-            ) : null}
-            <div className="mt-0.5 whitespace-nowrap">
-              <span>{editRange || formatDate(entry.date)}</span>
-              <button onClick={() => navigateToEntry(entry.id)} className="ml-1.5 hover:text-metu-red">#{entry.id}</button>
-            </div>
-          </div>
-        </div>
+          </footer>
+        )}
         {own && historyEntryId === entry.id && (
           <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} onOpenUser={(u) => handleUserClick(u)} />
         )}

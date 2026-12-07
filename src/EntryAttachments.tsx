@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, formatDate, type NbAttachment, type NbEntry } from './api';
+import { FileText, Link2 } from 'lucide-react';
 import { fileLabel } from './AttachmentComposer';
+import { thumbUrl } from './Avatar';
 
 type OpenRequest = { n: number; token: number };
 
@@ -27,12 +29,6 @@ export default function EntryAttachments({
   const attachments = entry.attachments || [];
   const [active, setActive] = useState<NbAttachment | null>(null);
   const [comment, setComment] = useState('');
-  const cited = new Set<number>();
-  for (const match of (entry.content || '').matchAll(/\(ek:\s*(\d+)\)/gi)) {
-    cited.add(parseInt(match[1], 10));
-  }
-  const uncited = attachments.filter((att) => !cited.has(att.n));
-
   const openByN = async (n: number) => {
     const att = attachments.find((a) => a.n === n);
     if (!att) {
@@ -105,20 +101,37 @@ export default function EntryAttachments({
 
   return (
     <>
-      {uncited.length > 0 && (
-        <p className="mt-2 text-sm">
-          {uncited.map((att) => (
-            <button
-              key={att.id}
-              id={`entry-${entry.id}-att-${att.n}`}
-              type="button"
-              className="nb-link mr-3"
-              onClick={() => void openByN(att.n)}
-            >
-              (ek: {att.n})
-            </button>
-          ))}
-        </p>
+      {attachments.length > 0 && (
+        <div className="nb-att" role="group" aria-label="ekler">
+          <span className="nb-att-label">ekler</span>
+          {attachments.map((att) => {
+            const what = att.kind === 'image'
+              ? 'görsel'
+              : att.kind === 'link'
+                ? 'bağlantı'
+                : fileLabel(att.name, att.mime);
+            const tip = `ek ${att.n} · ${att.caption || what}`;
+            return (
+              <button
+                key={att.id}
+                id={`entry-${entry.id}-att-${att.n}`}
+                type="button"
+                className="nb-att-thumb nb-tip"
+                data-tip={tip}
+                aria-label={tip}
+                onClick={() => void openByN(att.n)}
+              >
+                {att.kind === 'image' ? (
+                  <img src={thumbUrl(att.url, 96)} alt="" width={28} height={28} loading="lazy" decoding="async" />
+                ) : att.kind === 'link' ? (
+                  <Link2 size={14} aria-hidden />
+                ) : (
+                  <FileText size={14} aria-hidden />
+                )}
+              </button>
+            );
+          })}
+        </div>
       )}
       {active && createPortal(
         <div

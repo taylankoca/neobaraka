@@ -22,11 +22,26 @@ export function ShareButton({
   onClick,
   label = 'paylaş',
   className = '',
+  iconOnly = false,
 }: {
   onClick: () => void;
   label?: string;
   className?: string;
+  iconOnly?: boolean;
 }) {
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`nb-key nb-tip ${className}`}
+        data-tip={label}
+        aria-label={label}
+      >
+        <Share2 size={17} aria-hidden />
+      </button>
+    );
+  }
   return (
     <button
       type="button"

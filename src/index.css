@@ -1607,17 +1607,6 @@ input, textarea, select {
     line-height: 1.75;
   }
 
-  .nb-reel .nb-card-foot {
-    padding-top: 12px;
-    border-top: 1px solid #ececec;
-    font-size: 13px;
-  }
-
-  .nb-reel .nb-card-foot button {
-    min-height: 32px;
-    padding: 0 4px;
-  }
-
   .nb-reel-end {
     margin: 0 !important;
     padding: 56px 22px 96px !important;

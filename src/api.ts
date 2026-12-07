@@ -119,6 +119,7 @@ export type NbEntry = {
   author: string | null;
   authorDept?: string | null;
   authorGradYear?: string | null;
+  authorAvatar?: string | null;
   anonymous?: boolean;
   mine?: boolean;
   date: string;

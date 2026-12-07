@@ -30,7 +30,9 @@ export default function EntryMessage({
   author,
   onSend,
   onContinue,
+  asKey = false,
 }: {
+  asKey?: boolean;
   entryId: number;
   author: string;
   onSend: (author: string, body: string) => Promise<void>;
@@ -69,15 +71,16 @@ export default function EntryMessage({
     <>
       <button
         type="button"
-        className="inline-flex items-center gap-1 hover:text-metu-red"
+        className={asKey ? 'nb-key nb-tip' : 'inline-flex items-center gap-1 hover:text-metu-red'}
+        {...(asKey ? { 'data-tip': `@${author} kullanıcısına mesaj gönder`, 'aria-label': `@${author} kullanıcısına mesaj gönder` } : {})}
         onClick={() => {
           setText(prefix);
           setSending(false);
           setOpen(true);
         }}
       >
-        <Mail size={14} aria-hidden />
-        mesaj
+        <Mail size={asKey ? 17 : 14} aria-hidden />
+        {!asKey && 'mesaj'}
       </button>
       <AnimatePresence>
         {open && (
