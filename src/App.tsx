@@ -299,7 +299,7 @@ export default function App() {
     else if (view === 'forgot-password') page = 'şifre';
     else if (view === 'verify') page = 'doğrulama';
     else if (view === 'reset') page = 'şifre';
-    else if (view === 'chat') page = 'neobarakachat';
+    else if (view === 'chat') page = 'neochat';
     else if (view === 'ai') page = 'neobaraka ai';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
@@ -1627,10 +1627,10 @@ export default function App() {
           setChatHandoff(null);
           navigateToView('chat');
         }}
-        aria-label={unreadMessages > 0 ? 'neobarakachat, okunmamış mesaj var' : 'neobarakachat'}
+        aria-label={unreadMessages > 0 ? 'neochat, okunmamış mesaj var' : 'neochat'}
       >
         {isLoggedIn && unreadMessages > 0 && view !== 'chat' && <span className="nb-lamp-bulb" aria-hidden="true" />}
-        neobarakachat
+        neochat
       </button>
     </nav>
   );
@@ -1937,7 +1937,7 @@ export default function App() {
                   <div className="nb-stage-main">
                     <div className="nb-topic"><strong>#zurna</strong></div>
                     <div className="nb-mirc-log">
-                      <p className="nb-mirc-time">neobarakachat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.</p>
+                      <p className="nb-mirc-time">neochat için <button type="button" onClick={() => navigateToView('login')} className="text-metu-red hover:underline">giriş yap</button>.</p>
                     </div>
                     <form className="nb-dock" onSubmit={(event) => event.preventDefault()}>
                       <div className="nb-dock-field">
