@@ -90,6 +90,7 @@
 }
 
 .nb-entry-who {
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -175,14 +176,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px 12px;
   padding-top: 10px;
   border-top: 1px solid #efefef;
 }
 
 .nb-att {
-  display: inline-flex;
+  display: flex;
+  margin-bottom: 10px;
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
@@ -230,7 +232,8 @@
 .nb-actions {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
   gap: 7px;
   margin-left: auto;
 }
@@ -250,8 +253,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 26px;
+  width: 26px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 7px;
@@ -289,8 +292,8 @@
 
 /* + count - */
 .nb-vote .nb-vote-btn {
-  width: 30px;
-  height: 26px;
+  width: 26px;
+  height: 24px;
 }
 
 .nb-vote-up {
@@ -313,9 +316,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  padding: 0 6px;
-  font-size: 16px;
+  min-width: 30px;
+  padding: 0 5px;
+  font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #222;
@@ -343,14 +346,20 @@
   }
 
   .nb-reel .nb-card-foot {
+    flex-wrap: wrap;
     padding-top: 12px;
     font-size: 13px;
   }
 
+  .nb-reel .nb-entry-who {
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+
   .nb-reel .nb-key,
   .nb-reel .nb-vote .nb-vote-btn {
-    width: 34px;
-    height: 32px;
+    width: 28px;
+    height: 26px;
   }
 
   .nb-reel .nb-att-thumb {

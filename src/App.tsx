@@ -1130,25 +1130,6 @@ export default function App() {
         )}
         <header className="nb-entry-head">
           {typeof idx === 'number' && <span className="nb-entry-no" aria-hidden="true">{idx + 1}.</span>}
-          {entry.author ? (
-            <button
-              type="button"
-              onClick={() => handleUserClick(entry.author)}
-              className="nb-entry-who nb-tip nb-tip-start"
-              data-tip={[
-                `@${decodeText(entry.author)} profiline git`,
-                [entry.authorDept, entry.authorGradYear].filter(Boolean).join(' · '),
-              ].filter(Boolean).join('\n')}
-            >
-              <Avatar name={decodeText(entry.author)} src={entry.authorAvatar} size={30} />
-              <span className="nb-entry-name">@{decodeText(entry.author)}</span>
-            </button>
-          ) : entry.anonymous ? (
-            <span className="nb-entry-who nb-entry-who-anon">
-              <Avatar name={null} size={30} />
-              <span className="nb-entry-name">anonim</span>
-            </span>
-          ) : null}
           <span className="nb-entry-meta">
             <span>{editRange || formatDate(entry.date)}</span>
             <button
@@ -1214,17 +1195,36 @@ export default function App() {
             />
           </div>
         )}
-        {!editing && (
+        {!editing && (<>
+        <EntryAttachments
+          entry={entry}
+          isOwn={own}
+          isLoggedIn={isLoggedIn}
+          openRequest={attOpen?.entryId === entry.id ? attOpen : null}
+          onAttachmentsChange={(attachments) => patchEntryAttachments(entry.id, attachments)}
+          onNavigateUser={(username) => handleUserClick(username)}
+          onFlash={showFlash}
+        />
           <footer className="nb-entry-bar nb-card-foot">
-            <EntryAttachments
-              entry={entry}
-              isOwn={own}
-              isLoggedIn={isLoggedIn}
-              openRequest={attOpen?.entryId === entry.id ? attOpen : null}
-              onAttachmentsChange={(attachments) => patchEntryAttachments(entry.id, attachments)}
-              onNavigateUser={(username) => handleUserClick(username)}
-              onFlash={showFlash}
-            />
+          {entry.author ? (
+            <button
+              type="button"
+              onClick={() => handleUserClick(entry.author)}
+              className="nb-entry-who nb-tip nb-tip-start"
+              data-tip={[
+                `@${decodeText(entry.author)} profiline git`,
+                [entry.authorDept, entry.authorGradYear].filter(Boolean).join(' · '),
+              ].filter(Boolean).join('\n')}
+            >
+              <Avatar name={decodeText(entry.author)} src={entry.authorAvatar} size={26} />
+              <span className="nb-entry-name">@{decodeText(entry.author)}</span>
+            </button>
+          ) : entry.anonymous ? (
+            <span className="nb-entry-who nb-entry-who-anon">
+              <Avatar name={null} size={26} />
+              <span className="nb-entry-name">anonim</span>
+            </span>
+          ) : null}
             <div className="nb-actions">
               <div className="nb-vote" role="group" aria-label="oylama">
                 <button
@@ -1234,7 +1234,7 @@ export default function App() {
                   data-tip="artı oy ver"
                   aria-label="artı oy ver"
                 >
-                  <Plus size={17} strokeWidth={3} aria-hidden />
+                  <Plus size={15} strokeWidth={3} aria-hidden />
                 </button>
                 <span className="nb-vote-count" aria-label={`${entry.votes} oy`}>{entry.votes}</span>
                 <button
@@ -1244,7 +1244,7 @@ export default function App() {
                   data-tip="eksi oy ver"
                   aria-label="eksi oy ver"
                 >
-                  <Minus size={17} strokeWidth={3} aria-hidden />
+                  <Minus size={15} strokeWidth={3} aria-hidden />
                 </button>
               </div>
               <div className="nb-keys">
@@ -1259,7 +1259,7 @@ export default function App() {
                     aria-label={favorited[entry.id] ? 'favorilerden çıkar' : 'favorilere ekle'}
                     aria-pressed={!!favorited[entry.id]}
                   >
-                    <Star size={16} fill={favorited[entry.id] ? 'currentColor' : 'none'} aria-hidden />
+                    <Star size={15} fill={favorited[entry.id] ? 'currentColor' : 'none'} aria-hidden />
                   </button>
                   {entry.author && !own && (
                     <EntryMessage
@@ -1278,7 +1278,7 @@ export default function App() {
                       data-tip="düzenle"
                       aria-label="düzenle"
                     >
-                      <Pencil size={16} aria-hidden />
+                      <Pencil size={15} aria-hidden />
                     </button>
                   )}
                   {own && (edited || historyEntryId === entry.id) && (
@@ -1290,7 +1290,7 @@ export default function App() {
                       aria-label={historyEntryId === entry.id ? 'geçmişi kapat' : 'düzenleme geçmişi'}
                       aria-pressed={historyEntryId === entry.id}
                     >
-                      <HistoryIcon size={16} aria-hidden />
+                      <HistoryIcon size={15} aria-hidden />
                     </button>
                   )}
                 </>
@@ -1298,7 +1298,7 @@ export default function App() {
               </div>
             </div>
           </footer>
-        )}
+        </>)}
         {own && historyEntryId === entry.id && (
           <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitleByName} onOpenUser={(u) => handleUserClick(u)} />
         )}
