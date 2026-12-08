@@ -2077,10 +2077,11 @@ export default function App() {
               <section className="nb-stage">
                 <div className="nb-stage-body">
                   <aside className="nb-mirc-side">
-                    <p className="nb-rail-label">kanallar</p>
-                    <p className="nb-rail-item is-on">#zurna</p>
-                    <p className="nb-rail-label">yazarlar</p>
-                    <p className="nb-rail-empty">giriş yapınca</p>
+                    <div className="nb-mirc-channels">
+                      <p className="nb-rail-label">kanallar</p>
+                      <p className="nb-rail-empty">kanal veya kişi aramak için giriş yap</p>
+                      <p className="nb-rail-item is-on">#zurna</p>
+                    </div>
                   </aside>
                   <div className="nb-stage-main">
                     <div className="nb-topic"><strong>#zurna</strong></div>

@@ -846,11 +846,78 @@ input, textarea, select {
 }
 
 .nb-mirc-channels {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 8px;
+}
+
+.nb-mirc-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 10px 8px;
+  padding: 0 9px;
+  height: 30px;
+  border: 1px solid var(--color-metu-border);
+  border-radius: 8px;
+  background: #fff;
+  color: #888;
   flex-shrink: 0;
-  max-height: 42%;
+}
+
+.nb-mirc-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--color-metu-text);
+}
+
+.nb-mirc-search:focus-within {
+  border-color: var(--color-metu-red);
+}
+
+.nb-mirc-suggest {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  max-height: 14rem;
   overflow-y: auto;
   border-bottom: 1px solid var(--color-metu-border);
-  padding: 2px 0 6px;
+  flex-shrink: 0;
+}
+
+.nb-mirc-hit {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.nb-mirc-hit strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nb-mirc-hit small {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #888;
+}
+
+.nb-mirc-channels .nb-rail-item {
+  align-items: center;
+  gap: 8px;
 }
 
 .nb-stage-main {

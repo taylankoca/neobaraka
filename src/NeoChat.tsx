@@ -8,13 +8,16 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import './chatReactions.css';
 import {
   api,
+  decodeText,
   formatDate,
   type NbChannelLine,
   type NbMessage,
   type NbNick,
+  type NbPerson,
   type NbReactionKey,
   type NbReactions,
 } from './api';
@@ -318,6 +321,7 @@ export default function NeoChat({
   const [lines, setLines] = useState<NbChannelLine[]>([]);
   const [lineReacts, setLineReacts] = useState<Record<number, NbReactions>>({});
   const [nicks, setNicks] = useState<NbNick[]>([]);
+  const [people, setPeople] = useState<NbPerson[]>([]);
   const [queries, setQueries] = useState<QueryTab[]>([]);
   const [active, setActive] = useState('#zurna');
   const [draft, setDraft] = useState('');
@@ -326,6 +330,9 @@ export default function NeoChat({
   const [caret, setCaret] = useState(0);
   const [mentionIndex, setMentionIndex] = useState(0);
   const [mentionOff, setMentionOff] = useState(false);
+  const [sideQuery, setSideQuery] = useState('');
+  const [sideIndex, setSideIndex] = useState(0);
+  const [sideOpen, setSideOpen] = useState(false);
   const lastId = useRef(0);
   const oldestId = useRef(0);
   const handoffSeen = useRef(0);
@@ -393,6 +400,14 @@ export default function NeoChat({
     openQuery(handoff.username);
     setDraft(handoff.draft || '');
   }, [handoff?.token]);
+
+  useEffect(() => {
+    let live = true;
+    api.getNeobook()
+      .then((res) => { if (live) setPeople(res.items || []); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     let stopped = false;
@@ -643,12 +658,142 @@ export default function NeoChat({
     node?.scrollIntoView({ block: 'nearest' });
   }, [mentionActive, mention?.typed]);
 
+  type SideHit =
+    | { kind: 'channel'; id: string; label: string }
+    | { kind: 'person'; username: string; online: boolean; lastAt: string | null; sub?: string };
+
+  const sideHits = useMemo(() => {
+    const q = sideQuery.trim().toLocaleLowerCase('tr-TR').replace(/^@/, '').replace(/^#/, '');
+    if (!q) return [] as SideHit[];
+
+    const nickBy = new Map(nicks.map((n) => [n.username.toLowerCase(), n]));
+    const personBy = new Map(people.map((p) => [p.username.toLowerCase(), p]));
+    const names = new Set<string>();
+    nicks.forEach((n) => names.add(n.username));
+    people.forEach((p) => names.add(p.username));
+    queries.forEach((t) => names.add(t.username));
+
+    const channels: SideHit[] = [];
+    if ('zurna'.includes(q) || 'kanal'.includes(q)) {
+      channels.push({ kind: 'channel', id: '#zurna', label: '#zurna' });
+    }
+
+    const scored: { score: number; hit: SideHit }[] = [];
+    names.forEach((name) => {
+      const nick = decodeText(name);
+      if (nick.toLowerCase() === me.toLowerCase()) return;
+      const key = nick.toLowerCase();
+      if (!key.includes(q)) return;
+      const live = nickBy.get(key);
+      const person = personBy.get(key);
+      const sub = [person?.fullName, person?.dept].filter(Boolean).map((v) => decodeText(v || '')).join(' · ');
+      scored.push({
+        score: key.startsWith(q) ? 0 : 1,
+        hit: {
+          kind: 'person',
+          username: nick,
+          online: !!live?.online,
+          lastAt: live?.lastAt || null,
+          sub: sub || undefined,
+        },
+      });
+    });
+    scored.sort((a, b) => a.score - b.score || a.hit.username.localeCompare(b.hit.username, 'tr'));
+    return [...channels, ...scored.map((s) => s.hit)].slice(0, 40);
+  }, [sideQuery, nicks, people, queries, me]);
+
+  const sideActive = sideHits.length ? Math.min(sideIndex, sideHits.length - 1) : 0;
+
+  const pickSide = (hit: SideHit) => {
+    if (hit.kind === 'channel') {
+      setActive(hit.id);
+      setReplyTo(null);
+    } else {
+      openQuery(hit.username);
+    }
+    setSideQuery('');
+    setSideOpen(false);
+    setSideIndex(0);
+  };
+
+  const onSideKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!sideOpen || !sideHits.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setSideIndex((sideActive + 1) % sideHits.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setSideIndex((sideActive - 1 + sideHits.length) % sideHits.length);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      pickSide(sideHits[sideActive]);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setSideOpen(false);
+      setSideQuery('');
+    }
+  };
+
+  useEffect(() => {
+    if (!sideOpen || !sideHits.length) return;
+    const node = document.querySelector('.nb-mirc-suggest .is-on');
+    node?.scrollIntoView({ block: 'nearest' });
+  }, [sideActive, sideOpen, sideHits.length]);
+
   return (
     <section className="nb-stage">
       <div className="nb-stage-body">
         <aside className="nb-mirc-side">
           <div className="nb-mirc-channels">
             <p className="nb-rail-label">kanallar</p>
+            <label className="nb-mirc-search">
+              <Search size={14} strokeWidth={1.8} aria-hidden />
+              <input
+                value={sideQuery}
+                onChange={(e) => {
+                  setSideQuery(e.target.value);
+                  setSideIndex(0);
+                  setSideOpen(true);
+                }}
+                onFocus={() => setSideOpen(true)}
+                onBlur={() => window.setTimeout(() => setSideOpen(false), 120)}
+                onKeyDown={onSideKey}
+                placeholder="kanal veya kişi ara"
+                aria-label="kanal veya kişi ara"
+                aria-autocomplete="list"
+                aria-expanded={sideOpen && sideHits.length > 0}
+                autoComplete="off"
+              />
+            </label>
+            {sideOpen && sideQuery.trim() && (
+              <ul className="nb-mirc-suggest" role="listbox" aria-label="arama sonuçları">
+                {sideHits.length === 0 && <li className="nb-rail-empty">sonuç yok</li>}
+                {sideHits.map((hit, index) => (
+                  <li key={hit.kind === 'channel' ? hit.id : `@${hit.username}`} role="option" aria-selected={index === sideActive}>
+                    <button
+                      type="button"
+                      className={`nb-rail-item ${index === sideActive ? 'is-on' : ''}${hit.kind === 'person' && !hit.online ? ' is-off' : ''}`}
+                      style={hit.kind === 'person' && hit.online ? { color: nickColor(hit.username) } : undefined}
+                      title={hit.kind === 'person' ? ago(hit.lastAt) : undefined}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pickSide(hit)}
+                    >
+                      {hit.kind === 'channel' ? (
+                        hit.label
+                      ) : (
+                        <>
+                          <span className={`nb-presence ${hit.online ? 'is-on' : ''}`} aria-hidden="true" />
+                          <span className="nb-mirc-hit">
+                            <strong>@{hit.username}</strong>
+                            {hit.sub && <small>{hit.sub}</small>}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <button
               type="button"
               className={`nb-rail-item ${active === '#zurna' ? 'is-on' : ''}`}
@@ -664,22 +809,6 @@ export default function NeoChat({
                 onClick={() => openQuery(tab.username)}
               >
                 @{tab.username}
-              </button>
-            ))}
-          </div>
-          <div className="nb-mirc-nicks">
-            <p className="nb-rail-label">yazarlar</p>
-            {nicks.map((nick) => (
-              <button
-                key={nick.username}
-                type="button"
-                className={`nb-rail-item ${nick.online ? '' : 'is-off'}`}
-                style={nick.online ? { color: nickColor(nick.username) } : undefined}
-                title={ago(nick.lastAt)}
-                onClick={() => openQuery(nick.username)}
-              >
-                <span className={`nb-presence ${nick.online ? 'is-on' : ''}`} aria-hidden="true" />
-                {nick.username}
               </button>
             ))}
           </div>
@@ -700,7 +829,7 @@ export default function NeoChat({
           >
             <p className="nb-mirc-time">
               {active === '#zurna'
-                ? 'herkes bu kanalda. özel konuşma soldaki yazardan açılır.'
+                ? 'herkes bu kanalda. özel konuşma için soldan kişi ara.'
                 : 'bu konuşma ikinizin arasında.'}
             </p>
             {threads.map(({ root, replies }) => (
