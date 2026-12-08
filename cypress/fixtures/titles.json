@@ -1,0 +1,9 @@
+{
+  "items": [
+    { "id": 5, "title": "memento", "slug": "memento", "entryCount": 3 },
+    { "id": 12, "title": "neobaraka", "slug": "neobaraka", "entryCount": 8 },
+    { "id": 73, "title": "kütüphane kliması", "slug": "kutuphane-klimasi", "entryCount": 1 }
+  ],
+  "total": 3,
+  "page": 1
+}

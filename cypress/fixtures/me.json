@@ -1,0 +1,19 @@
+{
+  "id": 3,
+  "username": "tyler_dreams_on",
+  "email": "tyler@metu.edu.tr",
+  "emailVerified": true,
+  "avatar": null,
+  "fullName": "Tayler Durden",
+  "dept": "Makine Mühendisliği",
+  "gradYear": "2012",
+  "bio": "sabah akşam kodlar yazan.",
+  "relationshipStatus": "single",
+  "lookingFor": "friendship",
+  "hometown": "Ankara",
+  "quote": "ilk kural: kurallardan bahsetme",
+  "entryCount": 12,
+  "followerCount": 3,
+  "photoCount": 2,
+  "following": false
+}

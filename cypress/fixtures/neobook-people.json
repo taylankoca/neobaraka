@@ -1,0 +1,25 @@
+{
+  "items": [
+    {
+      "username": "tyler_dreams_on",
+      "fullName": "Tayler Durden",
+      "dept": "Makine Mühendisliği",
+      "avatar": null,
+      "commentCount": 1
+    },
+    {
+      "username": "thewspy",
+      "fullName": null,
+      "dept": null,
+      "avatar": null,
+      "commentCount": 0
+    },
+    {
+      "username": "blabla",
+      "fullName": null,
+      "dept": null,
+      "avatar": null,
+      "commentCount": 2
+    }
+  ]
+}

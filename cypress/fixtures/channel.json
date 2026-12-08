@@ -1,0 +1,27 @@
+{
+  "channel": "#zurna",
+  "lines": [
+    {
+      "id": 101,
+      "nick": "thewspy",
+      "kind": "say",
+      "content": "selam zurna",
+      "date": "2026-12-08T09:00:00.000000Z",
+      "parentId": null
+    },
+    {
+      "id": 102,
+      "nick": "tyler_dreams_on",
+      "kind": "say",
+      "content": "cypress buradan geçti",
+      "date": "2026-12-08T09:01:00.000000Z",
+      "parentId": null
+    }
+  ],
+  "nicks": [
+    { "username": "tyler_dreams_on", "online": true, "lastAt": "2026-12-08T09:01:00.000000Z" },
+    { "username": "thewspy", "online": true, "lastAt": "2026-12-08T09:00:00.000000Z" },
+    { "username": "blabla", "online": false, "lastAt": "2026-12-07T12:00:00.000000Z" }
+  ],
+  "reactions": {}
+}

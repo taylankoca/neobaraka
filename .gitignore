@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+cypress/videos/
+cypress/screenshots/
+cypress/downloads/

@@ -1,0 +1,28 @@
+{
+  "user": {
+    "id": 3,
+    "username": "tyler_dreams_on",
+    "avatar": null,
+    "fullName": "Tayler Durden",
+    "dept": "Makine Mühendisliği",
+    "gradYear": "2012",
+    "bio": "sabah akşam kodlar yazan.",
+    "relationshipStatus": "single",
+    "hometown": "Ankara",
+    "quote": "ilk kural: kurallardan bahsetme",
+    "entryCount": 12,
+    "followerCount": 3,
+    "photoCount": 2,
+    "following": false
+  },
+  "comments": [
+    {
+      "id": 1,
+      "content": "sağlam adamdır (bkz: memento)",
+      "author": "thewspy",
+      "authorAvatar": null,
+      "date": "2026-12-07T11:19:00.000000Z",
+      "canDelete": true
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": 5,
+  "title": "memento",
+  "slug": "memento",
+  "entries": [
+    {
+      "id": 10,
+      "titleId": 5,
+      "title": "memento",
+      "slug": "memento",
+      "content": "nolan'ın en temiz senaryosu (bkz: inception)",
+      "author": "thewspy",
+      "authorAvatar": null,
+      "date": "2026-12-06T17:02:04.000000Z",
+      "votes": 2,
+      "attachments": []
+    },
+    {
+      "id": 11,
+      "titleId": 5,
+      "title": "memento",
+      "slug": "memento",
+      "content": "tersine anlatım denerken başı ağrıyanlara gelsin",
+      "author": "tyler_dreams_on",
+      "authorAvatar": null,
+      "date": "2026-12-07T19:12:11.000000Z",
+      "votes": 1,
+      "attachments": []
+    }
+  ]
+}
