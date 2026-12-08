@@ -1919,13 +1919,10 @@ export default function App() {
               aria-label={isLoggedIn ? `hesap menüsü, @${decodeText(currentUser.username)}` : 'giriş ve kayıt menüsü'}
               title={isLoggedIn ? `@${decodeText(currentUser.username)}` : 'menü'}
               onClick={() => setAccountOpen((open) => !open)}
-              className={`nb-tray-btn ${isLoggedIn ? 'nb-tray-acct' : ''} ${accountOpen || view === 'settings' || (view === 'book' && !!bookUser && decodeText(bookUser).toLowerCase() === decodeText(currentUser.username).toLowerCase()) ? 'is-on' : ''}`}
+              className={`nb-tray-btn ${accountOpen || view === 'settings' || (view === 'book' && !!bookUser && decodeText(bookUser).toLowerCase() === decodeText(currentUser.username).toLowerCase()) ? 'is-on' : ''}`}
             >
               {isLoggedIn ? (
-                <>
-                  <Avatar name={decodeText(currentUser.username)} src={currentUser.avatar} size={22} />
-                  <span className="nb-tray-nick">@{decodeText(currentUser.username)}</span>
-                </>
+                <Avatar name={decodeText(currentUser.username)} src={currentUser.avatar} size={22} />
               ) : (
                 <CircleUserRound size={18} strokeWidth={1.8} />
               )}
