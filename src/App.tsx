@@ -157,6 +157,7 @@ export default function App() {
   const [notifications, setNotifications] = useState<NbNotification[]>([]);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [memberCount, setMemberCount] = useState<number | null>(null);
+  const [entryCount, setEntryCount] = useState<number | null>(null);
   const [freshNotifs, setFreshNotifs] = useState<Set<number>>(new Set());
   const [notifsLoading, setNotifsLoading] = useState(false);
   const viewRef = useRef<View>('home');
@@ -557,7 +558,9 @@ export default function App() {
     const timer = window.setTimeout(() => {
       api.getStats()
         .then((r) => {
-          if (!stop && Number.isFinite(r.members)) setMemberCount(r.members);
+          if (stop) return;
+          if (Number.isFinite(r.members)) setMemberCount(r.members);
+          if (Number.isFinite(r.entries)) setEntryCount(r.entries);
         })
         .catch(() => undefined);
     }, 1200);
@@ -1728,8 +1731,11 @@ export default function App() {
         neoprofile
       </button>
       {memberCount !== null && (
-        <span className="nb-strip-count" title="e-postasını doğrulayıp hesabını aktive eden üye sayısı">
-          üye: {memberCount}
+        <span
+          className="nb-strip-count"
+          title={`üye: ${memberCount}${entryCount !== null ? ` · entry: ${entryCount}` : ''}`}
+        >
+          {memberCount}{entryCount !== null ? ` | ${entryCount}` : ''}
         </span>
       )}
     </nav>
