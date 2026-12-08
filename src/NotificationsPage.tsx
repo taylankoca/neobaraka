@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import {
-  AtSign, BookOpen, Bell, BellOff, Eye, Heart, Image as ImageIcon, MessageCircle, Paperclip, Star, ThumbsDown, ThumbsUp, UserPlus,
+  AtSign, BookOpen, Bell, BellOff, Eye, FolderInput, Heart, Image as ImageIcon, MessageCircle, Paperclip, Star, ThumbsDown, ThumbsUp, UserPlus,
 } from 'lucide-react';
 import { dayBucket, decodeText, formatDate, timeAgo, type NbNotification } from './api';
 
@@ -18,6 +18,7 @@ const KINDS: Record<string, Kind> = {
   photo_view: { icon: Eye, tone: 'gray' },
   attachment_comment: { icon: Paperclip, tone: 'pink' },
   neobook: { icon: BookOpen, tone: 'violet' },
+  entry_moved: { icon: FolderInput, tone: 'amber' },
 };
 
 const BUCKETS = ['bugün', 'dün', 'bu hafta', 'daha eski'] as const;
@@ -42,6 +43,8 @@ function describe(n: NbNotification): string {
       return raw || 'sana mesaj gönderdi';
     case 'neobook':
       return raw || 'neoprofile sayfana yorum yazdı';
+    case 'entry_moved':
+      return raw || 'entry’n başka başlığa taşındı';
     default:
       return raw || 'bir şey yaptı';
   }

@@ -168,6 +168,10 @@ export type NbTitleDetail = {
   title: string;
   slug: string;
   entries: NbEntry[];
+  redirect?: boolean;
+  fromId?: number;
+  fromTitle?: string;
+  fromSlug?: string;
 };
 
 export type NbConversation = {
@@ -221,6 +225,9 @@ export type NbNotification = {
   date: string;
   isRead?: boolean;
   entryId?: number;
+  titleId?: number;
+  title?: string;
+  slug?: string;
 };
 
 type ApiError = Error & { status?: number; code?: string };

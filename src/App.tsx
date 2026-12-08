@@ -247,6 +247,10 @@ export default function App() {
 
   const loadTitleDetail = async (idOrSlug: string | number) => {
     const detail = await api.getTitle(idOrSlug);
+    if (detail.redirect) {
+      const key = detail.slug || String(detail.id);
+      navigate(`/baslik/${encodeURIComponent(key)}`, { replace: true });
+    }
     setSelectedTitle(detail);
     return detail;
   };
@@ -1550,6 +1554,9 @@ export default function App() {
             onEntry={navigateToEntry}
             onOpen={(n) => {
               if (n.entryId) navigateToEntry(n.entryId);
+              else if (n.type === 'entry_moved' && (n.slug || n.titleId)) {
+                navigate(`/baslik/${encodeURIComponent(n.slug || String(n.titleId))}`);
+              }
               else if (n.type === 'message' && n.user) continueChat(n.user, '');
               else if (n.type === 'neobook') navigate(`/neoprofile/${encodeURIComponent(decodeText(currentUser.username))}`);
               else if (n.type === 'follow' || n.type === 'mention') {

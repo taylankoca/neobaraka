@@ -65,9 +65,7 @@ const REACTIONS: { key: NbReactionKey; emoji: string; label: string }[] = [
 const NO_REACTIONS: NbReactions = { counts: {}, mine: null };
 
 function clock(value: string) {
-  const full = formatDate(value);
-  const parts = full.split('\u00a0');
-  return parts[1] || full;
+  return formatDate(value);
 }
 
 function nickColor(name: string) {
