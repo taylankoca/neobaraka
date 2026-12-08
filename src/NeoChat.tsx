@@ -666,8 +666,8 @@ export default function NeoChat({
     const q = sideQuery.trim().toLocaleLowerCase('tr-TR').replace(/^@/, '').replace(/^#/, '');
     if (!q) return [] as SideHit[];
 
-    const nickBy = new Map(nicks.map((n) => [n.username.toLowerCase(), n]));
-    const personBy = new Map(people.map((p) => [p.username.toLowerCase(), p]));
+    const nickBy = new Map<string, NbNick>(nicks.map((n) => [n.username.toLowerCase(), n]));
+    const personBy = new Map<string, NbPerson>(people.map((p) => [p.username.toLowerCase(), p]));
     const names = new Set<string>();
     nicks.forEach((n) => names.add(n.username));
     people.forEach((p) => names.add(p.username));
@@ -678,7 +678,7 @@ export default function NeoChat({
       channels.push({ kind: 'channel', id: '#zurna', label: '#zurna' });
     }
 
-    const scored: { score: number; hit: SideHit }[] = [];
+    const scored: { score: number; hit: Extract<SideHit, { kind: 'person' }> }[] = [];
     names.forEach((name) => {
       const nick = decodeText(name);
       if (nick.toLowerCase() === me.toLowerCase()) return;
