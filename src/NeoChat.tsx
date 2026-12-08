@@ -10,6 +10,8 @@ import {
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import './chatReactions.css';
+import './neobook.css';
+import Avatar from './Avatar';
 import {
   api,
   decodeText,
@@ -660,14 +662,21 @@ export default function NeoChat({
 
   type SideHit =
     | { kind: 'channel'; id: string; label: string }
-    | { kind: 'person'; username: string; online: boolean; lastAt: string | null; sub?: string };
+    | { kind: 'person'; username: string; online: boolean; lastAt: string | null; avatar?: string | null; sub?: string };
+
+  const personBy = useMemo(
+    () => new Map<string, NbPerson>(people.map((p) => [p.username.toLowerCase(), p])),
+    [people],
+  );
+  const nickBy = useMemo(
+    () => new Map<string, NbNick>(nicks.map((n) => [n.username.toLowerCase(), n])),
+    [nicks],
+  );
 
   const sideHits = useMemo(() => {
     const q = sideQuery.trim().toLocaleLowerCase('tr-TR').replace(/^@/, '').replace(/^#/, '');
     if (!q) return [] as SideHit[];
 
-    const nickBy = new Map<string, NbNick>(nicks.map((n) => [n.username.toLowerCase(), n]));
-    const personBy = new Map<string, NbPerson>(people.map((p) => [p.username.toLowerCase(), p]));
     const names = new Set<string>();
     nicks.forEach((n) => names.add(n.username));
     people.forEach((p) => names.add(p.username));
@@ -694,13 +703,14 @@ export default function NeoChat({
           username: nick,
           online: !!live?.online,
           lastAt: live?.lastAt || null,
+          avatar: person?.avatar || null,
           sub: sub || undefined,
         },
       });
     });
     scored.sort((a, b) => a.score - b.score || a.hit.username.localeCompare(b.hit.username, 'tr'));
     return [...channels, ...scored.map((s) => s.hit)].slice(0, 40);
-  }, [sideQuery, nicks, people, queries, me]);
+  }, [sideQuery, nicks, people, queries, me, nickBy, personBy]);
 
   const sideActive = sideHits.length ? Math.min(sideIndex, sideHits.length - 1) : 0;
 
@@ -745,8 +755,10 @@ export default function NeoChat({
       <div className="nb-stage-body">
         <aside className="nb-mirc-side">
           <div className="nb-mirc-channels">
-            <p className="nb-rail-label">kanallar</p>
-            <label className="nb-mirc-search">
+            <div className="nbk-side-head">
+              <span>kanallar</span>
+            </div>
+            <label className="nbk-search">
               <Search size={14} strokeWidth={1.8} aria-hidden />
               <input
                 value={sideQuery}
@@ -767,50 +779,77 @@ export default function NeoChat({
             </label>
             {sideOpen && sideQuery.trim() && (
               <ul className="nb-mirc-suggest" role="listbox" aria-label="arama sonuçları">
-                {sideHits.length === 0 && <li className="nb-rail-empty">sonuç yok</li>}
+                {sideHits.length === 0 && <li className="nbk-note">sonuç yok</li>}
                 {sideHits.map((hit, index) => (
                   <li key={hit.kind === 'channel' ? hit.id : `@${hit.username}`} role="option" aria-selected={index === sideActive}>
-                    <button
-                      type="button"
-                      className={`nb-rail-item ${index === sideActive ? 'is-on' : ''}${hit.kind === 'person' && !hit.online ? ' is-off' : ''}`}
-                      style={hit.kind === 'person' && hit.online ? { color: nickColor(hit.username) } : undefined}
-                      title={hit.kind === 'person' ? ago(hit.lastAt) : undefined}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => pickSide(hit)}
-                    >
-                      {hit.kind === 'channel' ? (
-                        hit.label
-                      ) : (
-                        <>
+                    {hit.kind === 'channel' ? (
+                      <button
+                        type="button"
+                        className={`nb-mirc-chan ${index === sideActive ? 'is-on' : ''}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => pickSide(hit)}
+                      >
+                        {hit.label}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`nbk-person ${index === sideActive ? 'is-on' : ''}`}
+                        title={ago(hit.lastAt)}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => pickSide(hit)}
+                      >
+                        <span className="nb-mirc-ava">
+                          <Avatar name={hit.username} src={hit.avatar} size={30} />
                           <span className={`nb-presence ${hit.online ? 'is-on' : ''}`} aria-hidden="true" />
-                          <span className="nb-mirc-hit">
-                            <strong>@{hit.username}</strong>
-                            {hit.sub && <small>{hit.sub}</small>}
-                          </span>
-                        </>
-                      )}
-                    </button>
+                        </span>
+                        <span className="nbk-person-text">
+                          <strong>@{hit.username}</strong>
+                          {hit.sub && <small>{hit.sub}</small>}
+                        </span>
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
-            <button
-              type="button"
-              className={`nb-rail-item ${active === '#zurna' ? 'is-on' : ''}`}
-              onClick={() => { setActive('#zurna'); setReplyTo(null); }}
-            >
-              #zurna
-            </button>
-            {queries.map((tab) => (
+            <div className="nb-mirc-chan-list">
               <button
-                key={tab.username}
                 type="button"
-                className={`nb-rail-item ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}
-                onClick={() => openQuery(tab.username)}
+                className={`nb-mirc-chan ${active === '#zurna' ? 'is-on' : ''}`}
+                onClick={() => { setActive('#zurna'); setReplyTo(null); }}
               >
-                @{tab.username}
+                #zurna
               </button>
-            ))}
+            </div>
+            {queries.length > 0 && (
+              <ul className="nbk-people nb-mirc-dms">
+                {queries.map((tab) => {
+                  const person = personBy.get(tab.username.toLowerCase());
+                  const live = nickBy.get(tab.username.toLowerCase());
+                  const sub = [person?.fullName, person?.dept].filter(Boolean).map((v) => decodeText(v || '')).join(' · ');
+                  return (
+                    <li key={tab.username}>
+                      <button
+                        type="button"
+                        className={`nbk-person ${active === `@${tab.username}` ? 'is-on' : ''} ${tab.hot ? 'is-hot' : ''}`}
+                        title={ago(live?.lastAt || null)}
+                        onClick={() => openQuery(tab.username)}
+                      >
+                        <span className="nb-mirc-ava">
+                          <Avatar name={tab.username} src={person?.avatar} size={30} />
+                          <span className={`nb-presence ${live?.online ? 'is-on' : ''}`} aria-hidden="true" />
+                        </span>
+                        <span className="nbk-person-text">
+                          <strong>@{tab.username}</strong>
+                          {sub ? <small>{sub}</small> : live?.online ? <small>çevrimiçi</small> : null}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         </aside>
         <div className="nb-stage-main">

@@ -854,34 +854,6 @@ input, textarea, select {
   padding-bottom: 8px;
 }
 
-.nb-mirc-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 10px 8px;
-  padding: 0 9px;
-  height: 30px;
-  border: 1px solid var(--color-metu-border);
-  border-radius: 8px;
-  background: #fff;
-  color: #888;
-  flex-shrink: 0;
-}
-
-.nb-mirc-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: 13px;
-  color: var(--color-metu-text);
-}
-
-.nb-mirc-search:focus-within {
-  border-color: var(--color-metu-red);
-}
-
 .nb-mirc-suggest {
   margin: 0 0 6px;
   padding: 0;
@@ -892,32 +864,67 @@ input, textarea, select {
   flex-shrink: 0;
 }
 
-.nb-mirc-hit {
+.nb-mirc-chan-list {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  line-height: 1.3;
+  gap: 6px;
+  padding: 0 10px 8px;
+  flex-shrink: 0;
 }
 
-.nb-mirc-hit strong {
-  overflow: hidden;
+.nb-mirc-chan {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--color-metu-border);
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
   font-size: 13px;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--color-metu-text);
 }
 
-.nb-mirc-hit small {
-  overflow: hidden;
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #888;
+.nb-mirc-suggest .nb-mirc-chan {
+  width: calc(100% - 20px);
+  margin: 4px 10px;
 }
 
-.nb-mirc-channels .nb-rail-item {
-  align-items: center;
-  gap: 8px;
+.nb-mirc-chan:hover {
+  background: #e9e9e9;
+}
+
+.nb-mirc-chan.is-on {
+  border-color: var(--color-metu-red);
+  background: #fff;
+  box-shadow: inset 3px 0 0 var(--color-metu-red);
+  color: var(--color-metu-dark-red);
+}
+
+.nb-mirc-dms {
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--color-metu-border);
+  padding-top: 4px;
+}
+
+.nb-mirc-ava {
+  position: relative;
+  flex: none;
+}
+
+.nb-mirc-ava .nb-presence {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  margin: 0;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #f2f2f2;
+}
+
+.nbk-person.is-hot strong {
+  color: var(--color-metu-red);
 }
 
 .nb-stage-main {
