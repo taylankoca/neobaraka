@@ -172,6 +172,10 @@ export type NbTitleDetail = {
   fromId?: number;
   fromTitle?: string;
   fromSlug?: string;
+  soleBkz?: boolean;
+  toId?: number;
+  toTitle?: string;
+  toSlug?: string;
 };
 
 export type NbConversation = {
@@ -378,8 +382,10 @@ export const api = {
       `/titles?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}${fresh ? `&_=${Date.now()}` : ''}`,
       fresh ? { cache: 'no-store' } : {},
     ),
-  getTitle: (idOrSlug: string | number, sort: 'new' | 'old' = 'old') =>
-    request<NbTitleDetail>(`/titles/${encodeURIComponent(String(idOrSlug))}?sort=${sort}`),
+  getTitle: (idOrSlug: string | number, sort: 'new' | 'old' = 'old', opts?: { stay?: boolean }) =>
+    request<NbTitleDetail>(
+      `/titles/${encodeURIComponent(String(idOrSlug))}?sort=${sort}${opts?.stay ? '&stay=1' : ''}`,
+    ),
   createTitle: (title: string) =>
     request<NbTitle>('/titles', { method: 'POST', body: JSON.stringify({ title }) }),
   createEntry: (titleId: string | number, content: string, anonymous = false) =>

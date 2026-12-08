@@ -122,6 +122,7 @@ export default function App() {
   const [titlesBlink, setTitlesBlink] = useState(false);
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedTitle, setSelectedTitle] = useState<NbTitleDetail | null>(seed?.title ?? null);
+  const [bkzFrom, setBkzFrom] = useState<{ id: number; title: string; slug: string } | null>(null);
   const [popular, setPopular] = useState<NbEntry[]>([]);
   const [badi, setBadi] = useState<NbEntry[]>([]);
   const [soloEntry, setSoloEntry] = useState<NbEntry | null>(null);
@@ -245,11 +246,19 @@ export default function App() {
     }
   };
 
-  const loadTitleDetail = async (idOrSlug: string | number) => {
-    const detail = await api.getTitle(idOrSlug);
-    if (detail.redirect) {
+  const loadTitleDetail = async (idOrSlug: string | number, opts?: { stay?: boolean }) => {
+    const detail = await api.getTitle(idOrSlug, 'old', opts);
+    if (detail.redirect && detail.fromId && detail.fromTitle) {
+      const from = {
+        id: detail.fromId,
+        title: detail.fromTitle,
+        slug: detail.fromSlug || String(detail.fromId),
+      };
+      setBkzFrom(from);
       const key = detail.slug || String(detail.id);
-      navigate(`/baslik/${encodeURIComponent(key)}`, { replace: true });
+      navigate(`/baslik/${encodeURIComponent(key)}`, { replace: true, state: { bkzFrom: from } });
+    } else if (opts?.stay) {
+      setBkzFrom(null);
     }
     setSelectedTitle(detail);
     return detail;
@@ -399,9 +408,17 @@ export default function App() {
     }
     if (path.startsWith('/baslik/')) {
       const slug = decodeText(path.replace('/baslik/', '').split('/')[0]);
+      const stay = new URLSearchParams(location.search).get('stay') === '1';
+      const fromState = (location.state as { bkzFrom?: { id: number; title: string; slug: string } } | null)?.bkzFrom || null;
       setView('home');
       setSearchQuery('');
-      loadTitleDetail(slug).catch(() => showFlash('başlık bulunamadı'));
+      loadTitleDetail(slug, { stay })
+        .then((detail) => {
+          if (detail.redirect) return;
+          if (fromState) setBkzFrom(fromState);
+          else if (!stay) setBkzFrom(null);
+        })
+        .catch(() => showFlash('başlık bulunamadı'));
     } else if (path.startsWith('/girdi/')) {
       const id = path.replace('/girdi/', '').split('/')[0];
       setSearchQuery(`#${id}`);
@@ -444,7 +461,7 @@ export default function App() {
         loadTitleDetail(titles[0].id).catch(() => undefined);
       }
     }
-  }, [location.pathname]);
+  }, [location.pathname, location.search, location.state]);
 
   useEffect(() => {
     if (view !== 'signup') return;
@@ -621,9 +638,11 @@ export default function App() {
     };
   }, [isLoggedIn]);
 
-  const navigateToTitle = (title: NbTitle | NbTitleDetail) => {
+  const navigateToTitle = (title: NbTitle | NbTitleDetail, opts?: { stay?: boolean }) => {
     const key = title.slug || String(title.id);
-    navigate(`/baslik/${encodeURIComponent(key)}`);
+    const q = opts?.stay ? '?stay=1' : '';
+    setBkzFrom(null);
+    navigate(`/baslik/${encodeURIComponent(key)}${q}`);
   };
 
   const openTitleByName = async (raw: string) => {
@@ -809,7 +828,9 @@ export default function App() {
           showFlash(err.message || 'ekler yüklenemedi');
         }
       }
-      await loadTitleDetail(selectedTitle.id);
+      await loadTitleDetail(selectedTitle.id, {
+        stay: new URLSearchParams(location.search).get('stay') === '1',
+      });
       await loadTitles(debouncedQuery, titlePage);
       setNewEntryContent('');
       setPendingAtts([]);
@@ -1660,6 +1681,32 @@ export default function App() {
         return (
           <div className="nb-page nb-reel" key={selectedTitle.id}>
             <div className="nb-reel-cover mb-8">
+              {bkzFrom && (
+                <p className="nb-bkz-note">
+                  <span>«{decodeText(bkzFrom.title)}»</span> buraya yönlendirdi.
+                  {' '}
+                  <button
+                    type="button"
+                    className="nb-link"
+                    onClick={() => navigate(`/baslik/${encodeURIComponent(bkzFrom.slug || String(bkzFrom.id))}?stay=1`)}
+                  >
+                    o başlığı da gör
+                  </button>
+                </p>
+              )}
+              {selectedTitle.soleBkz && selectedTitle.toTitle && (
+                <p className="nb-bkz-note">
+                  asıl başlık:{' '}
+                  <button
+                    type="button"
+                    className="nb-link"
+                    onClick={() => navigate(`/baslik/${encodeURIComponent(selectedTitle.toSlug || String(selectedTitle.toId))}`)}
+                  >
+                    {decodeText(selectedTitle.toTitle)}
+                  </button>
+                  . buraya da entry girebilirsin.
+                </p>
+              )}
               <div className="flex items-end justify-between gap-4 border-b border-metu-border pb-3">
                 <h1 className="text-2xl sm:text-3xl leading-tight">{decodeText(selectedTitle.title)}</h1>
                 <div className="flex items-center gap-3 text-metu-gray shrink-0">

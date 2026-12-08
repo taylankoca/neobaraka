@@ -191,6 +191,17 @@ input, textarea, select {
   text-underline-offset: 3px;
 }
 
+.nb-bkz-note {
+  margin: 0 0 0.85rem;
+  font-size: 0.78em;
+  line-height: 1.45;
+  color: var(--color-metu-gray);
+}
+
+.nb-bkz-note span {
+  color: var(--color-metu-text);
+}
+
 .nb-ext {
   display: inline-block;
   margin-left: 0.12em;
