@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Avatar from './Avatar';
 import MathView from './MathView';
@@ -7,11 +8,65 @@ import {
   decodeText,
   type NbCourse,
   type NbCourseFriend,
+  type NbCourseLang,
   type NbCourseLesson,
   type NbCourseProgress,
   type NbCourseQuestion,
 } from './api';
 import './neocourse.css';
+
+const LANG_KEY = 'nb_neocourse_lang';
+
+const UI = {
+  en: {
+    courses: 'courses',
+    search: 'search courses…',
+    chapter: 'chapter',
+    questions: 'questions',
+    loading: 'loading…',
+    notFound: 'lesson not found.',
+    noCourse: 'no matching course.',
+    friends: 'friends XP',
+    loginBoard: 'sign in',
+    loginBoardRest: ' to see the board.',
+    emptyBoard: 'no XP yet. land the first correct answer.',
+    check: 'check',
+    loginSolve: 'sign in to solve',
+    continue: 'continue',
+    retry: 'try again',
+    correctXp: (n: number) => `correct · +${n} XP`,
+    correctHad: 'correct · you already had XP here',
+    wrong: 'wrong · try again',
+    doneTitle: 'chapter done',
+    doneBody: (xp: number) => `you collected ${xp} XP on this topic.`,
+    backCourse: 'back to course',
+    noQuestions: 'no questions.',
+  },
+  tr: {
+    courses: 'dersler',
+    search: 'kurs ara…',
+    chapter: 'bölüm',
+    questions: 'soru',
+    loading: 'yükleniyor…',
+    notFound: 'ders bulunamadı.',
+    noCourse: 'eşleşen kurs yok.',
+    friends: 'arkadaş XP',
+    loginBoard: 'giriş yap',
+    loginBoardRest: ' ki sıralamayı gör.',
+    emptyBoard: 'henüz XP yok. ilk doğru cevap sende olsun.',
+    check: 'kontrol et',
+    loginSolve: 'giriş yapıp çöz',
+    continue: 'devam',
+    retry: 'tekrar dene',
+    correctXp: (n: number) => `doğru · +${n} XP`,
+    correctHad: 'doğru · bu sorudan XP’n zaten vardı',
+    wrong: 'yanlış · bir daha dene',
+    doneTitle: 'bölüm bitti',
+    doneBody: (xp: number) => `bu konuda ${xp} XP topladın.`,
+    backCourse: 'derse dön',
+    noQuestions: 'soru yok.',
+  },
+} as const;
 
 function TexBits({ text }: { text: string }) {
   if (!text.includes('\\')) return <>{text}</>;
@@ -26,6 +81,32 @@ function coursePathParts(pathname: string) {
   };
 }
 
+function readLang(): NbCourseLang {
+  try {
+    const raw = localStorage.getItem(LANG_KEY);
+    if (raw === 'tr' || raw === 'en') return raw;
+  } catch {
+    /* ignore */
+  }
+  return 'tr';
+}
+
+function courseMatches(course: NbCourse, q: string) {
+  if (!q) return true;
+  const hay = [
+    course.code,
+    course.title,
+    course.titleEn,
+    course.titleTr,
+    course.blurb,
+    ...(course.chapters || []).flatMap((ch) => [ch.title, ch.titleEn, ch.titleTr, ch.blurb]),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLocaleLowerCase('tr');
+  return hay.includes(q);
+}
+
 export default function NeoCourse({
   isLoggedIn,
   onLogin,
@@ -36,6 +117,8 @@ export default function NeoCourse({
   const navigate = useNavigate();
   const location = useLocation();
   const { courseId, chapterId } = coursePathParts(location.pathname);
+  const [lang, setLang] = useState<NbCourseLang>(readLang);
+  const [query, setQuery] = useState('');
   const [courses, setCourses] = useState<NbCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [lesson, setLesson] = useState<NbCourseLesson | null>(null);
@@ -48,9 +131,15 @@ export default function NeoCourse({
   const [result, setResult] = useState<{ correct: boolean; explain: string; xpGained: number } | null>(null);
   const [flashXp, setFlashXp] = useState<number | null>(null);
 
+  const t = UI[lang];
+  const filtered = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase('tr');
+    return courses.filter((c) => courseMatches(c, q));
+  }, [courses, query]);
+
   const activeCourse = useMemo(
-    () => courses.find((c) => c.id === (courseId || 'math120')) || courses[0] || null,
-    [courses, courseId],
+    () => filtered.find((c) => c.id === courseId) || courses.find((c) => c.id === (courseId || 'math120')) || filtered[0] || courses[0] || null,
+    [courses, filtered, courseId],
   );
 
   const lessonId = !chapterId
@@ -59,10 +148,15 @@ export default function NeoCourse({
       ? 'math120-14-3'
       : `math120-${chapterId}`;
 
+  const changeLang = (next: NbCourseLang) => {
+    setLang(next);
+    try { localStorage.setItem(LANG_KEY, next); } catch { /* ignore */ }
+  };
+
   useEffect(() => {
     let live = true;
     setLoading(true);
-    api.getCourses()
+    api.getCourses(lang)
       .then((res) => {
         if (!live) return;
         setCourses(res.courses || []);
@@ -76,7 +170,7 @@ export default function NeoCourse({
     return () => {
       live = false;
     };
-  }, [isLoggedIn]);
+  }, [isLoggedIn, lang]);
 
   useEffect(() => {
     if (!courseId && courses[0]) {
@@ -97,7 +191,7 @@ export default function NeoCourse({
     }
     let live = true;
     setBusy(true);
-    api.getCourseLesson(lessonId)
+    api.getCourseLesson(lessonId, lang)
       .then((res) => {
         if (!live) return;
         const list = res.questions || [];
@@ -122,7 +216,7 @@ export default function NeoCourse({
     return () => {
       live = false;
     };
-  }, [lessonId, isLoggedIn]);
+  }, [lessonId, isLoggedIn, lang]);
 
   const question = questions[index] || null;
   const answeredSet = useMemo(() => new Set(progress?.answered || []), [progress]);
@@ -139,7 +233,7 @@ export default function NeoCourse({
     }
     setBusy(true);
     try {
-      const res = await api.answerCourseQuestion(lessonId, question.id, picked);
+      const res = await api.answerCourseQuestion(lessonId, question.id, picked, lang);
       setResult({ correct: res.correct, explain: res.explain, xpGained: res.xpGained });
       setProgress(res.progress);
       setFriends(res.friends || []);
@@ -148,7 +242,7 @@ export default function NeoCourse({
         window.setTimeout(() => setFlashXp(null), 1400);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'cevap gönderilemedi';
+      const message = err instanceof Error ? err.message : 'error';
       setResult({ correct: false, explain: message, xpGained: 0 });
     } finally {
       setBusy(false);
@@ -175,23 +269,42 @@ export default function NeoCourse({
 
   return (
     <section className="nc-stage">
-      <aside className="nc-side" aria-label="dersler">
-        <div className="nc-side-head">dersler</div>
-        {loading && courses.length === 0 ? (
-          <p className="nbk-note" style={{ padding: '0 14px' }}>yükleniyor…</p>
-        ) : (
-          courses.map((course) => (
-            <button
-              key={course.id}
-              type="button"
-              className={`nc-course ${activeCourse?.id === course.id ? 'is-on' : ''}`}
-              onClick={() => navigate(`/neocourse/${course.id}`)}
-            >
-              <strong>{course.code}</strong>
-              <span>{course.title}</span>
-            </button>
-          ))
-        )}
+      <aside className="nc-side" aria-label={t.courses}>
+        <div className="nc-side-head">
+          <span>{t.courses}</span>
+          <div className="nc-lang" role="group" aria-label="language">
+            <button type="button" className={lang === 'tr' ? 'is-on' : ''} onClick={() => changeLang('tr')}>TR</button>
+            <button type="button" className={lang === 'en' ? 'is-on' : ''} onClick={() => changeLang('en')}>EN</button>
+          </div>
+        </div>
+        <label className="nc-search">
+          <Search size={14} strokeWidth={1.8} aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t.search}
+            aria-label={t.search}
+          />
+        </label>
+        <div className="nc-course-list">
+          {loading && courses.length === 0 ? (
+            <p className="nbk-note" style={{ padding: '0 14px' }}>{t.loading}</p>
+          ) : filtered.length === 0 ? (
+            <p className="nbk-note" style={{ padding: '0 14px' }}>{t.noCourse}</p>
+          ) : (
+            filtered.map((course) => (
+              <button
+                key={course.id}
+                type="button"
+                className={`nc-course ${activeCourse?.id === course.id ? 'is-on' : ''}`}
+                onClick={() => navigate(`/neocourse/${course.id}`)}
+              >
+                <strong>{course.code}</strong>
+                <span>{course.title}</span>
+              </button>
+            ))
+          )}
+        </div>
       </aside>
 
       <div className="nc-main">
@@ -210,9 +323,9 @@ export default function NeoCourse({
                   onClick={() => navigate(`/neocourse/${activeCourse.id}/${encodeURIComponent(ch.id)}`)}
                 >
                   <span>
-                    <em>chapter {ch.id}</em>
+                    <em>{t.chapter} {ch.id}</em>
                     <strong>{ch.title}</strong>
-                    <span className="nc-meta">{ch.blurb} · {ch.questionCount} soru</span>
+                    <span className="nc-meta">{ch.blurb} · {ch.questionCount} {t.questions}</span>
                   </span>
                   <span className="nc-xp-pill">{ch.xp} XP</span>
                 </button>
@@ -227,7 +340,7 @@ export default function NeoCourse({
               ← {activeCourse?.code || 'MATH 120'}
             </button>
             {!lesson ? (
-              <p className="nc-empty">{busy ? 'ders yükleniyor…' : 'ders bulunamadı.'}</p>
+              <p className="nc-empty">{busy ? t.loading : t.notFound}</p>
             ) : (
               <div className="nc-lesson">
                 <div className="nc-drill">
@@ -239,14 +352,14 @@ export default function NeoCourse({
 
                   {finished ? (
                     <div className="nc-done">
-                      <h3>chapter bitti</h3>
-                      <p>bu konuda {progress?.xp || 0} XP topladın. arkadaş tablosundan kıyasla.</p>
+                      <h3>{t.doneTitle}</h3>
+                      <p>{t.doneBody(progress?.xp || 0)}</p>
                       <button type="button" className="nb-btn" onClick={() => navigate(`/neocourse/${activeCourse?.id || 'math120'}`)}>
-                        derse dön
+                        {t.backCourse}
                       </button>
                     </div>
                   ) : !question ? (
-                    <p className="nc-empty">soru yok.</p>
+                    <p className="nc-empty">{t.noQuestions}</p>
                   ) : (
                     <div className="nc-q">
                       <p className="nc-q-prompt">{question.prompt}</p>
@@ -279,19 +392,19 @@ export default function NeoCourse({
                       {result && (
                         <div className={`nc-feedback ${result.correct ? 'is-good' : 'is-bad'}`}>
                           {result.correct
-                            ? (result.xpGained > 0 ? `doğru · +${result.xpGained} XP` : 'doğru · bu sorudan XP’n zaten vardı')
-                            : 'yanlış · bir daha dene'}
+                            ? (result.xpGained > 0 ? t.correctXp(result.xpGained) : t.correctHad)
+                            : t.wrong}
                           <div style={{ marginTop: 6 }}>{result.explain}</div>
                         </div>
                       )}
                       <div className="nc-actions">
                         {!result ? (
                           <button type="button" className="nb-btn" disabled={picked === null || busy} onClick={submit}>
-                            {isLoggedIn ? 'kontrol et' : 'giriş yapıp çöz'}
+                            {isLoggedIn ? t.check : t.loginSolve}
                           </button>
                         ) : (
                           <button type="button" className="nb-btn" onClick={next}>
-                            {result.correct ? 'devam' : 'tekrar dene'}
+                            {result.correct ? t.continue : t.retry}
                           </button>
                         )}
                       </div>
@@ -299,20 +412,20 @@ export default function NeoCourse({
                   )}
                 </div>
 
-                <aside className="nc-friends" aria-label="arkadaş XP">
-                  <h3>arkadaş XP</h3>
+                <aside className="nc-friends" aria-label={t.friends}>
+                  <h3>{t.friends}</h3>
                   {!isLoggedIn ? (
                     <p className="nc-gate">
-                      sıralamayı görmek için{' '}
-                      <button type="button" className="nb-link" onClick={onLogin}>giriş yap</button>.
+                      <button type="button" className="nb-link" onClick={onLogin}>{t.loginBoard}</button>
+                      {t.loginBoardRest}
                     </p>
                   ) : friends.length === 0 ? (
-                    <p className="nc-gate">henüz XP yok. ilk doğru cevap sende olsun.</p>
+                    <p className="nc-gate">{t.emptyBoard}</p>
                   ) : (
                     friends.map((f) => (
                       <div key={f.username} className={`nc-friend ${f.me ? 'is-me' : ''}`}>
                         <Avatar name={decodeText(f.username)} src={f.avatar} size={28} />
-                        <span>@{decodeText(f.username)}{f.me ? ' (sen)' : ''}</span>
+                        <span>@{decodeText(f.username)}{f.me ? (lang === 'tr' ? ' (sen)' : ' (you)') : ''}</span>
                         <span className="nc-xp">{f.xp}</span>
                       </div>
                     ))

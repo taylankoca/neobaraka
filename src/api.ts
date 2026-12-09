@@ -234,10 +234,14 @@ export type NbNotification = {
   slug?: string;
 };
 
+export type NbCourseLang = 'en' | 'tr';
+
 export type NbCourseChapter = {
   id: string;
   lessonId: string;
   title: string;
+  titleEn?: string;
+  titleTr?: string;
   blurb: string;
   questionCount: number;
   xp: number;
@@ -247,6 +251,8 @@ export type NbCourse = {
   id: string;
   code: string;
   title: string;
+  titleEn?: string;
+  titleTr?: string;
   blurb: string;
   chapters: NbCourseChapter[];
 };
@@ -601,17 +607,20 @@ export const api = {
   getStats: () => request<{ members: number; entries: number }>('/stats'),
   peekUnreadNotifications: () => request<{ unreadCount: number }>('/notifications?peek=1'),
   markNotificationsRead: () => request<void>('/notifications', { method: 'POST' }),
-  getCourses: () =>
-    request<{ courses: NbCourse[]; loggedIn: boolean }>('/neocourse'),
-  getCourseLesson: (lessonId: string) =>
+  getCourses: (lang: NbCourseLang = 'en') =>
+    request<{ courses: NbCourse[]; loggedIn: boolean; lang: NbCourseLang }>(
+      `/neocourse?lang=${encodeURIComponent(lang)}`,
+    ),
+  getCourseLesson: (lessonId: string, lang: NbCourseLang = 'en') =>
     request<{
       lesson: NbCourseLesson;
       questions: NbCourseQuestion[];
       progress: NbCourseProgress;
       friends: NbCourseFriend[];
       loggedIn: boolean;
-    }>(`/neocourse/lessons/${encodeURIComponent(lessonId)}`),
-  answerCourseQuestion: (lessonId: string, questionId: string, choice: number) =>
+      lang: NbCourseLang;
+    }>(`/neocourse/lessons/${encodeURIComponent(lessonId)}?lang=${encodeURIComponent(lang)}`),
+  answerCourseQuestion: (lessonId: string, questionId: string, choice: number, lang: NbCourseLang = 'en') =>
     request<{
       correct: boolean;
       xpGained: number;
@@ -620,6 +629,6 @@ export const api = {
       friends: NbCourseFriend[];
     }>(`/neocourse/lessons/${encodeURIComponent(lessonId)}`, {
       method: 'POST',
-      body: JSON.stringify({ questionId, choice }),
+      body: JSON.stringify({ questionId, choice, lang }),
     }),
 };

@@ -87,7 +87,8 @@ input, textarea, select {
 
 .nb-side,
 .nb-mirc-side,
-.nb-ai-side {
+.nb-ai-side,
+.nc-side {
   width: 288px;
   background: #f2f2f2;
   border-right: 1px solid var(--color-metu-border);
