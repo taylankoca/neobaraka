@@ -41,6 +41,7 @@ const UI = {
     doneBody: (xp: number) => `you collected ${xp} XP on this topic.`,
     backCourse: 'back to course',
     noQuestions: 'no questions.',
+    beta: 'This section is in testing.',
   },
   tr: {
     courses: 'dersler',
@@ -65,6 +66,7 @@ const UI = {
     doneBody: (xp: number) => `bu konuda ${xp} XP topladın.`,
     backCourse: 'derse dön',
     noQuestions: 'soru yok.',
+    beta: 'Bu bölüm test aşamasındadır.',
   },
 } as const;
 
@@ -304,6 +306,7 @@ export default function NeoCourse({
       </aside>
 
       <div className="nc-main">
+        <p className="nc-beta" role="status">{t.beta}</p>
         {!lessonId && activeCourse && (
           <>
             <div className="nc-hero">
