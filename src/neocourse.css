@@ -260,6 +260,21 @@
   margin: 0 0 12px;
 }
 
+.nc-q-prompt mjx-container,
+.nc-choice mjx-container,
+.nc-feedback mjx-container {
+  display: inline !important;
+  margin: 0 0.12em !important;
+  vertical-align: -0.12em;
+}
+
+.nc-q-math mjx-container {
+  display: block !important;
+  margin: 0.2em auto !important;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 .nc-q-math {
   margin: 0 0 16px;
   padding: 12px 14px;

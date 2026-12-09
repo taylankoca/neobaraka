@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Avatar from './Avatar';
-import MathView from './MathView';
+import MathView, { MathProvider, MathText } from './MathView';
 import {
   api,
   decodeText,
@@ -67,11 +67,6 @@ const UI = {
     noQuestions: 'soru yok.',
   },
 } as const;
-
-function TexBits({ text }: { text: string }) {
-  if (!text.includes('\\')) return <>{text}</>;
-  return <MathView tex={text} display={false} />;
-}
 
 function coursePathParts(pathname: string) {
   const bits = pathname.replace(/^\/neocourse\/?/i, '').split('/').filter(Boolean);
@@ -268,6 +263,7 @@ export default function NeoCourse({
   };
 
   return (
+    <MathProvider>
     <section className="nc-stage">
       <aside className="nc-side" aria-label={t.courses}>
         <div className="nc-side-head">
@@ -362,7 +358,7 @@ export default function NeoCourse({
                     <p className="nc-empty">{t.noQuestions}</p>
                   ) : (
                     <div className="nc-q">
-                      <p className="nc-q-prompt">{question.prompt}</p>
+                      <p className="nc-q-prompt"><MathText text={question.prompt} /></p>
                       {question.math && (
                         <div className="nc-q-math">
                           <MathView tex={question.math} display />
@@ -384,7 +380,7 @@ export default function NeoCourse({
                               disabled={!!result || busy}
                               onClick={() => setPicked(i)}
                             >
-                              <TexBits text={choice} />
+                              <MathText text={choice} />
                             </button>
                           );
                         })}
@@ -394,7 +390,7 @@ export default function NeoCourse({
                           {result.correct
                             ? (result.xpGained > 0 ? t.correctXp(result.xpGained) : t.correctHad)
                             : t.wrong}
-                          <div style={{ marginTop: 6 }}>{result.explain}</div>
+                          <div style={{ marginTop: 6 }}><MathText text={result.explain} /></div>
                         </div>
                       )}
                       <div className="nc-actions">
@@ -437,5 +433,6 @@ export default function NeoCourse({
         )}
       </div>
     </section>
+    </MathProvider>
   );
 }
