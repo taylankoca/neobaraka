@@ -156,10 +156,45 @@
   font-size: 14px;
 }
 
+.nc-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 18px;
+  align-items: start;
+  max-width: 980px;
+}
+
+.nc-home-main {
+  min-width: 0;
+}
+
 .nc-chapters {
   display: grid;
   gap: 10px;
-  max-width: 720px;
+}
+
+.nc-fame {
+  border: 1px solid var(--color-metu-border);
+  border-radius: 16px;
+  background: #fff;
+  padding: 14px;
+}
+
+.nc-fame h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-metu-gray);
+}
+
+.nc-rank {
+  width: 1.4rem;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--color-metu-gray);
+  text-align: right;
 }
 
 .nc-chapter {
@@ -447,7 +482,8 @@
 }
 
 @media (max-width: 900px) {
-  .nc-lesson {
+  .nc-lesson,
+  .nc-home {
     grid-template-columns: 1fr;
   }
 }

@@ -7,6 +7,7 @@ import {
   api,
   decodeText,
   type NbCourse,
+  type NbCourseFame,
   type NbCourseFriend,
   type NbCourseLang,
   type NbCourseLesson,
@@ -45,6 +46,8 @@ const UI = {
     practice: 'practice',
     noQuestions: 'no questions.',
     beta: 'This section is in testing.',
+    fame: 'hall of fame',
+    fameEmpty: 'no XP on the board yet.',
   },
   tr: {
     courses: 'dersler',
@@ -73,6 +76,8 @@ const UI = {
     practice: 'pratik',
     noQuestions: 'soru yok.',
     beta: 'Bu bölüm test aşamasındadır.',
+    fame: 'hall of fame',
+    fameEmpty: 'henüz XP tablosu boş.',
   },
 } as const;
 
@@ -123,6 +128,7 @@ export default function NeoCourse({
   const [lang, setLang] = useState<NbCourseLang>(readLang);
   const [query, setQuery] = useState('');
   const [courses, setCourses] = useState<NbCourse[]>([]);
+  const [fame, setFame] = useState<NbCourseFame[]>([]);
   const [loading, setLoading] = useState(true);
   const [lesson, setLesson] = useState<NbCourseLesson | null>(null);
   const [questions, setQuestions] = useState<NbCourseQuestion[]>([]);
@@ -165,9 +171,13 @@ export default function NeoCourse({
       .then((res) => {
         if (!live) return;
         setCourses(res.courses || []);
+        setFame(res.fame || []);
       })
       .catch(() => {
-        if (live) setCourses([]);
+        if (live) {
+          setCourses([]);
+          setFame([]);
+        }
       })
       .finally(() => {
         if (live) setLoading(false);
@@ -178,10 +188,12 @@ export default function NeoCourse({
   }, [isLoggedIn, lang]);
 
   useEffect(() => {
-    if (!courseId && courses[0]) {
+    // Only auto-pick the first course on the bare /neocourse landing — never fight leaving the section.
+    const bare = location.pathname === '/neocourse' || location.pathname === '/neocourse/';
+    if (bare && !courseId && courses[0]) {
       navigate(`/neocourse/${courses[0].id}`, { replace: true });
     }
-  }, [courseId, courses, navigate]);
+  }, [courseId, courses, navigate, location.pathname]);
 
   useEffect(() => {
     if (!lessonId) {
@@ -341,31 +353,48 @@ export default function NeoCourse({
       <div className="nc-main">
         <p className="nc-beta" role="status">{t.beta}</p>
         {!lessonId && activeCourse && (
-          <>
-            <div className="nc-hero">
-              <h1>{activeCourse.code}</h1>
-              <p><MathText text={activeCourse.blurb} /></p>
-            </div>
-            <div className="nc-chapters">
-              {activeCourse.chapters.map((ch) => (
-                <button
-                  key={ch.lessonId}
-                  type="button"
-                  className="nc-chapter"
-                  onClick={() => navigate(`/neocourse/${activeCourse.id}/${encodeURIComponent(ch.id)}`)}
-                >
-                  <span>
-                    <em>{t.chapter} {ch.id}</em>
-                    <strong><MathText text={ch.title} /></strong>
-                    <span className="nc-meta">
-                      <MathText text={ch.blurb} /> · {ch.questionCount} {t.questions}
+          <div className="nc-home">
+            <div className="nc-home-main">
+              <div className="nc-hero">
+                <h1>{activeCourse.code}</h1>
+                <p><MathText text={activeCourse.blurb} /></p>
+              </div>
+              <div className="nc-chapters">
+                {activeCourse.chapters.map((ch) => (
+                  <button
+                    key={ch.lessonId}
+                    type="button"
+                    className="nc-chapter"
+                    onClick={() => navigate(`/neocourse/${activeCourse.id}/${encodeURIComponent(ch.id)}`)}
+                  >
+                    <span>
+                      <em>{t.chapter} {ch.id}</em>
+                      <strong><MathText text={ch.title} /></strong>
+                      <span className="nc-meta">
+                        <MathText text={ch.blurb} /> · {ch.questionCount} {t.questions}
+                      </span>
                     </span>
-                  </span>
-                  <span className="nc-xp-pill">{ch.xp} XP</span>
-                </button>
-              ))}
+                    <span className="nc-xp-pill">{ch.xp} XP</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </>
+            <aside className="nc-fame" aria-label={t.fame}>
+              <h3>{t.fame}</h3>
+              {fame.length === 0 ? (
+                <p className="nc-gate">{t.fameEmpty}</p>
+              ) : (
+                fame.map((f) => (
+                  <div key={f.username} className={`nc-friend ${f.me ? 'is-me' : ''}`}>
+                    <span className="nc-rank">{f.rank}</span>
+                    <Avatar name={decodeText(f.username)} src={f.avatar} size={28} />
+                    <span>@{decodeText(f.username)}{f.me ? (lang === 'tr' ? ' (sen)' : ' (you)') : ''}</span>
+                    <span className="nc-xp">{f.xp}</span>
+                  </div>
+                ))
+              )}
+            </aside>
+          </div>
         )}
 
         {lessonId && (

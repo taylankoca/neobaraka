@@ -691,7 +691,7 @@ export default function App() {
       case 'settings': navigate('/ayarlar'); break;
       case 'chat': navigate('/neochat'); break;
       case 'book': navigate('/neoprofile'); break;
-      case 'course': navigate('/neocourse'); break;
+      case 'course': navigate('/neocourse', { replace: location.pathname.startsWith('/neocourse') }); break;
       case 'ai': navigate('/ai'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
@@ -1837,13 +1837,17 @@ export default function App() {
             setSidebarTab('all');
             titleQueryRef.current = '';
             if (titlePage !== 1 || debouncedQuery !== '') skipTitleLoad.current = true;
-            if (location.pathname !== '/') navigate('/');
+            // Leave chat / profile / course / ai and land on dictionary home.
+            if (location.pathname !== '/') navigate('/', { replace: true });
+            setView('home');
             if (titlePage !== 1) setTitlePage(1);
             if (window.innerWidth < 1024) setIsSidebarOpen(true);
             const blink = ++titleBlinkRef.current;
             const started = Date.now();
             setTitlesBlink(true);
-            const open = selectedTitle;
+            const open = (view === 'chat' || view === 'book' || view === 'course' || view === 'ai')
+              ? null
+              : selectedTitle;
             const reveal = () => {
               const wait = Math.max(0, 420 - (Date.now() - started));
               window.setTimeout(() => {

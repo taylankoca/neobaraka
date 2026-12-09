@@ -291,6 +291,10 @@ export type NbCourseFriend = {
   me: boolean;
 };
 
+export type NbCourseFame = NbCourseFriend & {
+  rank: number;
+};
+
 type ApiError = Error & { status?: number; code?: string };
 
 function getToken(): string {
@@ -608,7 +612,7 @@ export const api = {
   peekUnreadNotifications: () => request<{ unreadCount: number }>('/notifications?peek=1'),
   markNotificationsRead: () => request<void>('/notifications', { method: 'POST' }),
   getCourses: (lang: NbCourseLang = 'en') =>
-    request<{ courses: NbCourse[]; loggedIn: boolean; lang: NbCourseLang }>(
+    request<{ courses: NbCourse[]; fame: NbCourseFame[]; loggedIn: boolean; lang: NbCourseLang }>(
       `/neocourse?lang=${encodeURIComponent(lang)}`,
     ),
   getCourseLesson: (lessonId: string, lang: NbCourseLang = 'en') =>
