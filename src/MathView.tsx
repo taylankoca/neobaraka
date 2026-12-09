@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ComponentType,
   type ReactNode,
@@ -11,6 +12,9 @@ const mathJaxConfig = {
   tex: {
     inlineMath: [['\\(', '\\)'], ['$', '$']],
     displayMath: [['\\[', '\\]'], ['$$', '$$']],
+  },
+  options: {
+    enableMenu: false,
   },
 };
 
@@ -71,26 +75,16 @@ export function MathProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function hasDelimiters(tex: string) {
-  return /\\\(|\\\[|\$\$|\$/.test(tex);
-}
-
 export default function MathView({
   tex,
   display = false,
-  wrap,
 }: {
   tex: string;
   display?: boolean;
-  /** When false, tex is already delimited (\(…\) / \[…\] / $…$). */
-  wrap?: boolean;
 }) {
   const shared = useContext(JaxCtx);
   const [local, setLocal] = useState<JaxModule | null>(null);
-  const shouldWrap = wrap ?? !hasDelimiters(tex);
-  const body = shouldWrap
-    ? (display ? `\\[${tex}\\]` : `\\(${tex}\\)`)
-    : tex;
+  const body = display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
 
   useEffect(() => {
     if (shared) return;
@@ -115,8 +109,7 @@ export default function MathView({
     <MathJax
       key={body}
       dynamic
-      // Only force inline when we wrapped pure TeX; mixed delimited strings keep their own \(…\) / \[…\].
-      inline={shouldWrap ? !display : false}
+      inline={!display}
       hideUntilTypeset="every"
       className={className}
     >
@@ -133,14 +126,42 @@ export default function MathView({
   );
 }
 
-/** Renders plain text with embedded \\(…\\) / \\[…\\] / $…$ math, or bare TeX. */
+/** Split mixed prose + LaTeX and typeset each math chunk on its own. */
 export function MathText({ text, className }: { text: string; className?: string }) {
-  if (!text.includes('\\') && !text.includes('$')) {
-    return <span className={className}>{text}</span>;
-  }
-  return (
-    <span className={className}>
-      <MathView tex={text} display={false} wrap={!hasDelimiters(text)} />
-    </span>
-  );
+  const nodes = useMemo(() => {
+    if (!text) return [''];
+    if (!/[\\$]/.test(text)) return [text];
+
+    const re = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$/g;
+    const out: ReactNode[] = [];
+    let last = 0;
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(text))) {
+      if (match.index > last) out.push(text.slice(last, match.index));
+      const chunk = match[0];
+      let display = false;
+      let inner = chunk;
+      if (chunk.startsWith('$$')) {
+        display = true;
+        inner = chunk.slice(2, -2);
+      } else if (chunk.startsWith('\\[')) {
+        display = true;
+        inner = chunk.slice(2, -2);
+      } else if (chunk.startsWith('\\(')) {
+        inner = chunk.slice(2, -2);
+      } else if (chunk.startsWith('$')) {
+        inner = chunk.slice(1, -1);
+      }
+      out.push(
+        <span key={`m-${match.index}-${inner}`} className={display ? 'nb-math-block' : 'nb-math-inline'}>
+          <MathView tex={inner} display={display} />
+        </span>,
+      );
+      last = match.index + chunk.length;
+    }
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  }, [text]);
+
+  return <span className={className}>{nodes}</span>;
 }

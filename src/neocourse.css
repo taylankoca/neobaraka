@@ -428,6 +428,24 @@
   color: var(--color-metu-gray);
 }
 
+.nc-restart-hint {
+  margin-top: 10px !important;
+  font-size: 12px;
+}
+
+.nc-practice-tag {
+  color: var(--color-metu-gray);
+  font-weight: 500;
+}
+
+.nc-hero p mjx-container,
+.nc-meta mjx-container,
+.nc-chapter strong mjx-container,
+.nc-drill-top h2 mjx-container {
+  display: inline !important;
+  margin: 0 0.1em !important;
+}
+
 @media (max-width: 900px) {
   .nc-lesson {
     grid-template-columns: 1fr;

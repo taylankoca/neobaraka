@@ -620,7 +620,13 @@ export const api = {
       loggedIn: boolean;
       lang: NbCourseLang;
     }>(`/neocourse/lessons/${encodeURIComponent(lessonId)}?lang=${encodeURIComponent(lang)}`),
-  answerCourseQuestion: (lessonId: string, questionId: string, choice: number, lang: NbCourseLang = 'en') =>
+  answerCourseQuestion: (
+    lessonId: string,
+    questionId: string,
+    choice: number,
+    lang: NbCourseLang = 'en',
+    practice = false,
+  ) =>
     request<{
       correct: boolean;
       xpGained: number;
@@ -629,6 +635,6 @@ export const api = {
       friends: NbCourseFriend[];
     }>(`/neocourse/lessons/${encodeURIComponent(lessonId)}`, {
       method: 'POST',
-      body: JSON.stringify({ questionId, choice, lang }),
+      body: JSON.stringify({ questionId, choice, lang, practice }),
     }),
 };
