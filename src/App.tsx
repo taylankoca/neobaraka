@@ -10,6 +10,7 @@ import { motion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import NeoChat, { type ChatHandoff } from './NeoChat';
 import NeoBook from './NeoBook';
+import NeoCourse from './NeoCourse';
 import NeoAi from './NeoAi';
 import EntryMessage from './EntryMessage';
 import SettingsPage from './SettingsPage';
@@ -39,7 +40,7 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat' | 'book' | 'ai';
+type View = 'home' | 'profile' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat' | 'book' | 'course' | 'ai';
 type SidebarTab = 'all' | 'badi';
 const SHOW_SIDEBAR_BADI_TAB = false;
 
@@ -320,6 +321,7 @@ export default function App() {
     else if (view === 'reset') page = 'şifre';
     else if (view === 'chat') page = 'neochat';
     else if (view === 'book') page = bookUser ? `neoprofile · @${decodeText(bookUser)}` : 'neoprofile';
+    else if (view === 'course') page = 'neocourse';
     else if (view === 'ai') page = 'neobaraka ai';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
@@ -432,6 +434,8 @@ export default function App() {
       const name = decodeText(path.replace('/neoprofile', '').split('/').filter(Boolean)[0] || '');
       setBookUser(name || null);
       setView('book');
+    } else if (path === '/neocourse' || path.startsWith('/neocourse/')) {
+      setView('course');
     } else if (path === '/ai') {
       setView('ai');
     } else if (path === '/mesajlar') {
@@ -687,6 +691,7 @@ export default function App() {
       case 'settings': navigate('/ayarlar'); break;
       case 'chat': navigate('/neochat'); break;
       case 'book': navigate('/neoprofile'); break;
+      case 'course': navigate('/neocourse'); break;
       case 'ai': navigate('/ai'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
@@ -1762,7 +1767,7 @@ export default function App() {
 
   const renderStrip = () => (
     <nav className="nb-strip" aria-label="bölüm">
-      <button type="button" className={view === 'chat' || view === 'ai' || view === 'book' ? '' : 'is-on'} aria-current={view === 'chat' || view === 'ai' || view === 'book' ? undefined : 'page'} onClick={() => navigateToView('home')}>neobaraka</button>
+      <button type="button" className={view === 'chat' || view === 'ai' || view === 'book' || view === 'course' ? '' : 'is-on'} aria-current={view === 'chat' || view === 'ai' || view === 'book' || view === 'course' ? undefined : 'page'} onClick={() => navigateToView('home')}>neobaraka</button>
       <button
         type="button"
         className={view === 'chat' ? 'is-on' : ''}
@@ -1783,6 +1788,14 @@ export default function App() {
         onClick={() => navigate('/neoprofile')}
       >
         neoprofile
+      </button>
+      <button
+        type="button"
+        className={view === 'course' ? 'is-on' : ''}
+        aria-current={view === 'course' ? 'page' : undefined}
+        onClick={() => navigateToView('course')}
+      >
+        neocourse
       </button>
       {memberCount !== null && (
         <span
@@ -2006,10 +2019,10 @@ export default function App() {
       </header>
 
       <div className="nb-columns flex flex-1 overflow-hidden relative">
-        {view !== 'chat' && view !== 'ai' && view !== 'book' && isSidebarOpen && (
+        {view !== 'chat' && view !== 'ai' && view !== 'book' && view !== 'course' && isSidebarOpen && (
           <button className="fixed inset-0 bg-black/25 z-[9] lg:hidden" aria-label="kapat" onClick={() => setIsSidebarOpen(false)} />
         )}
-        {view !== 'chat' && view !== 'ai' && view !== 'book' && (
+        {view !== 'chat' && view !== 'ai' && view !== 'book' && view !== 'course' && (
         <aside className={`nb-side fixed lg:relative lg:shrink-0 z-10 h-full transition-transform duration-200 overflow-hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
           <div className="h-full flex flex-col">
             <div className="flex items-center gap-4 pr-3">
@@ -2097,7 +2110,7 @@ export default function App() {
           </div>
         </aside>
         )}
-        <main className={`nb-read flex-1 min-w-0 ${view === 'chat' || view === 'ai' || view === 'book' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+        <main className={`nb-read flex-1 min-w-0 ${view === 'chat' || view === 'ai' || view === 'book' || view === 'course' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           {view === 'book' ? (
             <NeoBook
               me={isLoggedIn ? decodeText(currentUser.username) : ''}
@@ -2123,6 +2136,8 @@ export default function App() {
                 onContinueMessage: continueChat,
               }}
             />
+          ) : view === 'course' ? (
+            <NeoCourse isLoggedIn={isLoggedIn} onLogin={() => navigateToView('login')} />
           ) : view === 'chat' ? (
             isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} handoff={chatHandoff} /> : (
               <section className="nb-stage">

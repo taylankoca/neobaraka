@@ -234,6 +234,57 @@ export type NbNotification = {
   slug?: string;
 };
 
+export type NbCourseChapter = {
+  id: string;
+  lessonId: string;
+  title: string;
+  blurb: string;
+  questionCount: number;
+  xp: number;
+};
+
+export type NbCourse = {
+  id: string;
+  code: string;
+  title: string;
+  blurb: string;
+  chapters: NbCourseChapter[];
+};
+
+export type NbCourseLesson = {
+  courseId: string;
+  courseCode: string;
+  courseTitle: string;
+  chapterId: string;
+  lessonId: string;
+  title: string;
+  blurb: string;
+};
+
+export type NbCourseQuestion = {
+  id: string;
+  prompt: string;
+  math: string | null;
+  choices: string[];
+  xp: number;
+};
+
+export type NbCourseProgress = {
+  xp: number;
+  correctCount: number;
+  attemptCount: number;
+  answered: string[];
+  totalQuestions: number;
+};
+
+export type NbCourseFriend = {
+  username: string;
+  avatar: string | null;
+  xp: number;
+  correctCount: number;
+  me: boolean;
+};
+
 type ApiError = Error & { status?: number; code?: string };
 
 function getToken(): string {
@@ -550,4 +601,25 @@ export const api = {
   getStats: () => request<{ members: number; entries: number }>('/stats'),
   peekUnreadNotifications: () => request<{ unreadCount: number }>('/notifications?peek=1'),
   markNotificationsRead: () => request<void>('/notifications', { method: 'POST' }),
+  getCourses: () =>
+    request<{ courses: NbCourse[]; loggedIn: boolean }>('/neocourse'),
+  getCourseLesson: (lessonId: string) =>
+    request<{
+      lesson: NbCourseLesson;
+      questions: NbCourseQuestion[];
+      progress: NbCourseProgress;
+      friends: NbCourseFriend[];
+      loggedIn: boolean;
+    }>(`/neocourse/lessons/${encodeURIComponent(lessonId)}`),
+  answerCourseQuestion: (lessonId: string, questionId: string, choice: number) =>
+    request<{
+      correct: boolean;
+      xpGained: number;
+      explain: string;
+      progress: NbCourseProgress;
+      friends: NbCourseFriend[];
+    }>(`/neocourse/lessons/${encodeURIComponent(lessonId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ questionId, choice }),
+    }),
 };
