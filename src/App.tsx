@@ -44,6 +44,7 @@ import {
 type View = 'home' | 'profile' | 'notifications' | 'settings' | 'trash' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat' | 'book' | 'course' | 'ai';
 type SidebarTab = 'all' | 'badi';
 const SHOW_SIDEBAR_BADI_TAB = false;
+const SHOW_NEOCOURSE = false;
 
 const startedVerify = new Set<string>();
 
@@ -437,6 +438,10 @@ export default function App() {
       setBookUser(name || null);
       setView('book');
     } else if (path === '/neocourse' || path.startsWith('/neocourse/')) {
+      if (!SHOW_NEOCOURSE) {
+        navigate('/', { replace: true });
+        return;
+      }
       setView('course');
     } else if (path === '/ai') {
       setView('ai');
@@ -698,7 +703,10 @@ export default function App() {
       case 'trash': navigate('/cop'); break;
       case 'chat': navigate('/neochat'); break;
       case 'book': navigate('/neoprofile'); break;
-      case 'course': navigate('/neocourse', { replace: location.pathname.startsWith('/neocourse') }); break;
+      case 'course':
+        if (!SHOW_NEOCOURSE) { navigate('/'); break; }
+        navigate('/neocourse', { replace: location.pathname.startsWith('/neocourse') });
+        break;
       case 'ai': navigate('/ai'); break;
       case 'notifications': navigate('/bildirimler'); break;
       case 'login': navigate('/giris'); break;
@@ -1857,14 +1865,16 @@ export default function App() {
       >
         neoprofile
       </button>
-      <button
-        type="button"
-        className={view === 'course' ? 'is-on' : ''}
-        aria-current={view === 'course' ? 'page' : undefined}
-        onClick={() => navigateToView('course')}
-      >
-        neocourse
-      </button>
+      {SHOW_NEOCOURSE && (
+        <button
+          type="button"
+          className={view === 'course' ? 'is-on' : ''}
+          aria-current={view === 'course' ? 'page' : undefined}
+          onClick={() => navigateToView('course')}
+        >
+          neocourse
+        </button>
+      )}
     </nav>
   );
 
@@ -2212,7 +2222,7 @@ export default function App() {
                 onNeedLogin: () => navigateToView('login'),
               }}
             />
-          ) : view === 'course' ? (
+          ) : view === 'course' && SHOW_NEOCOURSE ? (
             <NeoCourse isLoggedIn={isLoggedIn} onLogin={() => navigateToView('login')} />
           ) : view === 'chat' ? (
             isLoggedIn ? <NeoChat me={decodeText(currentUser.username)} handoff={chatHandoff} /> : (
