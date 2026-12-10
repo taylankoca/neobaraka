@@ -2,6 +2,7 @@ import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { api, formatDate, formatEditRange, decodeText, type NbAttachment, type NbEntry, type NbFavoredEntry, type NbPhoto, type NbRevision, type NbUser } from './api';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
+import EntryBar from './EntryBar';
 import ComposerTools, { insertAtCaret } from './ComposerTools';
 import AttachmentComposer, { uploadPending, type PendingAttachment } from './AttachmentComposer';
 import EntryAttachments from './EntryAttachments';
@@ -25,17 +26,19 @@ type Props = {
   onEntryUpdated?: (entry: NbEntry) => void;
   onEntryDeleted?: (entryId: number) => void;
   onFavChange?: (id: number, on: boolean) => void;
+  favorited?: Record<number, boolean>;
   onBadiChange?: () => void;
   me?: string;
   onSendMessage?: (username: string, body: string) => Promise<void>;
   onContinueMessage?: (username: string, draft: string) => void;
+  onNeedLogin?: () => void;
   wall?: ReactNode;
   wallCount?: number;
 };
 
 export type ProfileHandlers = Pick<Props,
   'onNavigateTitle' | 'onOpenTitleName' | 'onNavigateEntry' | 'onFlash' | 'onEntryUpdated' | 'onEntryDeleted'
-  | 'onFavChange' | 'onBadiChange' | 'onSendMessage' | 'onContinueMessage'>;
+  | 'onFavChange' | 'favorited' | 'onBadiChange' | 'onSendMessage' | 'onContinueMessage' | 'onNeedLogin'>;
 
 export default function ProfilePage({
   profileUser,
@@ -51,10 +54,12 @@ export default function ProfilePage({
   onEntryUpdated,
   onEntryDeleted,
   onFavChange,
+  favorited: favoritedProp,
   onBadiChange,
   me = '',
   onSendMessage,
   onContinueMessage,
+  onNeedLogin,
   wall = null,
   wallCount = 0,
 }: Props) {
@@ -77,10 +82,12 @@ export default function ProfilePage({
   const [comment, setComment] = useState('');
   const [caption, setCaption] = useState('');
   const [badiBusy, setBadiBusy] = useState(false);
+  const [localFav, setLocalFav] = useState<Record<number, boolean>>({});
   const fileRef = useRef<HTMLInputElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const editEkRef = useRef<(() => void) | null>(null);
   const openTitle = (name: string) => onOpenTitleName?.(name);
+  const favorited = favoritedProp || localFav;
 
   const username = profileUser?.username || '';
 
@@ -183,6 +190,48 @@ export default function ProfilePage({
     } catch (err: any) {
       onFlash(err.message || 'entry silinemedi');
     }
+  };
+
+  const voteEntry = async (entryId: number, direction: 'up' | 'down') => {
+    if (!isLoggedIn) {
+      onNeedLogin?.();
+      onFlash('oy vermek için giriş yap');
+      return;
+    }
+    try {
+      const res = await api.vote(entryId, direction);
+      const patch = (en: NbEntry) => (en.id === entryId ? { ...en, votes: res.score } : en);
+      const cur = entries.find((e) => e.id === entryId);
+      if (cur) onEntryUpdated?.(patch(cur));
+      setFavs((prev) => prev.map(patch));
+    } catch (err: any) {
+      onFlash(err.message || 'oy verilemedi');
+    }
+  };
+
+  const toggleFavorite = async (entryId: number) => {
+    if (!isLoggedIn) {
+      onNeedLogin?.();
+      onFlash('favori için giriş yap');
+      return;
+    }
+    try {
+      const on = !!favorited[entryId];
+      const res = on ? await api.unfavorite(entryId) : await api.favorite(entryId);
+      setLocalFav((prev) => ({ ...prev, [entryId]: res.favorited }));
+      onFavChange?.(entryId, res.favorited);
+      if (!res.favorited) setFavs((prev) => prev.filter((e) => e.id !== entryId));
+    } catch (err: any) {
+      onFlash(err.message || 'favori güncellenemedi');
+    }
+  };
+
+  const shareEntry = (entry: NbEntry) => {
+    shareUrl(
+      `${window.location.origin}/girdi/${entry.id}`,
+      `${decodeText(entry.title) || 'entry'} #${entry.id}`,
+      onFlash,
+    );
   };
 
   const toggleEntryHistory = async (entryId: number) => {
@@ -553,15 +602,14 @@ export default function ProfilePage({
           {entries.filter((entry) => !entry.anonymous).length === 0 && <p className="text-sm text-metu-gray">henüz hiç entry girilmemiş.</p>}
           {entries.filter((entry) => !entry.anonymous).map((entry, idx) => {
             const editingThis = editingEntryId === entry.id;
-            const edited = (entry.revisionCount ?? 0) > 0;
-            const editRange = formatEditRange(entry.date, entry.lastEditedAt || entry.updatedAt);
+            const ownEntry = isOwn || !!entry.mine || (!!me && !!entry.author && decodeText(entry.author) === decodeText(me));
             return (
-              <article key={entry.id} className="border-b border-metu-border pb-4">
-                <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline">
+              <article key={entry.id} className="group nb-card nb-entry">
+                <button onClick={() => onNavigateTitle(entry.titleId)} className="text-metu-red text-sm hover:underline mb-2 text-left">
                   {idx + 1}. {decodeText(entry.title) || 'başlık'}
                 </button>
                 {editingThis ? (
-                  <div className="nb-compose mt-1">
+                  <div className="nb-compose nb-entry-body">
                     <ComposerTools
                       textareaRef={editRef}
                       value={editDraft}
@@ -605,63 +653,43 @@ export default function ProfilePage({
                   </div>
                 ) : (
                   <>
-                  <EntryBody
-                    content={entry.content}
-                    onOpenTitle={openTitle}
-                    onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
-                    onOpenUser={onNavigateUser}
-                  />
-                  <EntryAttachments
-                    entry={entry}
-                    isOwn={isOwn}
-                    isLoggedIn={isLoggedIn}
-                    openRequest={attOpen?.entryId === entry.id ? attOpen : null}
-                    onAttachmentsChange={(attachments) => patchAttachments(entry, attachments)}
-                    onNavigateUser={onNavigateUser}
-                    onFlash={onFlash}
-                  />
+                    <div className="nb-card-body nb-entry-body text-[15px] leading-relaxed text-metu-text">
+                      <EntryBody
+                        content={entry.content}
+                        onOpenTitle={openTitle}
+                        onOpenAttachment={(n) => setAttOpen({ entryId: entry.id, n, token: Date.now() })}
+                        onOpenUser={onNavigateUser}
+                      />
+                    </div>
+                    <EntryAttachments
+                      entry={entry}
+                      isOwn={ownEntry}
+                      isLoggedIn={isLoggedIn}
+                      openRequest={attOpen?.entryId === entry.id ? attOpen : null}
+                      onAttachmentsChange={(attachments) => patchAttachments(entry, attachments)}
+                      onNavigateUser={onNavigateUser}
+                      onFlash={onFlash}
+                    />
+                    <EntryBar
+                      entry={entry}
+                      own={ownEntry}
+                      isLoggedIn={isLoggedIn}
+                      favorited={!!favorited[entry.id]}
+                      historyOpen={historyEntryId === entry.id}
+                      onVote={voteEntry}
+                      onShare={shareEntry}
+                      onFavorite={toggleFavorite}
+                      onEdit={(en) => { setEditingEntryId(en.id); setEditDraft(lowerEntry(en.content)); setHistoryEntryId(null); setEditPendingAtts([]); }}
+                      onToggleHistory={toggleEntryHistory}
+                      onDelete={(en) => void deleteOwnEntry(en)}
+                      onOpenUser={onNavigateUser}
+                      onOpenEntry={onNavigateEntry}
+                      onSendMessage={onSendMessage}
+                      onContinueMessage={onContinueMessage}
+                    />
                   </>
                 )}
-                <div className="mt-2 text-[11px] text-metu-gray flex justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="whitespace-nowrap">{editRange || formatDate(entry.date)}</span>
-                    {entry.anonymous ? <span className="ml-2">anonim</span> : null}
-                    {isLoggedIn && !isOwn && entry.author && onSendMessage && onContinueMessage && (
-                      <span className="ml-3">
-                        <EntryMessage
-                          entryId={entry.id}
-                          author={decodeText(entry.author)}
-                          onSend={onSendMessage}
-                          onContinue={onContinueMessage}
-                        />
-                      </span>
-                    )}
-                    {isOwn && !editingThis && (
-                      <button
-                        type="button"
-                        onClick={() => { setEditingEntryId(entry.id); setEditDraft(lowerEntry(entry.content)); setHistoryEntryId(null); setEditPendingAtts([]); }}
-                        className="ml-3 hover:text-metu-red"
-                      >
-                        düzenle
-                      </button>
-                    )}
-                    {isOwn && (edited || historyEntryId === entry.id) && (
-                      <button type="button" onClick={() => toggleEntryHistory(entry.id)} className="ml-3 hover:text-metu-red">
-                        {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
-                      </button>
-                    )}
-                    {isOwn && !editingThis && (
-                      <button type="button" onClick={() => void deleteOwnEntry(entry)} className="ml-3 hover:text-metu-red">
-                        sil
-                      </button>
-                    )}
-                  </span>
-                  <span className="shrink-0 inline-flex items-center gap-3">
-                    <ShareButton onClick={() => shareUrl(`${window.location.origin}/girdi/${entry.id}`, `${decodeText(entry.title) || 'entry'} #${entry.id}`, onFlash)} />
-                    <button onClick={() => onNavigateEntry(entry.id)}>#{entry.id}</button>
-                  </span>
-                </div>
-                {isOwn && historyEntryId === entry.id && (
+                {ownEntry && historyEntryId === entry.id && (
                   <EntryHistory items={revisions} loading={historyLoading} onOpenTitle={openTitle} onOpenUser={onNavigateUser} />
                 )}
               </article>

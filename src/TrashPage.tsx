@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { RotateCcw, Trash2 } from 'lucide-react';
 import { api, decodeText, formatDate, type NbEntry, type NbWallComment } from './api';
 import EntryBody from './EntryBody';
 
@@ -29,6 +29,19 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
 
   useEffect(() => { load(); }, []);
 
+  const restoreEntry = async (entry: NbEntry) => {
+    setBusy(`re${entry.id}`);
+    try {
+      await api.restoreTrashEntry(entry.id);
+      setEntries((cur) => (cur || []).filter((e) => e.id !== entry.id));
+      onFlash(`#${entry.id} geri getirildi`);
+    } catch (err: any) {
+      onFlash(err.message || 'geri getirilemedi');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const purgeEntry = async (entry: NbEntry) => {
     if (!window.confirm(`#${entry.id} kalıcı olarak silinsin mi? bu geri alınamaz.`)) return;
     setBusy(`e${entry.id}`);
@@ -38,6 +51,19 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
       onFlash('entry kalıcı silindi');
     } catch (err: any) {
       onFlash(err.message || 'silinemedi');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const restoreComment = async (comment: NbWallComment) => {
+    setBusy(`rc${comment.id}`);
+    try {
+      await api.restoreTrashComment(comment.id);
+      setComments((cur) => (cur || []).filter((c) => c.id !== comment.id));
+      onFlash('yorum geri getirildi');
+    } catch (err: any) {
+      onFlash(err.message || 'geri getirilemedi');
     } finally {
       setBusy(null);
     }
@@ -70,7 +96,7 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
               çöp kutusu
             </h1>
             <p className="text-sm text-metu-gray mt-2">
-              sildiğin entry ve neoprofile yorumları burada. buradan silince tamamen gider.
+              sildiğin entry ve neoprofile yorumları burada. geri getirebilir veya kalıcı silebilirsin.
             </p>
           </div>
 
@@ -98,16 +124,28 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
                         #{entry.id}
                         {entry.deletedAt ? ` · silindi ${formatDate(entry.deletedAt)}` : ''}
                       </span>
-                      <button
-                        type="button"
-                        disabled={busy === `e${entry.id}`}
-                        onClick={() => void purgeEntry(entry)}
-                        className="nb-key nb-tip text-metu-red"
-                        data-tip="kalıcı sil"
-                        aria-label="kalıcı sil"
-                      >
-                        <Trash2 size={15} aria-hidden />
-                      </button>
+                      <span className="nb-keys">
+                        <button
+                          type="button"
+                          disabled={busy === `re${entry.id}`}
+                          onClick={() => void restoreEntry(entry)}
+                          className="nb-key nb-tip"
+                          data-tip="geri getir"
+                          aria-label="geri getir"
+                        >
+                          <RotateCcw size={15} aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy === `e${entry.id}`}
+                          onClick={() => void purgeEntry(entry)}
+                          className="nb-key nb-tip text-metu-red"
+                          data-tip="kalıcı sil"
+                          aria-label="kalıcı sil"
+                        >
+                          <Trash2 size={15} aria-hidden />
+                        </button>
+                      </span>
                     </footer>
                   </article>
                 ))}
@@ -139,16 +177,28 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
                         yorum #{c.id}
                         {c.deletedAt ? ` · silindi ${formatDate(c.deletedAt)}` : ''}
                       </span>
-                      <button
-                        type="button"
-                        disabled={busy === `c${c.id}`}
-                        onClick={() => void purgeComment(c)}
-                        className="nb-key nb-tip text-metu-red"
-                        data-tip="kalıcı sil"
-                        aria-label="kalıcı sil"
-                      >
-                        <Trash2 size={15} aria-hidden />
-                      </button>
+                      <span className="nb-keys">
+                        <button
+                          type="button"
+                          disabled={busy === `rc${c.id}`}
+                          onClick={() => void restoreComment(c)}
+                          className="nb-key nb-tip"
+                          data-tip="geri getir"
+                          aria-label="geri getir"
+                        >
+                          <RotateCcw size={15} aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy === `c${c.id}`}
+                          onClick={() => void purgeComment(c)}
+                          className="nb-key nb-tip text-metu-red"
+                          data-tip="kalıcı sil"
+                          aria-label="kalıcı sil"
+                        >
+                          <Trash2 size={15} aria-hidden />
+                        </button>
+                      </span>
                     </footer>
                   </article>
                 ))}

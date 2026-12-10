@@ -473,7 +473,9 @@ export const api = {
   deleteEntry: (entryId: number) => request<void>(`/entries/${entryId}`, { method: 'DELETE' }),
   getTrash: () => request<NbTrash>('/trash'),
   purgeTrashEntry: (id: number) => request<void>(`/trash/entries/${id}`, { method: 'DELETE' }),
+  restoreTrashEntry: (id: number) => request<NbEntry>(`/trash/entries/${id}`, { method: 'POST' }),
   purgeTrashComment: (id: number) => request<void>(`/trash/comments/${id}`, { method: 'DELETE' }),
+  restoreTrashComment: (id: number) => request<void>(`/trash/comments/${id}`, { method: 'POST' }),
   getRevisions: (entryId: number) =>
     request<{ items: NbRevision[] }>(`/entries/${entryId}/revisions`),
   addAttachment: (

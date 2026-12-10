@@ -2203,9 +2203,11 @@ export default function App() {
                 onEntryUpdated: patchEntryInLists,
                 onEntryDeleted: removeEntryFromLists,
                 onFavChange: (id, on) => setFavorited((prev) => ({ ...prev, [id]: on })),
+                favorited,
                 onBadiChange: loadBadi,
                 onSendMessage: sendToAuthor,
                 onContinueMessage: continueChat,
+                onNeedLogin: () => navigateToView('login'),
               }}
             />
           ) : view === 'course' ? (
