@@ -1721,8 +1721,7 @@ input, textarea, select {
   }
 }
 
-.nb-strip-count,
-.nb-head-count {
+.nb-strip-count {
   margin-left: auto;
   align-self: center;
   padding: 0 0.5rem 0 1rem;
@@ -1730,10 +1729,5 @@ input, textarea, select {
   color: var(--color-metu-gray);
   white-space: nowrap;
   flex-shrink: 0;
-}
-
-.nb-head-count {
-  margin-left: 0;
-  padding: 0 0.35rem;
   font-variant-numeric: tabular-nums;
 }

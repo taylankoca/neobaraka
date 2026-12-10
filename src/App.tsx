@@ -1875,6 +1875,14 @@ export default function App() {
           neocourse
         </button>
       )}
+      {memberCount !== null && (
+        <span
+          className="nb-strip-count"
+          title={`üye: ${memberCount}${entryCount !== null ? ` · entry: ${entryCount}` : ''}`}
+        >
+          {memberCount}{entryCount !== null ? ` | ${entryCount}` : ''}
+        </span>
+      )}
     </nav>
   );
 
@@ -1998,14 +2006,6 @@ export default function App() {
           )}
         </div>
         <div className="nb-tray ml-auto sm:ml-0" role="toolbar" aria-label="görünüm ve hesap">
-          {memberCount !== null && (
-            <span
-              className="nb-head-count"
-              title={`üye: ${memberCount}${entryCount !== null ? ` · entry: ${entryCount}` : ''}`}
-            >
-              {memberCount}{entryCount !== null ? ` | ${entryCount}` : ''}
-            </span>
-          )}
           <button
             type="button"
             className={`nb-tray-btn nb-search-toggle ${searchOpen ? 'is-on' : ''}`}
