@@ -584,7 +584,7 @@ export default function App() {
 
   useEffect(() => {
     let stop = false;
-    const timer = window.setTimeout(() => {
+    const pull = () => {
       api.getStats()
         .then((r) => {
           if (stop) return;
@@ -592,10 +592,12 @@ export default function App() {
           if (Number.isFinite(r.entries)) setEntryCount(r.entries);
         })
         .catch(() => undefined);
-    }, 1200);
+    };
+    pull();
+    const timer = window.setInterval(pull, 120000);
     return () => {
       stop = true;
-      window.clearTimeout(timer);
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -1863,14 +1865,6 @@ export default function App() {
       >
         neocourse
       </button>
-      {memberCount !== null && (
-        <span
-          className="nb-strip-count"
-          title={`üye: ${memberCount}${entryCount !== null ? ` · entry: ${entryCount}` : ''}`}
-        >
-          {memberCount}{entryCount !== null ? ` | ${entryCount}` : ''}
-        </span>
-      )}
     </nav>
   );
 
@@ -1994,6 +1988,14 @@ export default function App() {
           )}
         </div>
         <div className="nb-tray ml-auto sm:ml-0" role="toolbar" aria-label="görünüm ve hesap">
+          {memberCount !== null && (
+            <span
+              className="nb-head-count"
+              title={`üye: ${memberCount}${entryCount !== null ? ` · entry: ${entryCount}` : ''}`}
+            >
+              {memberCount}{entryCount !== null ? ` | ${entryCount}` : ''}
+            </span>
+          )}
           <button
             type="button"
             className={`nb-tray-btn nb-search-toggle ${searchOpen ? 'is-on' : ''}`}
