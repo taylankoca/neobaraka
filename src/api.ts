@@ -65,6 +65,9 @@ export type NbWallComment = {
   date: string;
   mine?: boolean;
   canDelete?: boolean;
+  profile?: string | null;
+  deletedAt?: string | null;
+  kind?: 'comment';
 };
 
 export type NbFavoredEntry = {
@@ -152,6 +155,13 @@ export type NbEntry = {
   titleId?: number | null;
   slug?: string | null;
   attachments?: NbAttachment[];
+  deletedAt?: string | null;
+  kind?: 'entry';
+};
+
+export type NbTrash = {
+  entries: NbEntry[];
+  comments: NbWallComment[];
 };
 
 export type NbRevision = {
@@ -460,6 +470,10 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ content }),
     }),
+  deleteEntry: (entryId: number) => request<void>(`/entries/${entryId}`, { method: 'DELETE' }),
+  getTrash: () => request<NbTrash>('/trash'),
+  purgeTrashEntry: (id: number) => request<void>(`/trash/entries/${id}`, { method: 'DELETE' }),
+  purgeTrashComment: (id: number) => request<void>(`/trash/comments/${id}`, { method: 'DELETE' }),
   getRevisions: (entryId: number) =>
     request<{ items: NbRevision[] }>(`/entries/${entryId}/revisions`),
   addAttachment: (

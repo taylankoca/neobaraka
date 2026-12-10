@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, FormEvent } from 'react';
 import {
   Search, Menu, User, Bell, ArrowLeft, Home, ZoomIn, ZoomOut, Maximize, RectangleHorizontal, RectangleVertical,
-  CircleUserRound, UserRound, Settings, LogOut, LogIn, UserPlus,
+  CircleUserRound, UserRound, Settings, LogOut, LogIn, UserPlus, Trash2,
   Plus, Minus, Star, Pencil, History as HistoryIcon,
 } from 'lucide-react';
 import Avatar from './Avatar';
@@ -14,6 +14,7 @@ import NeoCourse from './NeoCourse';
 import NeoAi from './NeoAi';
 import EntryMessage from './EntryMessage';
 import SettingsPage from './SettingsPage';
+import TrashPage from './TrashPage';
 import EntryHistory from './EntryHistory';
 import EntryBody from './EntryBody';
 import ComposerTools, { insertAtCaret } from './ComposerTools';
@@ -40,7 +41,7 @@ import {
   type NbUser,
 } from './api';
 
-type View = 'home' | 'profile' | 'notifications' | 'settings' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat' | 'book' | 'course' | 'ai';
+type View = 'home' | 'profile' | 'notifications' | 'settings' | 'trash' | 'login' | 'signup' | 'forgot-password' | 'verify' | 'reset' | 'terms' | 'chat' | 'book' | 'course' | 'ai';
 type SidebarTab = 'all' | 'badi';
 const SHOW_SIDEBAR_BADI_TAB = false;
 
@@ -325,6 +326,7 @@ export default function App() {
     else if (view === 'ai') page = 'neobaraka ai';
     else if (view === 'notifications') page = 'bildirimler';
     else if (view === 'settings') page = 'ayarlar';
+    else if (view === 'trash') page = 'çöp kutusu';
     else if (view === 'profile') {
       const name = profileUser?.username || selectedUser?.username || user?.username;
       page = name ? `@${decodeText(name)}` : 'profil';
@@ -449,6 +451,8 @@ export default function App() {
       navigate(mine ? `/neoprofile/${encodeURIComponent(decodeText(mine))}` : '/neoprofile', { replace: true });
     } else if (path === '/ayarlar') {
       setView('settings');
+    } else if (path === '/cop' || path === '/cop-kutusu') {
+      setView('trash');
     } else if (path.startsWith('/dogrula/')) {
       setView('verify');
     } else if (path.startsWith('/sifre/')) {
@@ -689,6 +693,7 @@ export default function App() {
         break;
       case 'profile': navigate(user?.username ? `/neoprofile/${encodeURIComponent(decodeText(user.username))}` : '/neoprofile'); break;
       case 'settings': navigate('/ayarlar'); break;
+      case 'trash': navigate('/cop'); break;
       case 'chat': navigate('/neochat'); break;
       case 'book': navigate('/neoprofile'); break;
       case 'course': navigate('/neocourse', { replace: location.pathname.startsWith('/neocourse') }); break;
@@ -940,6 +945,37 @@ export default function App() {
       showFlash(err.message || 'entry güncellenemedi');
     } finally {
       setSavingEntry(false);
+    }
+  };
+
+  const removeEntryFromLists = (entryId: number) => {
+    setSelectedTitle((prev) =>
+      prev ? { ...prev, entries: prev.entries.filter((en) => en.id !== entryId) } : prev,
+    );
+    setPopular((prev) => prev.filter((en) => en.id !== entryId));
+    setBadi((prev) => prev.filter((en) => en.id !== entryId));
+    setSoloEntry((prev) => (prev && prev.id === entryId ? null : prev));
+    setProfileEntries((prev) => prev.filter((en) => en.id !== entryId));
+    setTitles((prev) => prev.map((t) => (
+      selectedTitle && t.id === selectedTitle.id
+        ? { ...t, entryCount: Math.max(0, (t.entryCount || 0) - 1) }
+        : t
+    )));
+  };
+
+  const deleteOwnEntry = async (entry: NbEntry) => {
+    if (!window.confirm(`#${entry.id} çöp kutusuna taşınsın mı?`)) return;
+    try {
+      await api.deleteEntry(entry.id);
+      removeEntryFromLists(entry.id);
+      if (editingEntryId === entry.id) {
+        setEditingEntryId(null);
+        setEditPendingAtts([]);
+      }
+      if (historyEntryId === entry.id) setHistoryEntryId(null);
+      showFlash('entry çöp kutusuna taşındı');
+    } catch (err: any) {
+      showFlash(err.message || 'entry silinemedi');
     }
   };
 
@@ -1306,6 +1342,17 @@ export default function App() {
                       <HistoryIcon size={15} aria-hidden />
                     </button>
                   )}
+                  {own && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteOwnEntry(entry)}
+                      className="nb-key nb-tip"
+                      data-tip="sil"
+                      aria-label="sil"
+                    >
+                      <Trash2 size={15} aria-hidden />
+                    </button>
+                  )}
                 </>
               )}
               </div>
@@ -1570,6 +1617,25 @@ export default function App() {
           );
         }
         return <SettingsPage onFlash={showFlash} />;
+      case 'trash':
+        if (!isLoggedIn) {
+          return (
+            <div className="nb-page">
+              <h1 className="text-2xl mb-3">çöp kutusu</h1>
+              <p className="text-sm text-metu-gray">
+                çöp kutusu için{' '}
+                <button type="button" className="text-metu-red hover:underline" onClick={() => navigateToView('login')}>giriş yap</button>.
+              </p>
+            </div>
+          );
+        }
+        return (
+          <TrashPage
+            onFlash={showFlash}
+            onOpenTitleName={openTitleByName}
+            onNavigateUser={(username) => handleUserClick(username)}
+          />
+        );
       case 'notifications':
         return (
           <NotificationsPage
@@ -1990,7 +2056,7 @@ export default function App() {
               aria-label={isLoggedIn ? `hesap menüsü, @${decodeText(currentUser.username)}` : 'giriş ve kayıt menüsü'}
               title={isLoggedIn ? `@${decodeText(currentUser.username)}` : 'menü'}
               onClick={() => setAccountOpen((open) => !open)}
-              className={`nb-tray-btn ${accountOpen || view === 'settings' || (view === 'book' && !!bookUser && decodeText(bookUser).toLowerCase() === decodeText(currentUser.username).toLowerCase()) ? 'is-on' : ''}`}
+              className={`nb-tray-btn ${accountOpen || view === 'settings' || view === 'trash' || (view === 'book' && !!bookUser && decodeText(bookUser).toLowerCase() === decodeText(currentUser.username).toLowerCase()) ? 'is-on' : ''}`}
             >
               {isLoggedIn ? (
                 <Avatar name={decodeText(currentUser.username)} src={currentUser.avatar} size={22} />
@@ -2007,6 +2073,7 @@ export default function App() {
                       <p className="nb-account-who">@{decodeText(currentUser.username)}</p>
                       <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); navigateToView('profile'); }}><UserRound size={15} strokeWidth={1.8} />profil</button>
                       <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); navigateToView('settings'); }}><Settings size={15} strokeWidth={1.8} />ayarlar</button>
+                      <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); navigateToView('trash'); }}><Trash2 size={15} strokeWidth={1.8} />çöp kutusu</button>
                       <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); handleLogout(); }}><LogOut size={15} strokeWidth={1.8} />çıkış</button>
                     </>
                   ) : (
@@ -2134,6 +2201,7 @@ export default function App() {
                 onOpenTitleName: openTitleByName,
                 onFlash: showFlash,
                 onEntryUpdated: patchEntryInLists,
+                onEntryDeleted: removeEntryFromLists,
                 onFavChange: (id, on) => setFavorited((prev) => ({ ...prev, [id]: on })),
                 onBadiChange: loadBadi,
                 onSendMessage: sendToAuthor,

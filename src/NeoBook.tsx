@@ -6,8 +6,10 @@ import {
 import Avatar from './Avatar';
 import ComposerTools from './ComposerTools';
 import EntryBody from './EntryBody';
+import EntryMessage from './EntryMessage';
 import ProfilePage, { type ProfileHandlers } from './ProfilePage';
 import { lowerEntry, onEntryInput } from './entryCase';
+import { ShareButton, shareUrl } from './share';
 import './neobook.css';
 
 type Props = {
@@ -104,11 +106,12 @@ export default function NeoBook({
   };
 
   const remove = async (comment: NbWallComment) => {
-    if (!window.confirm('bu yorum silinsin mi?')) return;
+    if (!window.confirm('bu yorum çöp kutusuna taşınsın mı?')) return;
     try {
       await api.deleteNeobookComment(comment.id);
       setPage((cur) => (cur ? { ...cur, comments: cur.comments.filter((c) => c.id !== comment.id) } : cur));
       bumpCount(-1);
+      onFlash('yorum çöp kutusuna taşındı');
     } catch (err: any) {
       onFlash(err.message || 'silinemedi');
     }
@@ -127,6 +130,11 @@ export default function NeoBook({
   const entryUpdated = (entry: NbEntry) => {
     setPage((cur) => (cur ? { ...cur, entries: cur.entries.map((e) => (e.id === entry.id ? entry : e)) } : cur));
     handlers.onEntryUpdated?.(entry);
+  };
+
+  const entryDeleted = (entryId: number) => {
+    setPage((cur) => (cur ? { ...cur, entries: cur.entries.filter((e) => e.id !== entryId) } : cur));
+    handlers.onEntryDeleted?.(entryId);
   };
 
   const renderList = () => (
@@ -181,8 +189,9 @@ export default function NeoBook({
       )}
       {page && page.comments.map((c, i) => {
         const author = c.author ? decodeText(c.author) : '';
+        const mine = !!c.mine || (!!author && author.toLowerCase() === meKey);
         return (
-          <article key={c.id} className="nb-entry nbk-comment">
+          <article key={c.id} id={`c${c.id}`} className="nb-entry nbk-comment">
             <div className="nb-entry-body text-[15px] leading-relaxed text-metu-text">
               <EntryBody
                 prefix={`${i + 1}.`}
@@ -191,10 +200,26 @@ export default function NeoBook({
                 onOpenUser={(username) => onSelect(username)}
               />
             </div>
-            <footer className="nb-entry-bar">
+            <footer className="nb-entry-bar nb-card-foot">
               <div className="nb-actions">
-                {c.canDelete && (
-                  <div className="nb-keys">
+                <div className="nb-keys">
+                  <ShareButton
+                    iconOnly
+                    onClick={() => shareUrl(
+                      `${window.location.origin}/neoprofile/${encodeURIComponent(nick)}#c${c.id}`,
+                      `@${nick} · yorum`,
+                      onFlash,
+                    )}
+                  />
+                  {isLoggedIn && author && !mine && handlers.onSendMessage && handlers.onContinueMessage && (
+                    <EntryMessage
+                      asKey
+                      author={author}
+                      onSend={handlers.onSendMessage}
+                      onContinue={handlers.onContinueMessage}
+                    />
+                  )}
+                  {c.canDelete && (
                     <button
                       type="button"
                       className="nb-key nb-tip"
@@ -204,8 +229,8 @@ export default function NeoBook({
                     >
                       <Trash2 size={15} aria-hidden />
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
               <div className="nb-entry-by">
                 <div className="nb-entry-by-text">
@@ -288,6 +313,7 @@ export default function NeoBook({
         wallCount={page.comments.length}
         {...handlers}
         onEntryUpdated={entryUpdated}
+        onEntryDeleted={entryDeleted}
       />
     );
   };

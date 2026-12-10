@@ -14,6 +14,7 @@ export function withEntryPrefix(entryId: number, raw: string) {
 }
 
 function keepPrefix(prefix: string, value: string) {
+  if (!prefix) return value;
   if (value.startsWith(prefix)) return value;
   const marker = prefix.trim();
   const at = value.indexOf(marker);
@@ -33,17 +34,18 @@ export default function EntryMessage({
   asKey = false,
 }: {
   asKey?: boolean;
-  entryId: number;
+  entryId?: number | null;
   author: string;
   onSend: (author: string, body: string) => Promise<void>;
   onContinue: (author: string, draft: string) => void;
 }) {
-  const prefix = `(#${entryId}) `;
+  const hasEntry = typeof entryId === 'number' && entryId > 0;
+  const prefix = hasEntry ? `(#${entryId}) ` : '';
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(prefix);
   const [sending, setSending] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
-  const ready = withEntryPrefix(entryId, text);
+  const ready = hasEntry ? withEntryPrefix(entryId!, text) : text.trim();
 
   useEffect(() => {
     if (!open) return;
@@ -102,10 +104,10 @@ export default function EntryMessage({
                 <textarea
                   ref={field}
                   value={text}
-                  onChange={(event) => setText(keepPrefix(prefix, event.target.value))}
+                  onChange={(event) => setText(hasEntry ? keepPrefix(prefix, event.target.value) : event.target.value)}
                   maxLength={5000}
                   className="nb-input h-32 resize-none"
-                  aria-label={`${prefix.trim()} hakkında @${author} kullanıcısına mesaj`}
+                  aria-label={hasEntry ? `${prefix.trim()} hakkında @${author} kullanıcısına mesaj` : `@${author} kullanıcısına mesaj`}
                 />
                 <div className="mt-4 flex gap-3">
                   <button type="button" onClick={() => setOpen(false)} className="flex-1 py-2 text-sm text-metu-gray">vazgeç</button>

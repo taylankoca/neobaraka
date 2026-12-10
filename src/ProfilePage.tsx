@@ -23,6 +23,7 @@ type Props = {
   onUpdated: (user: NbUser) => void;
   onFlash: (msg: string) => void;
   onEntryUpdated?: (entry: NbEntry) => void;
+  onEntryDeleted?: (entryId: number) => void;
   onFavChange?: (id: number, on: boolean) => void;
   onBadiChange?: () => void;
   me?: string;
@@ -33,7 +34,7 @@ type Props = {
 };
 
 export type ProfileHandlers = Pick<Props,
-  'onNavigateTitle' | 'onOpenTitleName' | 'onNavigateEntry' | 'onFlash' | 'onEntryUpdated'
+  'onNavigateTitle' | 'onOpenTitleName' | 'onNavigateEntry' | 'onFlash' | 'onEntryUpdated' | 'onEntryDeleted'
   | 'onFavChange' | 'onBadiChange' | 'onSendMessage' | 'onContinueMessage'>;
 
 export default function ProfilePage({
@@ -48,6 +49,7 @@ export default function ProfilePage({
   onUpdated,
   onFlash,
   onEntryUpdated,
+  onEntryDeleted,
   onFavChange,
   onBadiChange,
   me = '',
@@ -163,6 +165,23 @@ export default function ProfilePage({
       onFlash(err.message || 'entry güncellenemedi');
     } finally {
       setSavingEntry(false);
+    }
+  };
+
+  const deleteOwnEntry = async (entry: NbEntry) => {
+    if (!window.confirm(`#${entry.id} çöp kutusuna taşınsın mı?`)) return;
+    try {
+      await api.deleteEntry(entry.id);
+      onEntryDeleted?.(entry.id);
+      setFavs((prev) => prev.filter((e) => e.id !== entry.id));
+      if (editingEntryId === entry.id) {
+        setEditingEntryId(null);
+        setEditPendingAtts([]);
+      }
+      if (historyEntryId === entry.id) setHistoryEntryId(null);
+      onFlash('entry çöp kutusuna taşındı');
+    } catch (err: any) {
+      onFlash(err.message || 'entry silinemedi');
     }
   };
 
@@ -629,6 +648,11 @@ export default function ProfilePage({
                     {isOwn && (edited || historyEntryId === entry.id) && (
                       <button type="button" onClick={() => toggleEntryHistory(entry.id)} className="ml-3 hover:text-metu-red">
                         {historyEntryId === entry.id ? 'geçmişi kapat' : 'geçmiş'}
+                      </button>
+                    )}
+                    {isOwn && !editingThis && (
+                      <button type="button" onClick={() => void deleteOwnEntry(entry)} className="ml-3 hover:text-metu-red">
+                        sil
                       </button>
                     )}
                   </span>
