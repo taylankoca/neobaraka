@@ -200,9 +200,9 @@ export default function NeoBook({
                 onOpenUser={(username) => onSelect(username)}
               />
             </div>
-            <footer className="nb-entry-bar nb-card-foot">
-              <div className="nb-actions">
-                <div className="nb-keys">
+            <footer className="nb-entry-bar nb-card-foot nbk-comment-bar">
+              <div className="nb-actions nbk-comment-actions">
+                <div className="nb-keys" role="group" aria-label="yorum işlemleri">
                   <ShareButton
                     iconOnly
                     onClick={() => shareUrl(
@@ -211,28 +211,24 @@ export default function NeoBook({
                       onFlash,
                     )}
                   />
-                  {isLoggedIn && (
-                    <>
-                      {author && !mine && handlers.onSendMessage && handlers.onContinueMessage && (
-                        <EntryMessage
-                          asKey
-                          author={author}
-                          onSend={handlers.onSendMessage}
-                          onContinue={handlers.onContinueMessage}
-                        />
-                      )}
-                      {c.canDelete && (
-                        <button
-                          type="button"
-                          className="nb-key nb-tip"
-                          data-tip="sil"
-                          aria-label="sil"
-                          onClick={() => void remove(c)}
-                        >
-                          <Trash2 size={15} aria-hidden />
-                        </button>
-                      )}
-                    </>
+                  {isLoggedIn && author && !mine && handlers.onSendMessage && handlers.onContinueMessage && (
+                    <EntryMessage
+                      asKey
+                      author={author}
+                      onSend={handlers.onSendMessage}
+                      onContinue={handlers.onContinueMessage}
+                    />
+                  )}
+                  {isLoggedIn && (c.canDelete || mine || own) && (
+                    <button
+                      type="button"
+                      className="nb-key nb-tip"
+                      data-tip="sil"
+                      aria-label="sil"
+                      onClick={() => void remove(c)}
+                    >
+                      <Trash2 size={15} aria-hidden />
+                    </button>
                   )}
                 </div>
               </div>

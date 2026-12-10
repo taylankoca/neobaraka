@@ -465,3 +465,32 @@
   color: var(--color-metu-red);
   font-weight: 600;
 }
+
+.nbk-comment {
+  margin-bottom: 1.1rem;
+}
+
+/* Keep share / message / delete on their own row so they never hide under the author block. */
+.nbk-comment-bar {
+  margin-top: 0.35rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+
+.nbk-comment-actions {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nbk-comment-bar .nb-keys {
+  display: inline-flex;
+  min-height: 28px;
+  visibility: visible;
+  opacity: 1;
+}
+
+.nbk-comment-bar .nb-entry-by {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
