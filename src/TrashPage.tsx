@@ -43,14 +43,14 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
   };
 
   const purgeEntry = async (entry: NbEntry) => {
-    if (!window.confirm(`#${entry.id} kalıcı olarak silinsin mi? bu geri alınamaz.`)) return;
+    if (!window.confirm(`#${entry.id} çöpten kaldırılsın mı? buradan bir daha görünmez.`)) return;
     setBusy(`e${entry.id}`);
     try {
       await api.purgeTrashEntry(entry.id);
       setEntries((cur) => (cur || []).filter((e) => e.id !== entry.id));
-      onFlash('entry kalıcı silindi');
+      onFlash('entry çöpten kaldırıldı');
     } catch (err: any) {
-      onFlash(err.message || 'silinemedi');
+      onFlash(err.message || 'kaldırılamadı');
     } finally {
       setBusy(null);
     }
@@ -70,14 +70,14 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
   };
 
   const purgeComment = async (comment: NbWallComment) => {
-    if (!window.confirm('bu yorum kalıcı olarak silinsin mi? bu geri alınamaz.')) return;
+    if (!window.confirm('bu yorum çöpten kaldırılsın mı? buradan bir daha görünmez.')) return;
     setBusy(`c${comment.id}`);
     try {
       await api.purgeTrashComment(comment.id);
       setComments((cur) => (cur || []).filter((c) => c.id !== comment.id));
-      onFlash('yorum kalıcı silindi');
+      onFlash('yorum çöpten kaldırıldı');
     } catch (err: any) {
-      onFlash(err.message || 'silinemedi');
+      onFlash(err.message || 'kaldırılamadı');
     } finally {
       setBusy(null);
     }
@@ -96,7 +96,7 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
               çöp kutusu
             </h1>
             <p className="text-sm text-metu-gray mt-2">
-              sildiğin entry ve neoprofile yorumları burada. geri getirebilir veya kalıcı silebilirsin.
+              sildiğin entry ve neoprofile yorumları burada. geri getirebilir veya çöpten kaldırabilirsin.
             </p>
           </div>
 
@@ -140,8 +140,8 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
                           disabled={busy === `e${entry.id}`}
                           onClick={() => void purgeEntry(entry)}
                           className="nb-key nb-tip text-metu-red"
-                          data-tip="kalıcı sil"
-                          aria-label="kalıcı sil"
+                          data-tip="çöpten kaldır"
+                          aria-label="çöpten kaldır"
                         >
                           <Trash2 size={15} aria-hidden />
                         </button>
@@ -193,8 +193,8 @@ export default function TrashPage({ onFlash, onOpenTitleName, onNavigateUser }: 
                           disabled={busy === `c${c.id}`}
                           onClick={() => void purgeComment(c)}
                           className="nb-key nb-tip text-metu-red"
-                          data-tip="kalıcı sil"
-                          aria-label="kalıcı sil"
+                          data-tip="çöpten kaldır"
+                          aria-label="çöpten kaldır"
                         >
                           <Trash2 size={15} aria-hidden />
                         </button>
