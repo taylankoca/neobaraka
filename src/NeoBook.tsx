@@ -191,8 +191,8 @@ export default function NeoBook({
         const author = c.author ? decodeText(c.author) : '';
         const mine = !!c.mine || (!!author && author.toLowerCase() === meKey);
         return (
-          <article key={c.id} id={`c${c.id}`} className="nb-entry nbk-comment">
-            <div className="nb-entry-body text-[15px] leading-relaxed text-metu-text">
+          <article key={c.id} id={`c${c.id}`} className="group nb-card nb-entry nbk-comment">
+            <div className="nb-card-body nb-entry-body text-[15px] leading-relaxed text-metu-text">
               <EntryBody
                 prefix={`${i + 1}.`}
                 content={c.content}
@@ -211,24 +211,28 @@ export default function NeoBook({
                       onFlash,
                     )}
                   />
-                  {isLoggedIn && author && !mine && handlers.onSendMessage && handlers.onContinueMessage && (
-                    <EntryMessage
-                      asKey
-                      author={author}
-                      onSend={handlers.onSendMessage}
-                      onContinue={handlers.onContinueMessage}
-                    />
-                  )}
-                  {c.canDelete && (
-                    <button
-                      type="button"
-                      className="nb-key nb-tip"
-                      data-tip="yorumu sil"
-                      aria-label="yorumu sil"
-                      onClick={() => void remove(c)}
-                    >
-                      <Trash2 size={15} aria-hidden />
-                    </button>
+                  {isLoggedIn && (
+                    <>
+                      {author && !mine && handlers.onSendMessage && handlers.onContinueMessage && (
+                        <EntryMessage
+                          asKey
+                          author={author}
+                          onSend={handlers.onSendMessage}
+                          onContinue={handlers.onContinueMessage}
+                        />
+                      )}
+                      {c.canDelete && (
+                        <button
+                          type="button"
+                          className="nb-key nb-tip"
+                          data-tip="sil"
+                          aria-label="sil"
+                          onClick={() => void remove(c)}
+                        >
+                          <Trash2 size={15} aria-hidden />
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -246,7 +250,12 @@ export default function NeoBook({
                   ) : (
                     <span className="nb-entry-name nb-entry-nick nb-entry-who-anon">anonim</span>
                   )}
-                  <span className="nb-entry-meta">{formatDate(c.date)}</span>
+                  <span className="nb-entry-meta">
+                    <span>{formatDate(c.date)}</span>
+                    <a href={`#c${c.id}`} className="nb-entry-id nb-tip nb-tip-end" data-tip="bu yoruma git">
+                      #{c.id}
+                    </a>
+                  </span>
                 </div>
                 {author && (
                   <button type="button" className="nb-entry-ava" tabIndex={-1} aria-hidden="true" onClick={() => onSelect(c.author!)}>
