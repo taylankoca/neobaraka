@@ -1,15 +1,16 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import {
-  api, decodeText, formatDate, type NbEntry, type NbPerson, type NbUser, type NbWallComment,
+  api, decodeText, type NbEntry, type NbPerson, type NbRevision, type NbUser, type NbWallComment,
 } from './api';
 import Avatar from './Avatar';
 import ComposerTools from './ComposerTools';
+import EntryBar from './EntryBar';
 import EntryBody from './EntryBody';
-import EntryMessage from './EntryMessage';
+import EntryHistory from './EntryHistory';
 import ProfilePage, { type ProfileHandlers } from './ProfilePage';
 import { lowerEntry, onEntryInput } from './entryCase';
-import { ShareButton, shareUrl } from './share';
+import { shareUrl } from './share';
 import './neobook.css';
 
 type Props = {
@@ -24,6 +25,25 @@ type Props = {
 
 type Page = { user: NbUser; comments: NbWallComment[]; entries: NbEntry[] };
 
+function asBarEntry(c: NbWallComment): NbEntry {
+  return {
+    id: c.id,
+    content: c.content,
+    author: c.author,
+    authorDept: c.authorDept,
+    authorGradYear: c.authorGradYear,
+    authorAvatar: c.authorAvatar,
+    mine: c.mine,
+    date: c.date,
+    updatedAt: c.updatedAt,
+    firstEditedAt: c.firstEditedAt,
+    lastEditedAt: c.lastEditedAt,
+    votes: c.votes ?? 0,
+    revisionCount: c.revisionCount ?? 0,
+    anonymous: false,
+  };
+}
+
 export default function NeoBook({
   me, isLoggedIn, selected, onSelect, onLogin, onSelfUpdated, handlers,
 }: Props) {
@@ -34,7 +54,14 @@ export default function NeoBook({
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [historyId, setHistoryId] = useState<number | null>(null);
+  const [revisions, setRevisions] = useState<NbRevision[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const composeRef = useRef<HTMLTextAreaElement>(null);
+  const editRef = useRef<HTMLTextAreaElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const meKey = decodeText(me).toLowerCase();
 
@@ -51,6 +78,9 @@ export default function NeoBook({
     setDraft('');
     setFailed(false);
     setPage(null);
+    setEditingId(null);
+    setHistoryId(null);
+    setRevisions([]);
     mainRef.current?.scrollTo({ top: 0 });
     if (!isLoggedIn || !selected) return;
     let live = true;
@@ -88,6 +118,12 @@ export default function NeoBook({
     )));
   };
 
+  const patchComment = (id: number, patch: Partial<NbWallComment>) => {
+    setPage((cur) => (cur
+      ? { ...cur, comments: cur.comments.map((c) => (c.id === id ? { ...c, ...patch } : c)) }
+      : cur));
+  };
+
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const text = draft.trim();
@@ -111,9 +147,75 @@ export default function NeoBook({
       await api.deleteNeobookComment(comment.id);
       setPage((cur) => (cur ? { ...cur, comments: cur.comments.filter((c) => c.id !== comment.id) } : cur));
       bumpCount(-1);
+      if (editingId === comment.id) setEditingId(null);
+      if (historyId === comment.id) setHistoryId(null);
       onFlash('yorum çöp kutusuna taşındı');
     } catch (err: any) {
       onFlash(err.message || 'silinemedi');
+    }
+  };
+
+  const voteComment = async (commentId: number, direction: 'up' | 'down') => {
+    if (!isLoggedIn) {
+      handlers.onNeedLogin?.();
+      return;
+    }
+    try {
+      const res = await api.voteNeobookComment(commentId, direction);
+      patchComment(commentId, { votes: res.score });
+    } catch (err: any) {
+      onFlash(err.message || 'oy verilemedi');
+    }
+  };
+
+  const toggleFavorite = async (commentId: number) => {
+    if (!isLoggedIn) {
+      handlers.onNeedLogin?.();
+      return;
+    }
+    const current = page?.comments.find((c) => c.id === commentId);
+    const on = !!current?.favorited;
+    try {
+      const res = on
+        ? await api.unfavoriteNeobookComment(commentId)
+        : await api.favoriteNeobookComment(commentId);
+      patchComment(commentId, { favorited: res.favorited });
+    } catch (err: any) {
+      onFlash(err.message || 'favori güncellenemedi');
+    }
+  };
+
+  const saveEdit = async (commentId: number) => {
+    const text = editDraft.trim();
+    if (!text || savingEdit) return;
+    setSavingEdit(true);
+    try {
+      const saved = await api.updateNeobookComment(commentId, text);
+      patchComment(commentId, saved);
+      setEditingId(null);
+      onFlash('yorum güncellendi');
+    } catch (err: any) {
+      onFlash(err.message || 'yorum güncellenemedi');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const toggleHistory = async (commentId: number) => {
+    if (historyId === commentId) {
+      setHistoryId(null);
+      return;
+    }
+    setHistoryId(commentId);
+    setHistoryLoading(true);
+    try {
+      const res = await api.getNeobookCommentRevisions(commentId);
+      setRevisions(res.items || []);
+    } catch (err: any) {
+      setRevisions([]);
+      onFlash(err.message || 'geçmiş yüklenemedi');
+    } finally {
+      setHistoryLoading(false);
     }
   };
 
@@ -182,7 +284,7 @@ export default function NeoBook({
     </aside>
   );
 
-  const renderWall = (nick: string, own: boolean) => (
+  const renderWall = (nick: string) => (
     <>
       {page && page.comments.length === 0 && (
         <p className="nbk-note">henüz kimse bir şey yazmamış. ilk yorumu sen yaz.</p>
@@ -190,89 +292,106 @@ export default function NeoBook({
       {page && page.comments.map((c, i) => {
         const author = c.author ? decodeText(c.author) : '';
         const mine = !!c.mine || (!!author && author.toLowerCase() === meKey);
+        const barEntry = asBarEntry(c);
+        const editing = editingId === c.id;
         return (
           <article key={c.id} id={`c${c.id}`} className="group nb-card nb-entry nbk-comment">
-            <div className="nb-card-body nb-entry-body text-[15px] leading-relaxed text-metu-text">
-              <EntryBody
-                prefix={`${i + 1}.`}
-                content={c.content}
+            {editing ? (
+              <div className="nb-compose nb-entry-body">
+                <ComposerTools
+                  textareaRef={editRef}
+                  value={editDraft}
+                  onChange={(value) => setEditDraft(lowerEntry(value))}
+                  hideEk
+                />
+                <textarea
+                  ref={editRef}
+                  value={editDraft}
+                  onChange={onEntryInput(setEditDraft)}
+                  className="nb-input min-h-[110px] resize-none"
+                  maxLength={5000}
+                />
+                <div className="nb-compose-actions text-[12px]">
+                  <button
+                    type="button"
+                    disabled={savingEdit || !editDraft.trim()}
+                    onClick={() => void saveEdit(c.id)}
+                    className="text-metu-red hover:underline disabled:opacity-40"
+                  >
+                    {savingEdit ? 'kaydediliyor…' : 'kaydet'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="text-metu-gray hover:text-metu-red"
+                  >
+                    vazgeç
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="nb-card-body nb-entry-body text-[15px] leading-relaxed text-metu-text">
+                  <EntryBody
+                    prefix={`${i + 1}.`}
+                    content={c.content}
+                    onOpenTitle={(title) => handlers.onOpenTitleName?.(title)}
+                    onOpenUser={(username) => onSelect(username)}
+                  />
+                </div>
+                <EntryBar
+                  entry={barEntry}
+                  own={mine}
+                  isLoggedIn={isLoggedIn}
+                  favorited={!!c.favorited}
+                  historyOpen={historyId === c.id}
+                  canDelete={!!c.canDelete || mine}
+                  idTip="bu yoruma git"
+                  messageCite={`(#c${c.id})`}
+                  onVote={voteComment}
+                  onShare={() => shareUrl(
+                    `${window.location.origin}/neoprofile/${encodeURIComponent(nick)}#c${c.id}`,
+                    `@${nick} · yorum`,
+                    onFlash,
+                  )}
+                  onFavorite={toggleFavorite}
+                  onEdit={() => {
+                    setEditingId(c.id);
+                    setEditDraft(lowerEntry(c.content));
+                    setHistoryId(null);
+                  }}
+                  onToggleHistory={toggleHistory}
+                  onDelete={() => void remove(c)}
+                  onOpenUser={(username) => username && onSelect(username)}
+                  onOpenEntry={(id) => {
+                    document.getElementById(`c${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  onSendMessage={handlers.onSendMessage}
+                  onContinueMessage={handlers.onContinueMessage}
+                />
+              </>
+            )}
+            {mine && historyId === c.id && (
+              <EntryHistory
+                items={revisions}
+                loading={historyLoading}
                 onOpenTitle={(title) => handlers.onOpenTitleName?.(title)}
                 onOpenUser={(username) => onSelect(username)}
               />
-            </div>
-            <footer className="nb-entry-bar nb-card-foot nbk-comment-bar">
-              <div className="nb-actions nbk-comment-actions">
-                <div className="nb-keys" role="group" aria-label="yorum işlemleri">
-                  <ShareButton
-                    iconOnly
-                    onClick={() => shareUrl(
-                      `${window.location.origin}/neoprofile/${encodeURIComponent(nick)}#c${c.id}`,
-                      `@${nick} · yorum`,
-                      onFlash,
-                    )}
-                  />
-                  {isLoggedIn && author && !mine && handlers.onSendMessage && handlers.onContinueMessage && (
-                    <EntryMessage
-                      asKey
-                      author={author}
-                      onSend={handlers.onSendMessage}
-                      onContinue={handlers.onContinueMessage}
-                    />
-                  )}
-                  {isLoggedIn && (c.canDelete || mine || own) && (
-                    <button
-                      type="button"
-                      className="nb-key nb-tip"
-                      data-tip="sil"
-                      aria-label="sil"
-                      onClick={() => void remove(c)}
-                    >
-                      <Trash2 size={15} aria-hidden />
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="nb-entry-by">
-                <div className="nb-entry-by-text">
-                  {author ? (
-                    <button
-                      type="button"
-                      className="nb-entry-name nb-entry-nick nb-tip nb-tip-end"
-                      data-tip={`@${author} sayfasına git`}
-                      onClick={() => onSelect(c.author!)}
-                    >
-                      @{author}
-                    </button>
-                  ) : (
-                    <span className="nb-entry-name nb-entry-nick nb-entry-who-anon">anonim</span>
-                  )}
-                  <span className="nb-entry-meta">
-                    <span>{formatDate(c.date)}</span>
-                    <a href={`#c${c.id}`} className="nb-entry-id nb-tip nb-tip-end" data-tip="bu yoruma git">
-                      #{c.id}
-                    </a>
-                  </span>
-                </div>
-                {author && (
-                  <button type="button" className="nb-entry-ava" tabIndex={-1} aria-hidden="true" onClick={() => onSelect(c.author!)}>
-                    <Avatar name={author} src={c.authorAvatar} size={34} />
-                  </button>
-                )}
-              </div>
-            </footer>
+            )}
           </article>
         );
       })}
 
       <form onSubmit={send} className="nbk-compose">
-        <h3 className="nb-kicker mb-3">{own ? 'sayfana bir şey yaz' : `@${nick} hakkında yaz`}</h3>
+        <h3 className="nb-kicker mb-3">{decodeText(page?.user.username || '').toLowerCase() === meKey ? 'sayfana bir şey yaz' : `@${nick} hakkında yaz`}</h3>
         <div className="nb-compose">
           <ComposerTools textareaRef={composeRef} value={draft} onChange={(v) => setDraft(lowerEntry(v))} hideEk />
           <textarea
             ref={composeRef}
             value={draft}
             onChange={onEntryInput(setDraft)}
-            placeholder={own ? 'kendine not bırak…' : 'bu kişi hakkında ne diyorsun?'}
+            placeholder={decodeText(page?.user.username || '').toLowerCase() === meKey ? 'kendine not bırak…' : 'bu kişi hakkında ne diyorsun?'}
             className="nb-input min-h-[110px] resize-none"
             maxLength={5000}
           />
@@ -314,7 +433,7 @@ export default function NeoBook({
         onNavigateUser={(name) => onSelect(name)}
         onUpdated={userUpdated}
         me={me}
-        wall={renderWall(nick, own)}
+        wall={renderWall(nick)}
         wallCount={page.comments.length}
         {...handlers}
         onEntryUpdated={entryUpdated}

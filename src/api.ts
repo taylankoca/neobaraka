@@ -61,10 +61,18 @@ export type NbWallComment = {
   id: number;
   content: string;
   author: string | null;
+  authorDept?: string | null;
+  authorGradYear?: string | null;
   authorAvatar?: string | null;
   date: string;
+  updatedAt?: string | null;
+  firstEditedAt?: string | null;
+  lastEditedAt?: string | null;
+  votes?: number;
+  revisionCount?: number;
   mine?: boolean;
   canDelete?: boolean;
+  favorited?: boolean;
   profile?: string | null;
   deletedAt?: string | null;
   kind?: 'comment';
@@ -593,6 +601,24 @@ export const api = {
       body: JSON.stringify({ content }),
     }),
   deleteNeobookComment: (id: number) => request<void>(`/neobook-comment/${id}`, { method: 'DELETE' }),
+  updateNeobookComment: (id: number, content: string) =>
+    request<NbWallComment>(`/neobook-comment/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ content }),
+    }),
+  voteNeobookComment: (id: number, direction: 'up' | 'down') =>
+    request<{ score: number; vote: string }>(`/neobook-comment/${id}/vote`, {
+      method: 'POST',
+      body: JSON.stringify({ direction }),
+    }),
+  unvoteNeobookComment: (id: number) =>
+    request<{ score: number; vote: null }>(`/neobook-comment/${id}/vote`, { method: 'DELETE' }),
+  favoriteNeobookComment: (id: number) =>
+    request<{ favorited: boolean }>(`/neobook-comment/${id}/favorite`, { method: 'POST' }),
+  unfavoriteNeobookComment: (id: number) =>
+    request<{ favorited: boolean }>(`/neobook-comment/${id}/favorite`, { method: 'DELETE' }),
+  getNeobookCommentRevisions: (id: number) =>
+    request<{ items: NbRevision[] }>(`/neobook-comment/${id}/revisions`),
   getMessages: (quiet = false) =>
     request<{ items: NbConversation[] }>(`/messages${quiet ? '?quiet=1' : ''}`),
   getChannel: (after = 0, since = 0) =>

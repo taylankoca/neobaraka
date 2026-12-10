@@ -13,6 +13,17 @@ export function withEntryPrefix(entryId: number, raw: string) {
   return `${prefix} ${body}`;
 }
 
+function withCitePrefix(cite: string, raw: string) {
+  const marker = cite.trim();
+  const body = raw.trim();
+  if (!body || body === marker) return '';
+  if (body.startsWith(marker)) {
+    const rest = body.slice(marker.length).trim();
+    return rest ? `${marker} ${rest}` : '';
+  }
+  return `${marker} ${body}`;
+}
+
 function keepPrefix(prefix: string, value: string) {
   if (!prefix) return value;
   if (value.startsWith(prefix)) return value;
@@ -28,6 +39,7 @@ function keepPrefix(prefix: string, value: string) {
 
 export default function EntryMessage({
   entryId,
+  cite,
   author,
   onSend,
   onContinue,
@@ -35,17 +47,25 @@ export default function EntryMessage({
 }: {
   asKey?: boolean;
   entryId?: number | null;
+  /** Locked citation marker, e.g. "(#c12)" for wall comments. */
+  cite?: string;
   author: string;
   onSend: (author: string, body: string) => Promise<void>;
   onContinue: (author: string, draft: string) => void;
 }) {
-  const hasEntry = typeof entryId === 'number' && entryId > 0;
-  const prefix = hasEntry ? `(#${entryId}) ` : '';
+  const citeMarker = (cite || '').trim();
+  const hasCite = !!citeMarker;
+  const hasEntry = !hasCite && typeof entryId === 'number' && entryId > 0;
+  const prefix = hasCite ? `${citeMarker} ` : hasEntry ? `(#${entryId}) ` : '';
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(prefix);
   const [sending, setSending] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
-  const ready = hasEntry ? withEntryPrefix(entryId!, text) : text.trim();
+  const ready = hasCite
+    ? withCitePrefix(citeMarker, text)
+    : hasEntry
+      ? withEntryPrefix(entryId!, text)
+      : text.trim();
 
   useEffect(() => {
     if (!open) return;
@@ -104,10 +124,10 @@ export default function EntryMessage({
                 <textarea
                   ref={field}
                   value={text}
-                  onChange={(event) => setText(hasEntry ? keepPrefix(prefix, event.target.value) : event.target.value)}
+                  onChange={(event) => setText(prefix ? keepPrefix(prefix, event.target.value) : event.target.value)}
                   maxLength={5000}
                   className="nb-input h-32 resize-none"
-                  aria-label={hasEntry ? `${prefix.trim()} hakkında @${author} kullanıcısına mesaj` : `@${author} kullanıcısına mesaj`}
+                  aria-label={prefix ? `${prefix.trim()} hakkında @${author} kullanıcısına mesaj` : `@${author} kullanıcısına mesaj`}
                 />
                 <div className="mt-4 flex gap-3">
                   <button type="button" onClick={() => setOpen(false)} className="flex-1 py-2 text-sm text-metu-gray">vazgeç</button>

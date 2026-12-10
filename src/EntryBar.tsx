@@ -10,6 +10,10 @@ type Props = {
   isLoggedIn: boolean;
   favorited?: boolean;
   historyOpen?: boolean;
+  /** When set, overrides own for the delete key (e.g. wall owner). */
+  canDelete?: boolean;
+  idTip?: string;
+  messageCite?: string;
   onVote: (entryId: number, direction: 'up' | 'down') => void;
   onShare: (entry: NbEntry) => void;
   onFavorite?: (entryId: number) => void;
@@ -28,6 +32,9 @@ export default function EntryBar({
   isLoggedIn,
   favorited = false,
   historyOpen = false,
+  canDelete,
+  idTip = 'bu girdiye git',
+  messageCite,
   onVote,
   onShare,
   onFavorite,
@@ -42,6 +49,7 @@ export default function EntryBar({
   const edited = (entry.revisionCount ?? 0) > 0;
   const editRange = formatEditRange(entry.date, entry.lastEditedAt || entry.updatedAt);
   const author = entry.author ? decodeText(entry.author) : '';
+  const showDelete = (canDelete ?? own) && !!onDelete;
 
   return (
     <footer className="nb-entry-bar nb-card-foot">
@@ -86,7 +94,8 @@ export default function EntryBar({
               {author && !own && onSendMessage && onContinueMessage && (
                 <EntryMessage
                   asKey
-                  entryId={entry.id}
+                  entryId={messageCite ? undefined : entry.id}
+                  cite={messageCite}
                   author={author}
                   onSend={onSendMessage}
                   onContinue={onContinueMessage}
@@ -115,10 +124,10 @@ export default function EntryBar({
                   <HistoryIcon size={15} aria-hidden />
                 </button>
               )}
-              {own && onDelete && (
+              {showDelete && (
                 <button
                   type="button"
-                  onClick={() => onDelete(entry)}
+                  onClick={() => onDelete!(entry)}
                   className="nb-key nb-tip"
                   data-tip="sil"
                   aria-label="sil"
@@ -153,7 +162,7 @@ export default function EntryBar({
               type="button"
               onClick={() => onOpenEntry(entry.id)}
               className="nb-entry-id nb-tip nb-tip-end"
-              data-tip="bu girdiye git"
+              data-tip={idTip}
             >
               #{entry.id}
             </button>
